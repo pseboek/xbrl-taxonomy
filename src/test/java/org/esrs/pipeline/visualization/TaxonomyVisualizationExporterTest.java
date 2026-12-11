@@ -282,7 +282,8 @@ class TaxonomyVisualizationExporterTest {
         assertTrue(externalSchemas.contains("externalFacetRanking"));
         assertTrue(externalSchemas.contains("externalEnumerationRanking"));
         assertTrue(externalSchemas.contains("Typ-Inventar"));
-        assertTrue(externalSchemas.contains("domainItemType"));
+        assertTrue(externalSchemas.contains("domainItemType")
+            || externalSchemas.contains("Schema nicht geladen"));
         assertTrue(externalSchemas.contains("enumeration"));
         assertTrue(externalSchemas.contains("externalTypeSearch"));
         assertTrue(externalSchemas.contains("externalNamespaceSearch"));

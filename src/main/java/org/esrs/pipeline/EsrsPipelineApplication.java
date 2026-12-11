@@ -14,14 +14,20 @@ public final class EsrsPipelineApplication {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && "visualizations".equalsIgnoreCase(args[0])) {
+            TaxonomyVisualizationApplication.main(java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
+
         Path root = Path.of(".").toAbsolutePath().normalize();
         PipelineConfig config = PipelineConfig.load(root);
         config.validate();
 
-        LOG.info("Starting ESRS pipeline with input={}, mapping={}, output={}",
+        LOG.info("Starting ESRS pipeline with input={}, mapping={}, output={}, Arelle={}",
             config.inputJson(),
             config.mappingFile(),
-            config.outputDir());
+            config.outputDir(),
+            config.arelleVersion());
 
         ReportingPipelineOrchestrator orchestrator = new ReportingPipelineOrchestrator(config);
         ReportingPipelineOrchestrator.PipelineResult result = orchestrator.run(

@@ -51,7 +51,6 @@ public class TaxonomyVisualizationExporter {
         .connectTimeout(Duration.ofSeconds(3))
         .followRedirects(HttpClient.Redirect.NORMAL)
         .build();
-    private static final String TAXONOMY_PATH = "xbrl.efrag.org/taxonomy/esrs/2023-12-22";
     private static final String LINK_NS = "http://www.xbrl.org/2003/linkbase";
     private static final String XLINK_NS = "http://www.w3.org/1999/xlink";
     private static final String XS_NS = "http://www.w3.org/2001/XMLSchema";
@@ -161,8 +160,12 @@ public class TaxonomyVisualizationExporter {
     }
 
     private void copyLocalThreeBundle(Path taxonomyRoot, Path targetFile) throws IOException {
-        Path localBundle = taxonomyRoot.resolve("templates").resolve("assets").resolve("vendor").resolve("three.min.js");
-        if (!Files.exists(localBundle)) {
+        List<Path> candidates = List.of(
+            taxonomyRoot.resolve("templates").resolve("assets").resolve("vendor").resolve("three.min.js"),
+            Path.of("templates").resolve("assets").resolve("vendor").resolve("three.min.js")
+        );
+        Path localBundle = candidates.stream().filter(Files::exists).findFirst().orElse(null);
+        if (localBundle == null) {
             return;
         }
         Files.copy(localBundle, targetFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -180,10 +183,33 @@ public class TaxonomyVisualizationExporter {
 
     private Map<String, List<String>> loadConceptReferences(Path taxonomyRoot) throws IOException {
         Path referenceCsv = taxonomyRoot.resolve("output").resolve("arelle-concept-reference.csv");
-        if (!Files.exists(referenceCsv)) {
+        if (Files.exists(referenceCsv)) {
+            return loadConceptReferencesFromCsv(referenceCsv);
+        }
+
+        Path taxonomyBase = resolveTaxonomyBase(taxonomyRoot);
+        if (!Files.exists(taxonomyBase)) {
             return Map.of();
         }
 
+        Map<String, Set<String>> referencesByConcept = new TreeMap<>();
+        try (Stream<Path> files = Files.walk(taxonomyBase)) {
+            for (Path file : files
+                .filter(Files::isRegularFile)
+                .filter(path -> {
+                    String fileName = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                    return fileName.endsWith(".xml")
+                        && (fileName.startsWith("ref_") || fileName.contains("reference"));
+                })
+                .toList()) {
+                collectConceptReferences(file, referencesByConcept);
+            }
+        }
+
+        return freezeReferenceMap(referencesByConcept);
+    }
+
+    private Map<String, List<String>> loadConceptReferencesFromCsv(Path referenceCsv) throws IOException {
         Map<String, Set<String>> referencesByConcept = new TreeMap<>();
         String currentConcept = null;
 
@@ -214,6 +240,68 @@ public class TaxonomyVisualizationExporter {
             }
         }
 
+        return freezeReferenceMap(referencesByConcept);
+    }
+
+    private void collectConceptReferences(Path file,
+                                          Map<String, Set<String>> referencesByConcept) throws IOException {
+        Document document = parseXml(file);
+        Map<String, String> conceptsByLocator = new HashMap<>();
+        Map<String, String> resourcesByLabel = new HashMap<>();
+
+        NodeList locators = document.getElementsByTagNameNS(LINK_NS, "loc");
+        for (int index = 0; index < locators.getLength(); index++) {
+            Element locator = (Element) locators.item(index);
+            String label = locator.getAttributeNS(XLINK_NS, "label");
+            String href = locator.getAttributeNS(XLINK_NS, "href");
+            if (!label.isBlank() && !href.isBlank()) {
+                conceptsByLocator.put(label, normalizeConceptKey(extractQName(href)));
+            }
+        }
+
+        NodeList resources = document.getElementsByTagNameNS(LINK_NS, "reference");
+        for (int index = 0; index < resources.getLength(); index++) {
+            Element resource = (Element) resources.item(index);
+            String label = resource.getAttributeNS(XLINK_NS, "label");
+            String reference = referenceText(resource);
+            if (!label.isBlank() && !reference.isBlank()) {
+                resourcesByLabel.put(label, reference);
+            }
+        }
+
+        NodeList arcs = document.getElementsByTagNameNS(LINK_NS, "referenceArc");
+        for (int index = 0; index < arcs.getLength(); index++) {
+            Element arc = (Element) arcs.item(index);
+            if (!"http://www.xbrl.org/2003/arcrole/concept-reference".equals(
+                arc.getAttributeNS(XLINK_NS, "arcrole"))) {
+                continue;
+            }
+            String concept = conceptsByLocator.get(arc.getAttributeNS(XLINK_NS, "from"));
+            String reference = resourcesByLabel.get(arc.getAttributeNS(XLINK_NS, "to"));
+            if (concept != null && reference != null) {
+                referencesByConcept.computeIfAbsent(concept, key -> new TreeSet<>()).add(reference);
+            }
+        }
+    }
+
+    private String referenceText(Element reference) {
+        List<String> values = new ArrayList<>();
+        NodeList children = reference.getChildNodes();
+        for (int index = 0; index < children.getLength(); index++) {
+            Node child = children.item(index);
+            if (child.getNodeType() != Node.ELEMENT_NODE) {
+                continue;
+            }
+            Element element = (Element) child;
+            String value = element.getTextContent();
+            if (value != null && !value.isBlank()) {
+                values.add(element.getLocalName() + "=" + value.trim());
+            }
+        }
+        return String.join("; ", values);
+    }
+
+    private Map<String, List<String>> freezeReferenceMap(Map<String, Set<String>> referencesByConcept) {
         Map<String, List<String>> result = new TreeMap<>();
         for (Map.Entry<String, Set<String>> entry : referencesByConcept.entrySet()) {
             result.put(entry.getKey(), new ArrayList<>(entry.getValue()));
@@ -266,15 +354,20 @@ public class TaxonomyVisualizationExporter {
     }
 
     private PresentationForest loadPresentationForest(Path taxonomyRoot) throws IOException {
-        Path linkbaseDir = taxonomyRoot.resolve(TAXONOMY_PATH).resolve("all").resolve("linkbases");
-        if (!Files.exists(linkbaseDir)) {
+        Path taxonomyBase = resolveTaxonomyBase(taxonomyRoot);
+        if (!Files.exists(taxonomyBase)) {
             return new PresentationForest(List.of(), 0);
         }
 
         List<Path> files;
-        try (var stream = Files.list(linkbaseDir)) {
+        try (var stream = Files.walk(taxonomyBase)) {
             files = stream
-                .filter(path -> path.getFileName().toString().startsWith("pre_esrs_") && path.getFileName().toString().endsWith(".xml"))
+                .filter(Files::isRegularFile)
+                .filter(path -> {
+                    String fileName = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                    return fileName.endsWith(".xml")
+                        && (fileName.startsWith("pre_esrs_") || fileName.contains("presentation"));
+                })
                 .sorted()
                 .toList();
         }
@@ -391,9 +484,9 @@ public class TaxonomyVisualizationExporter {
     }
 
     private TaxonomyMetadata loadTaxonomyMetadata(Path taxonomyRoot) throws IOException {
-        Path taxonomyBase = taxonomyRoot.resolve(TAXONOMY_PATH);
+        Path taxonomyBase = resolveTaxonomyBase(taxonomyRoot);
         if (!Files.exists(taxonomyBase)) {
-            return new TaxonomyMetadata(0, 0, Map.of(), Map.of(), List.of(), List.of(), Map.of(), Map.of(), Map.of(), new HypercubeMetadata(List.of(), 0), Map.of(), List.of(), List.of(), List.of(), List.of());
+            return new TaxonomyMetadata(0, 0, Map.of(), Map.of(), List.of(), List.of(), Map.of(), Map.of(), Map.of(), new HypercubeMetadata(List.of(), 0), Map.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
         }
 
         long xsdElementCount = 0;
@@ -407,6 +500,7 @@ public class TaxonomyVisualizationExporter {
         Map<String, TaxonomyEnumeration> taxonomyEnumerationsByConcept = new TreeMap<>();
         Map<String, Integer> formulaMentionsByConcept = new TreeMap<>();
         Map<String, Set<String>> formulaConceptsByFileRaw = new TreeMap<>();
+        Map<String, TaxonomyConcept> taxonomyConceptsByQname = new TreeMap<>();
         List<DimensionalArc> dimensionalArcs = new ArrayList<>();
         Map<String, ExternalSchemaReference> externalSchemaReferencesByNamespace = new TreeMap<>();
 
@@ -418,6 +512,7 @@ public class TaxonomyVisualizationExporter {
                     xsdElementCount += countOccurrences(xsdText, "<xsd:element") + countOccurrences(xsdText, "<xs:element");
                     xsdImportCount += countOccurrences(xsdText, "<xsd:import") + countOccurrences(xsdText, "<xs:import");
                     xsdImportCount += countOccurrences(xsdText, "<xsd:include") + countOccurrences(xsdText, "<xs:include");
+                    collectTaxonomyConceptsFromText(xsdText, taxonomyConceptsByQname);
                     collectHrefTargetsFromText(xsdText, hrefTargets);
                     collectEnumerationConceptsFromText(xsdText, taxonomyEnumerationsByConcept);
                     collectExternalSchemaReferences(file, xsdText, externalSchemaReferencesByNamespace);
@@ -549,13 +644,36 @@ public class TaxonomyVisualizationExporter {
             externalSchemaReferences,
             mergedTypes,
             externalSchemaAnalysis.edges(),
-            substitutions
+            substitutions,
+            taxonomyConceptsByQname
         );
+    }
+
+    private void collectTaxonomyConceptsFromText(String xsdText,
+                                                 Map<String, TaxonomyConcept> taxonomyConceptsByQname) {
+        Matcher elementMatcher = XSD_ELEMENT_TAG_PATTERN.matcher(xsdText);
+        while (elementMatcher.find()) {
+            String element = elementMatcher.group();
+            Matcher nameMatcher = XSD_NAME_ATTR_PATTERN.matcher(element);
+            if (!nameMatcher.find()) {
+                continue;
+            }
+            String qname = "esrs:" + nameMatcher.group(1);
+            Matcher periodMatcher = Pattern.compile("\\bxbrli:periodType=\"([^\"]+)\"").matcher(element);
+            Matcher typeMatcher = XSD_TYPE_ATTR_PATTERN.matcher(element);
+            taxonomyConceptsByQname.putIfAbsent(normalizeConceptKey(qname), new TaxonomyConcept(
+                qname,
+                periodMatcher.find() ? periodMatcher.group(1) : "",
+                typeMatcher.find() ? typeMatcher.group(1) : "",
+                element.contains("abstract=\"true\"")
+            ));
+        }
     }
 
     private boolean isFormulaFile(Path file) {
         String normalized = file.toString().replace('\\', '/').toLowerCase(Locale.ROOT);
-        return normalized.contains("/all/formula/") && normalized.endsWith(".xml");
+        return normalized.endsWith(".xml")
+            && (normalized.contains("/all/formula/") || normalized.contains("formula"));
     }
 
     private void collectFormulaConceptMentionsFromText(String formulaXml,
@@ -1142,25 +1260,58 @@ public class TaxonomyVisualizationExporter {
     }
 
     private String detectLayer(String fileName) {
-        if (fileName.startsWith("pre_")) {
+        if (fileName.startsWith("pre_") || fileName.contains("presentation")) {
             return "presentation";
         }
-        if (fileName.startsWith("cal_")) {
+        if (fileName.startsWith("cal_") || fileName.contains("calculation")) {
             return "calculation";
         }
-        if (fileName.startsWith("def_")) {
+        if (fileName.startsWith("def_") || fileName.contains("definition")) {
             return "definition";
         }
-        if (fileName.startsWith("lab_")) {
+        if (fileName.startsWith("lab_") || fileName.contains("label")) {
             return "label";
         }
-        if (fileName.startsWith("ref_")) {
+        if (fileName.startsWith("ref_") || fileName.contains("reference")) {
             return "reference";
         }
         if (fileName.startsWith("dim_")) {
             return "dimension";
         }
         return "other";
+    }
+
+    private String taxonomyUnit(TaxonomyMetadata metadata, String conceptQname) {
+        TaxonomyConcept concept = metadata.taxonomyConceptsByQname().get(conceptQname);
+        if (concept == null || concept.type().isBlank()) {
+            return "-";
+        }
+        String type = concept.type();
+        int colon = type.indexOf(':');
+        return colon >= 0 ? type.substring(colon + 1) : type;
+    }
+
+    private Path resolveTaxonomyBase(Path taxonomyRoot) {
+        List<Path> candidates = List.of(
+            taxonomyRoot,
+            taxonomyRoot.resolve("xbrl.efrag.org")
+                .resolve("taxonomy")
+                .resolve("esrs")
+                .resolve("2023-12-22"),
+            taxonomyRoot.resolve("xbrl.efrag.org")
+                .resolve("taxonomy")
+                .resolve("esrs")
+                .resolve("2026-08-30")
+        );
+
+        for (Path candidate : candidates) {
+            if (Files.exists(candidate.resolve("esrs_cor.xsd"))
+                || Files.exists(candidate.resolve("common").resolve("esrs_cor.xsd"))
+                || Files.exists(candidate.resolve("esrs.xsd"))) {
+                return candidate;
+            }
+        }
+        return candidates.get(1);
     }
 
     private String renderOverviewHtml(PresentationForest forest,
@@ -1205,11 +1356,11 @@ public class TaxonomyVisualizationExporter {
             .append("\" class=\"theme-chip\"><span class=\"dot\" style=\"background:#1e5f99\"></span>Master Dashboard oeffnen</a>")
             .append(summaryCard("Präsentationsrollen", forest.roleCount()))
             .append(summaryCard("Knoten", forest.nodeCount()))
-            .append(summaryCard("Konzepte", mappingsByConcept.size()))
+            .append(summaryCard("Gemappte Konzepte", mappingsByConcept.size()))
             .append(summaryCard("Layout-Placeholders", layoutSnapshot.placeholderMappings().size()))
             .append(summaryCard("XSD Elemente", metadata.xsdElementCount()))
             .append(summaryCard("Externe Schemas", metadata.externalSchemaReferences().size()))
-            .append(summaryCard("Verlinkungen (href)", metadata.hrefTargets().size()))
+            .append(summaryCard("href-Stichprobe (max.)", metadata.hrefTargets().size()))
             .append("</div>")
             .append("<section><h2>Ansichten</h2><div class=\"flow-grid\">")
             .append(viewCard("1. Tree", fileNameOnly(treeHtml), "Hierarchie + Drilldown + Mapping-Meta"))
@@ -1991,6 +2142,9 @@ public class TaxonomyVisualizationExporter {
         Set<String> conceptKeys = new TreeSet<>(mappingsByConcept.keySet());
         conceptKeys.addAll(metadata.formulaMentionsByConcept().keySet());
         conceptKeys.addAll(calcDegree.keySet());
+        for (TaxonomyConcept concept : metadata.taxonomyConceptsByQname().values()) {
+            conceptKeys.add(normalizeConceptKey(concept.qname()));
+        }
 
         List<ComplexityRow> rows = new ArrayList<>();
         for (String conceptKey : conceptKeys) {
@@ -2091,11 +2245,19 @@ public class TaxonomyVisualizationExporter {
         List<ImpactHeatmapRow> rows = new ArrayList<>();
         Map<String, Long> sections = new TreeMap<>();
 
-        for (Map.Entry<String, List<MappingEntry>> conceptEntry : mappingsByConcept.entrySet()) {
-            Map<String, List<MappingEntry>> entriesBySection = conceptEntry.getValue().stream()
-                .collect(Collectors.groupingBy(entry -> deriveSection(entry.field()), TreeMap::new, Collectors.toList()));
+        Set<String> impactConceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
+        impactConceptKeys.addAll(mappingsByConcept.keySet());
+        for (String conceptKey : impactConceptKeys) {
+            List<MappingEntry> mappings = mappingsByConcept.getOrDefault(normalizeConceptKey(conceptKey), List.of());
+            Map<String, List<MappingEntry>> grouped = new TreeMap<>();
+            if (mappings.isEmpty()) {
+                grouped.put("taxonomy", List.of());
+            } else {
+                grouped = mappings.stream().collect(
+                    Collectors.groupingBy(entry -> deriveSection(entry.field()), TreeMap::new, Collectors.toList()));
+            }
 
-            for (Map.Entry<String, List<MappingEntry>> sectionEntry : entriesBySection.entrySet()) {
+            for (Map.Entry<String, List<MappingEntry>> sectionEntry : grouped.entrySet()) {
                 String section = sectionEntry.getKey();
                 List<MappingEntry> sectionMappings = sectionEntry.getValue();
 
@@ -2113,20 +2275,21 @@ public class TaxonomyVisualizationExporter {
                 }
 
                 int mappingCount = sectionMappings.size();
-                boolean conceptHasTaxonomyDimensions = taxonomyDimensionsByConcept.containsKey(conceptEntry.getKey())
-                    && !taxonomyDimensionsByConcept.get(conceptEntry.getKey()).isEmpty();
-                boolean conceptHasTaxonomyEnumeration = metadata.taxonomyEnumerationsByConcept().containsKey(conceptEntry.getKey());
-                int dimensionSignals = (int) sectionMappings.stream()
+                boolean conceptHasTaxonomyDimensions = taxonomyDimensionsByConcept.containsKey(normalizeConceptKey(conceptKey))
+                    && !taxonomyDimensionsByConcept.get(normalizeConceptKey(conceptKey)).isEmpty();
+                boolean conceptHasTaxonomyEnumeration = metadata.taxonomyEnumerationsByConcept().containsKey(normalizeConceptKey(conceptKey));
+                int dimensionSignals = conceptHasTaxonomyDimensions ? 1 : (int) sectionMappings.stream()
                     .filter(entry -> hasDimensions(entry) || conceptHasTaxonomyDimensions)
                     .count();
-                int enumerationSignals = (int) sectionMappings.stream()
+                int enumerationSignals = conceptHasTaxonomyEnumeration ? 1 : (int) sectionMappings.stream()
                     .filter(entry -> hasEnumeration(entry) || conceptHasTaxonomyEnumeration)
                     .count();
                 int placeholderCount = placeholders.size();
-                int score = mappingCount + (dimensionSignals * 2) + (enumerationSignals * 2) + placeholderCount;
+                int score = mappingCount + (dimensionSignals * 2)
+                    + (enumerationSignals * 2) + placeholderCount;
 
                 rows.add(new ImpactHeatmapRow(
-                    conceptEntry.getKey(),
+                    toDisplayQName(conceptKey),
                     section,
                     mappingCount,
                     dimensionSignals,
@@ -2487,12 +2650,14 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Formula-Dateien", ruleRows.size()))
             .append(summaryCard("Konzepte in Formeln", metadata.formulaMentionsByConcept().size()))
             .append(summaryCard("Mentions gesamt", metadata.formulaMentionsByConcept().values().stream().mapToInt(Integer::intValue).sum()))
+            .append(summaryCard("Calculation-Kanten", metadata.edgeCountByLayer().getOrDefault("calculation", 0L)))
+            .append(summaryCard("Definition-Kanten", metadata.edgeCountByLayer().getOrDefault("definition", 0L)))
             .append("</div>")
             .append("<div class=\"toolbar\"><input id=\"validationSearch\" type=\"search\" placeholder=\"Formula-Datei, Konzept oder Feld suchen...\" oninput=\"applyValidationFilter()\"></div>")
             .append("<section><h2>Formula-Datei -> Konzepte</h2><table class=\"layout-table\"><thead><tr><th>Formula-Datei</th><th>Konzepte</th><th>Gemappte Felder</th></tr></thead><tbody>");
 
         if (ruleRows.isEmpty()) {
-            body.append("<tr><td colspan=\"3\" class=\"muted\">Keine Formula-Abhaengigkeiten gefunden.</td></tr>");
+            body.append("<tr><td colspan=\"3\" class=\"muted\">Dieses Taxonomiepaket enthält keine Formula-Linkbases. Die verfügbaren Strukturprüfungen stehen unten.</td></tr>");
         }
 
         int ruleRowIndex = 0;
@@ -2512,6 +2677,17 @@ public class TaxonomyVisualizationExporter {
             ruleRowIndex++;
         }
 
+        body.append("</tbody></table></section>")
+            .append("<section><h2>Verfügbare Strukturprüfungen</h2><table class=\"layout-table\"><thead><tr><th>Layer</th><th>Dateien</th><th>Kanten</th><th>Status</th></tr></thead><tbody>");
+        for (String layer : List.of("presentation", "calculation", "definition", "label", "reference", "other")) {
+            body.append("<tr><td>").append(escapeHtml(layer)).append("</td><td>")
+                .append(metadata.fileCountByLayer().getOrDefault(layer, 0L)).append("</td><td>")
+                .append(metadata.edgeCountByLayer().getOrDefault(layer, 0L)).append("</td><td>")
+                .append(statusPill(
+                    metadata.fileCountByLayer().getOrDefault(layer, 0L) > 0,
+                    metadata.fileCountByLayer().getOrDefault(layer, 0L) > 0 ? "vorhanden" : "nicht vorhanden"))
+                .append("</td></tr>");
+        }
         body.append("</tbody></table></section>")
             .append("<section><h2>Konzept-Hotspots (Mentions)</h2><table class=\"layout-table\"><thead><tr><th>Konzept</th><th>Mentions</th><th>Gemappte Felder</th></tr></thead><tbody>");
 
@@ -2798,9 +2974,18 @@ public class TaxonomyVisualizationExporter {
 
         List<MappingFlowRow> rows = new ArrayList<>();
         Set<String> sections = new TreeSet<>();
-        for (Map.Entry<String, List<MappingEntry>> conceptEntry : mappingsByConcept.entrySet()) {
-            for (MappingEntry mapping : conceptEntry.getValue()) {
+        Set<String> flowConceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
+        flowConceptKeys.addAll(mappingsByConcept.keySet());
+        for (String conceptKey : flowConceptKeys) {
+            List<MappingEntry> conceptMappings = mappingsByConcept.getOrDefault(normalizeConceptKey(conceptKey), List.of());
+            List<MappingEntry> flowMappings = conceptMappings.isEmpty()
+                ? List.of(new MappingEntry("-", toDisplayQName(conceptKey), "taxonomy", null, null, null, List.of(), null, List.of()))
+                : conceptMappings;
+            for (MappingEntry mapping : flowMappings) {
                 String section = deriveSection(mapping.field());
+                if (conceptMappings.isEmpty()) {
+                    section = "taxonomy";
+                }
                 sections.add(section);
 
                 Set<String> dimensions = new TreeSet<>();
@@ -2818,7 +3003,7 @@ public class TaxonomyVisualizationExporter {
                 }
 
                 if (dimensionKeys.isEmpty()) {
-                    Set<String> taxonomyAxes = taxonomyDimensionsByConcept.getOrDefault(conceptEntry.getKey(), Set.of());
+                    Set<String> taxonomyAxes = taxonomyDimensionsByConcept.getOrDefault(normalizeConceptKey(conceptKey), Set.of());
                     for (String axis : taxonomyAxes) {
                         dimensionKeys.add(normalizeConceptKey(axis));
                         dimensions.add(toDisplayQName(axis));
@@ -2841,6 +3026,7 @@ public class TaxonomyVisualizationExporter {
                     dimensions,
                     cubes,
                     hasEnumeration(mapping)
+                        || metadata.taxonomyEnumerationsByConcept().containsKey(normalizeConceptKey(conceptKey))
                 ));
             }
         }
@@ -2953,9 +3139,11 @@ public class TaxonomyVisualizationExporter {
                                             TaxonomyMetadata metadata) {
         Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         List<ConceptBacklogRow> rows = new ArrayList<>();
-        for (Map.Entry<String, List<MappingEntry>> conceptEntry : mappingsByConcept.entrySet()) {
-            List<MappingEntry> entries = conceptEntry.getValue();
-            String concept = entries.isEmpty() ? conceptEntry.getKey() : entries.get(0).concept();
+        Set<String> conceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
+        conceptKeys.addAll(mappingsByConcept.keySet());
+        for (String conceptKey : conceptKeys) {
+            List<MappingEntry> entries = mappingsByConcept.getOrDefault(normalizeConceptKey(conceptKey), List.of());
+            String concept = entries.isEmpty() ? toDisplayQName(conceptKey) : entries.get(0).concept();
             Set<String> fields = entries.stream().map(MappingEntry::field).collect(Collectors.toCollection(TreeSet::new));
             Set<String> placeholders = new TreeSet<>();
             for (String field : fields) {
@@ -2965,13 +3153,13 @@ public class TaxonomyVisualizationExporter {
                 }
             }
             boolean hasLayout = !placeholders.isEmpty();
-            boolean conceptHasTaxonomyDimensions = taxonomyDimensionsByConcept.containsKey(conceptEntry.getKey())
-                && !taxonomyDimensionsByConcept.get(conceptEntry.getKey()).isEmpty();
+            boolean conceptHasTaxonomyDimensions = taxonomyDimensionsByConcept.containsKey(normalizeConceptKey(conceptKey))
+                && !taxonomyDimensionsByConcept.get(normalizeConceptKey(conceptKey)).isEmpty();
             int dimSignals = (int) entries.stream().filter(entry -> hasDimensions(entry) || conceptHasTaxonomyDimensions).count();
             int enumSignals = (int) entries.stream().filter(TaxonomyVisualizationExporter::hasEnumeration).count()
-                + (metadata.taxonomyEnumerationsByConcept().containsKey(conceptEntry.getKey()) ? 1 : 0);
+                + (metadata.taxonomyEnumerationsByConcept().containsKey(normalizeConceptKey(conceptKey)) ? 1 : 0);
             int calc = metadata.formulaMentionsByConcept().getOrDefault(normalizeConceptKey(concept), 0);
-            int riskScore = fields.size() + dimSignals * 2 + enumSignals + calc;
+            int riskScore = (entries.isEmpty() ? 8 : fields.size()) + dimSignals * 2 + enumSignals + calc;
             rows.add(new ConceptBacklogRow(concept, fields.size(), hasLayout, dimSignals, enumSignals, calc, riskScore, fields, placeholders));
         }
 
@@ -2979,7 +3167,11 @@ public class TaxonomyVisualizationExporter {
 
         StringBuilder body = new StringBuilder();
         body.append("<h1>Concept Backlog View</h1>")
-            .append("<p class=\"lead\">Priorisierte Arbeitsliste je Konzept mit Risikoscore, Layoutabdeckung und Dimensions-/Enumerationssignalen.</p>")
+            .append("<p class=\"lead\">Priorisierte Arbeitsliste je Taxonomie-Konzept. Nicht gemappte Konzepte werden mit Risikozuschlag ausgewiesen.</p>")
+            .append("<div class=\"summary\">")
+            .append(summaryCard("Taxonomie-Konzepte", rows.size()))
+            .append(summaryCard("Ohne Mapping", rows.stream().filter(row -> row.mappingCount() == 0).count()))
+            .append("</div>")
             .append("<div class=\"toolbar\"><input id=\"backlogSearch\" type=\"search\" placeholder=\"Konzept oder Feld suchen...\" oninput=\"applyBacklogFilter()\"><label class=\"filter\"><input id=\"backlogNoLayout\" type=\"checkbox\" onchange=\"applyBacklogFilter()\"> Nur ohne Layout</label><button type=\"button\" class=\"secondary\" onclick=\"applyBacklogPreset('high')\">Preset: High Risk</button><button type=\"button\" class=\"secondary\" onclick=\"saveBacklogFilters()\">Filter speichern</button><button type=\"button\" class=\"secondary\" onclick=\"loadBacklogFilters()\">Filter laden</button><button type=\"button\" class=\"secondary\" onclick=\"exportBacklogCsv()\">CSV Export</button></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Konzept</th><th>Risk</th><th>Layout</th><th>Dim</th><th>Enum</th><th>Formula</th><th>Felder</th></tr></thead><tbody>");
 
@@ -3020,11 +3212,26 @@ public class TaxonomyVisualizationExporter {
                                                  Map<String, List<MappingEntry>> mappingsByConcept) {
         Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         List<ScopePeriodRow> rows = new ArrayList<>();
-        for (Map.Entry<String, List<MappingEntry>> conceptEntry : mappingsByConcept.entrySet()) {
-            boolean conceptHasTaxonomyDimensions = taxonomyDimensionsByConcept.containsKey(conceptEntry.getKey())
-                && !taxonomyDimensionsByConcept.get(conceptEntry.getKey()).isEmpty();
-            boolean conceptHasTaxonomyEnumeration = metadata.taxonomyEnumerationsByConcept().containsKey(conceptEntry.getKey());
-            List<MappingEntry> entries = conceptEntry.getValue();
+        Set<String> conceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
+        conceptKeys.addAll(mappingsByConcept.keySet());
+        for (String conceptKey : conceptKeys) {
+            boolean conceptHasTaxonomyDimensions = taxonomyDimensionsByConcept.containsKey(normalizeConceptKey(conceptKey))
+                && !taxonomyDimensionsByConcept.get(normalizeConceptKey(conceptKey)).isEmpty();
+            boolean conceptHasTaxonomyEnumeration = metadata.taxonomyEnumerationsByConcept().containsKey(normalizeConceptKey(conceptKey));
+            List<MappingEntry> entries = mappingsByConcept.getOrDefault(normalizeConceptKey(conceptKey), List.of());
+            if (entries.isEmpty()) {
+                TaxonomyConcept taxonomyConcept = metadata.taxonomyConceptsByQname().get(conceptKey);
+                rows.add(new ScopePeriodRow(
+                    "taxonomy",
+                    "-",
+                    toDisplayQName(conceptKey),
+                    taxonomyConcept == null || taxonomyConcept.periodType().isBlank() ? "-" : taxonomyConcept.periodType(),
+                    taxonomyUnit(metadata, conceptKey),
+                    conceptHasTaxonomyDimensions,
+                    conceptHasTaxonomyEnumeration
+                ));
+                continue;
+            }
             for (MappingEntry entry : entries) {
                 rows.add(new ScopePeriodRow(
                     deriveSection(entry.field()),
@@ -3042,8 +3249,13 @@ public class TaxonomyVisualizationExporter {
 
         StringBuilder body = new StringBuilder();
         body.append("<h1>Scope & Period Analysis</h1>")
+            .append("<div class=\"summary\">")
+            .append(summaryCard("Taxonomie-/Mapping-Zeilen", rows.size()))
+            .append(summaryCard("Mit Dimensionen", rows.stream().filter(ScopePeriodRow::hasDimensions).count()))
+            .append(summaryCard("Mit Enumeration", rows.stream().filter(ScopePeriodRow::hasEnumeration).count()))
+            .append("</div>")
             .append("<div class=\"toolbar\"><input id=\"scopeSearch\" type=\"search\" placeholder=\"Section, Feld, Konzept, Periode suchen...\" oninput=\"applyScopeFilter()\"></div>")
-            .append("<section><table class=\"layout-table\"><thead><tr><th>Section</th><th>Feld</th><th>Konzept</th><th>Periode</th><th>Einheit</th><th>Dim</th><th>Enum</th></tr></thead><tbody>");
+            .append("<section><table class=\"layout-table\"><thead><tr><th>Section</th><th>Feld</th><th>Konzept</th><th>Periode</th><th>Einheit / XSD-Typ</th><th>Dim</th><th>Enum</th></tr></thead><tbody>");
 
         for (ScopePeriodRow row : rows) {
             String search = normalizeSearch(row.section() + " " + row.field() + " " + row.concept() + " " + row.period() + " " + row.unit());
@@ -3085,8 +3297,17 @@ public class TaxonomyVisualizationExporter {
         rows.sort(Comparator.comparing(RuleCoverageRow::formulaFile).thenComparing(RuleCoverageRow::concept));
         StringBuilder body = new StringBuilder();
         body.append("<h1>Rule Coverage Matrix</h1>")
+            .append("<div class=\"summary\">")
+            .append(summaryCard("Formula-Dateien", metadata.formulaConceptsByFile().size()))
+            .append(summaryCard("Regel-Konzept-Zuordnungen", rows.size()))
+            .append(summaryCard("Gemappt", rows.stream().filter(RuleCoverageRow::mapped).count()))
+            .append("</div>")
             .append("<div class=\"toolbar\"><input id=\"ruleSearch\" type=\"search\" placeholder=\"Formula-Datei oder Konzept suchen...\" oninput=\"applyRuleFilter()\"></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Formula</th><th>Konzept</th><th>Mapped</th><th>Felder</th></tr></thead><tbody>");
+
+        if (rows.isEmpty()) {
+            body.append("<tr><td colspan=\"4\" class=\"muted\">Nicht verfügbar: Das Taxonomiepaket enthält keine Formula-Linkbases.</td></tr>");
+        }
 
         for (RuleCoverageRow row : rows) {
             String search = normalizeSearch(row.formulaFile() + " " + row.concept() + " " + String.join(" ", row.fields()));
@@ -3880,18 +4101,20 @@ public class TaxonomyVisualizationExporter {
                                       TaxonomyMetadata metadata) {
         Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         List<CoverageRow> rows = new ArrayList<>();
-        for (Map.Entry<String, List<MappingEntry>> conceptEntry : mappingsByConcept.entrySet()) {
-            List<MappingEntry> entries = conceptEntry.getValue();
-            String concept = entries.isEmpty() ? conceptEntry.getKey() : entries.get(0).concept();
+        Set<String> conceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
+        conceptKeys.addAll(mappingsByConcept.keySet());
+        for (String conceptKey : conceptKeys) {
+            List<MappingEntry> entries = mappingsByConcept.getOrDefault(normalizeConceptKey(conceptKey), List.of());
+            String concept = entries.isEmpty() ? toDisplayQName(conceptKey) : entries.get(0).concept();
             boolean hasLayout = entries.stream().anyMatch(entry -> {
                 List<String> placeholders = placeholdersByField.get(entry.field());
                 return placeholders != null && !placeholders.isEmpty();
             });
-            boolean hasDimensions = (taxonomyDimensionsByConcept.containsKey(conceptEntry.getKey())
-                && !taxonomyDimensionsByConcept.get(conceptEntry.getKey()).isEmpty())
+            boolean hasDimensions = (taxonomyDimensionsByConcept.containsKey(normalizeConceptKey(conceptKey))
+                && !taxonomyDimensionsByConcept.get(normalizeConceptKey(conceptKey)).isEmpty())
                 || entries.stream().anyMatch(TaxonomyVisualizationExporter::hasDimensions);
             boolean hasEnumeration = entries.stream().anyMatch(TaxonomyVisualizationExporter::hasEnumeration)
-                || metadata.taxonomyEnumerationsByConcept().containsKey(conceptEntry.getKey());
+                || metadata.taxonomyEnumerationsByConcept().containsKey(normalizeConceptKey(conceptKey));
 
             Set<String> fields = entries.stream().map(MappingEntry::field).collect(Collectors.toCollection(TreeSet::new));
             Set<String> placeholders = new TreeSet<>();
@@ -3902,7 +4125,7 @@ public class TaxonomyVisualizationExporter {
                 }
             }
 
-            rows.add(new CoverageRow(concept, fields, placeholders, hasLayout, hasDimensions, hasEnumeration));
+            rows.add(new CoverageRow(concept, fields, placeholders, !entries.isEmpty(), hasLayout, hasDimensions, hasEnumeration));
         }
 
         long total = rows.size();
@@ -3915,7 +4138,8 @@ public class TaxonomyVisualizationExporter {
         body.append("<h1>Coverage View: Mapping-Abdeckung</h1>")
             .append("<p class=\"lead\">Schnelle Vollstaendigkeitspruefung je Konzept: Ist es gemappt, im Layout platziert und mit Enumeration/Dimension angereichert?</p>")
             .append("<div class=\"summary\">")
-            .append(summaryCard("Gemappte Konzepte", total))
+            .append(summaryCard("Taxonomie-Konzepte", total))
+            .append(summaryCard("Gemappt", rows.stream().filter(CoverageRow::mapped).count()))
             .append(summaryCard("Mit Layout", withLayout))
             .append(summaryCard("Ohne Layout", withoutLayout))
             .append(summaryCard("Mit Enumeration", withEnumeration))
@@ -3931,7 +4155,7 @@ public class TaxonomyVisualizationExporter {
                 .append("\"><td><code>")
                 .append(escapeHtml(row.concept()))
                 .append("</code></td><td>")
-                .append(statusPill(true, "ja"))
+                .append(statusPill(row.mapped(), row.mapped() ? "ja" : "nein"))
                 .append("</td><td>")
                 .append(statusPill(row.hasLayout(), row.hasLayout() ? "ja" : "nein"))
                 .append("</td><td>")
@@ -4193,7 +4417,7 @@ public class TaxonomyVisualizationExporter {
             .append("<div class=\"summary\">")
             .append(summaryCard("Rollen", forest.roleCount()))
             .append(summaryCard("Knoten", forest.nodeCount()))
-            .append(summaryCard("Konzepte", mappingsByConcept.size()))
+            .append(summaryCard("Gemappte Konzepte", mappingsByConcept.size()))
             .append(summaryCard("Enumeration-Felder", enumFields))
             .append(summaryCard("Felder mit Dimensionen", fieldsWithDimensions))
             .append(summaryCard("Layout-Placeholders", layoutSnapshot.placeholderMappings().size()))
@@ -4761,9 +4985,12 @@ public class TaxonomyVisualizationExporter {
             .append("<p class=\"lead\">Prozesssicht von Input über Semantik bis Disclosure.</p>")
             .append("<div class=\"flow-grid\">")
             .append(flowStep("1", "Datensammlung", "Input-Felder", entriesCount(mappingsByConcept)))
-            .append(flowStep("2", "Mapping", "Gemappte Konzepte", mappingsByConcept.size()))
+            .append(flowStep("2", "Mapping", mappingsByConcept.isEmpty() ? "Taxonomie-Konzepte (kein Mapping)" : "Gemappte Konzepte",
+                mappingsByConcept.isEmpty() ? metadata.taxonomyConceptsByQname().size() : mappingsByConcept.size()))
             .append(flowStep("3", "Navigation", "Präsentationsrollen", forest.roleCount()))
-            .append(flowStep("4", "Semantik", "Calc/Def-Kanten", metadata.edgeCountByLayer().getOrDefault("calculation", 0L) + metadata.edgeCountByLayer().getOrDefault("definition", 0L)))
+            .append(flowStep("4", "Semantik", "Calc/Def/Dim-Kanten", metadata.edgeCountByLayer().getOrDefault("calculation", 0L)
+                + metadata.edgeCountByLayer().getOrDefault("definition", 0L)
+                + metadata.hypercubeMetadata().relationCount()))
             .append(flowStep("5", "Disclosure", "Layout-Placeholders", layoutSnapshot.placeholderMappings().size()))
             .append("</div>");
         return renderPage("Flow View", body.toString(), "");
@@ -5066,7 +5293,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Enumeration-Felder", enumFields))
             .append(summaryCard("XSD Elemente", metadata.xsdElementCount()))
             .append(summaryCard("XSD Importe/Includes", metadata.xsdImportCount()))
-            .append(summaryCard("Verlinkungen (href)", metadata.hrefTargets().size()))
+            .append(summaryCard("href-Stichprobe (max.)", metadata.hrefTargets().size()))
             .append("</div>")
             .append("<div class=\"toolbar\">")
             .append("<input id=\"taxonomySearch\" type=\"search\" placeholder=\"Suchen nach Rolle, Konzept, Feld oder Placeholder...\" oninput=\"applyFilters()\">")
@@ -5773,6 +6000,7 @@ public class TaxonomyVisualizationExporter {
     private record CoverageRow(String concept,
                                Set<String> fields,
                                Set<String> placeholders,
+                               boolean mapped,
                                boolean hasLayout,
                                boolean hasDimensions,
                                boolean hasEnumeration) {
@@ -5939,13 +6167,20 @@ public class TaxonomyVisualizationExporter {
                                     List<ExternalSchemaReference> externalSchemaReferences,
                                     List<ExternalSchemaType> externalSchemaTypes,
                                     List<ExternalSchemaEdge> externalSchemaEdges,
-                                    List<ExternalSchemaSubstitution> externalSchemaSubstitutions) {
+                                    List<ExternalSchemaSubstitution> externalSchemaSubstitutions,
+                                    Map<String, TaxonomyConcept> taxonomyConceptsByQname) {
         private List<String> allLayers() {
             Set<String> layers = new TreeSet<>();
             layers.addAll(fileCountByLayer.keySet());
             layers.addAll(edgeCountByLayer.keySet());
             return new ArrayList<>(layers);
         }
+    }
+
+    private record TaxonomyConcept(String qname,
+                                   String periodType,
+                                   String type,
+                                   boolean abstractElement) {
     }
 
     private record TaxonomyEnumeration(boolean multiValued,

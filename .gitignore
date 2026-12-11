@@ -22,3 +22,8 @@
 output/*
 !output/.gitignore
 !output/README.md
+
+# Local taxonomy resolver caches and obsolete package comparisons
+specifications/*/downloads/
+specifications/*/downloads-txt/
+specifications/*_bug/
