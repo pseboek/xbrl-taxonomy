@@ -1,6 +1,6 @@
 # Technische Grundlagen der ESRS-XBRL-Taxonomie
 
-Stand: 2026-08-14
+Stand: 2026-12-11
 
 Aktualisiert auf den aktuellen Projektstand mit den jüngsten Änderungen an Visualisierungen, Import- und Analysekomponenten. Die fachliche Taxonomie und die technische Struktur bleiben unverändert, die Dokumentation wurde aber auf den aktuellen Repository-Zustand abgeglichen.
 
@@ -8,7 +8,7 @@ Diese Datei erklärt die technische Architektur dieses Projekts so, dass nicht n
 
 ## Kurzüberblick
 
-Dieses Repository ist kein klassisches Anwendungsprojekt, sondern ein XBRL-Taxonomiepaket für die ESRS Set 1. Der fachliche Kern liegt im versionierten Verzeichnis `xbrl.efrag.org/taxonomy/esrs/2023-12-22/`; `META-INF/` beschreibt das Paket als Ganzes und macht die Taxonomie über Entry Points und Katalogregeln nutzbar.
+Dieses Repository kombiniert mehrere XBRL-Taxonomiepakete mit einer Java-Pipeline. Die folgenden Grundlagen erläutern ESRS Set 1; dessen Paketroot ist `specifications/ESRS Set 1 XBRL Taxonomy/`. Relative Pfade `xbrl.efrag.org/...` und `META-INF/...` beziehen sich auf diesen Root.
 
 Technisch besteht die Lösung aus:
 

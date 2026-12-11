@@ -1,6 +1,6 @@
 # Checkliste und Statusbericht: XBRL/iXBRL Java-Umsetzung
 
-Stand: 2026-08-14
+Stand: 2026-12-11
 
 Aktualisiert auf den aktuellen Stand von `main`. Die vorhandenen Visualisierungsdateien und jüngsten Optimierungen sind in den Status eingepflegt; offene Punkte wurden nicht als erledigt markiert, wenn sie im aktuellen Repository noch nicht demonstriert wurden.
 
@@ -59,7 +59,7 @@ Sie dient gleichzeitig als:
 | Template-Asset-Basis | Basis fuer XHTML/HTML-Generierung | Erfuellt | `templates/report-base.xhtml`, `templates/assets/report.css`, `templates/assets/report.js` angelegt |
 | iXBRL-Template-Engine | Musterbericht + Inline XBRL | Erfuellt | `IxbrlTemplateRenderer` + `IxbrlEmbeddingService` implementiert (inkl. dynamischer Vollfaktentabelle `{{facts:all}}`) |
 | Arelle-Validator-Adapter | automatische Validierung | Erfuellt | `ArelleValidator` + `ValidationReportParser` implementiert |
-| iXBRL-Viewer-Export | `report-interaktiv.html` | Erfuellt | `IxbrlViewerExporter` implementiert (inkl. Fallback) |
+| iXBRL-Viewer-Export | `report-interaktiv.html` | Teilweise | Adapter und Fallback vorhanden; kompatibles Arelle-iXBRL-Viewer-Plugin muss noch reproduzierbar bereitgestellt werden |
 | Taxonomy-Visualisierungs-Suite (HTML) | Split-Views fuer Analyse/Navigation | Erfuellt | `TaxonomyVisualizationExporter` erzeugt Index + Tree/Graph/Layer/Matrix/Flow |
 | CI-Gates (XBRL/iXBRL/Viewer) | automatisierte Qualitätssicherung | Erfuellt | GitHub-Workflow `.github/workflows/ci-xbrl-ixbrl-java.yml` angelegt |
 | Fiktive JSON-Testdatei (Pflicht) | Frühtest Datapoint/Ausprägung | Erfuellt | `src/main/resources/testdata/fictive-esrs-input.json` angelegt |
@@ -86,7 +86,8 @@ Sie dient gleichzeitig als:
 - [x] Beispiel-iXBRL-XHTML (`report-ixbrl.xhtml`)
 - [x] Arelle-Validierungsreport
 - [x] Interaktive Viewer-HTML (`report-interaktiv.html`)
-- [x] Taxonomy-Visualisierungs-Index (`output/taxonomy-visualization.html`)
+- [x] Taxonomy-Visualisierungs-Index (`output/<datum>/taxonomy-visualization.html`)
+- [x] Revised-Draft-Taxonomie wird mit Arelle 2.48.1 validiert
 - [x] Taxonomy-Visualisierungs-Views (`tree`, `graph`, `layer`, `matrix`, `flow`)
 
 ## E. Qualitäts- und Abnahmestatus
@@ -94,8 +95,8 @@ Sie dient gleichzeitig als:
 | Kriterium | Status | Nachweis |
 | --- | --- | --- |
 | XBRL technisch valide | Erfuellt | Arelle-Validation-Gate implementiert (Fehler/fehlende Evidenz blockieren strikt) |
-| iXBRL technisch valide | Erfuellt | iXBRL-Header wird verborgen gerendert (`display:none`), Strict Production Gate erfolgreich |
-| Viewer-Konvertierung erfolgreich | Erfuellt | Strict Production Gate erfolgreich; Viewer-Export ohne Fallback bestaetigt (`Viewer fallback used: false`) |
+| iXBRL technisch valide | Erfuellt | Set-1-XBRL und iXBRL wurden erfolgreich mit Arelle validiert |
+| Viewer-Konvertierung erfolgreich | Offen | Der strikte Lauf scheitert aktuell ohne kompatibles iXBRL-Viewer-Plugin bzw. ohne `--save-viewer` |
 | Enumerationen/Dimensionen korrekt gemappt | Erfuellt | `YesNoDomain`-Normalisierung + generische `allowedValues`-Validierung im `FactBuilder` + Unit-Tests |
 | Reproduzierbarer End-to-End-Lauf | Erfuellt | Integrationstest `ReportingPipelineOrchestratorTest` + reproduzierbare Artefakte vorhanden |
 | Taxonomy-Graph interaktiv nutzbar | Erfuellt | Layer-Filter, Zoom/Pan, Suche mit Auto-Fokus, domain-basierte Themenfarben, Knoten-Detailpanel implementiert |
@@ -126,6 +127,6 @@ Pflege diese Status-Checkliste pro Iteration und aktualisiere offene/erfuellte P
 - Die Spezifikation und Zielarchitektur sind dokumentationsseitig vollständig und als MVP technisch umgesetzt.
 - Die Validierung wurde als technisches Gate gehärtet (Arelle-Fehler und fehlende Validierungs-Evidenz führen zu Fehlerzustand).
 - Die Mapping-Abdeckung wurde gegenüber dem MVP deutlich erweitert, domain-spezifisch strukturiert und durch Scope-Checks abgesichert.
-- Die Pipeline besitzt nun zentrale Konfiguration, strukturiertes Logging (SLF4J/Logback) und ein verpflichtendes Coverage-Gate in CI (`mvn -Pcoverage verify`).
-- Der strict Productive-Gate-Run ist als Skript und optionaler CI-Job implementiert und läuft aktuell erfolgreich (`Viewer fallback used: false`).
+- Die Pipeline besitzt nun zentrale Konfiguration, strukturiertes Logging (SLF4J/Logback) und ein verpflichtendes Coverage-Gate in CI (`mvn -B verify`).
+- Der strikte Gate-Lauf und die separate Draft-Taxonomievalidierung sind implementiert. Arelle 2.48.1 ist die Standardversion; der Viewer-Anteil bleibt bis zur Plugin-Bereitstellung offen.
 - Die Taxonomy-Visualisierung wurde in getrennte HTML-Ansichten aufgeteilt; der Graph ist interaktiv (Filter, Fokus-Suche, Detailansicht, distinkte Themenfarben).

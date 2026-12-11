@@ -1,10 +1,10 @@
 # Glossar der technischen XBRL- und ESRS-Begriffe
 
-Stand: 2026-08-14
+Stand: 2026-12-11
 
 Aktualisiert nach dem aktuellen Repository-Zustand. Die fachlichen und technischen Begriffe bleiben gültig; die Doku wurde auf den aktuelleren Projektstand und die vorhandenen Output-Artefakte abgestimmt.
 
-Diese Datei ergänzt die technische Gesamtdokumentation um ein kompaktes, praxisnahes Glossar. Jeder Begriff wird mit Bezug auf die Dateien und Strukturen dieses Repositories erklärt.
+Diese Datei ergänzt die technische Gesamtdokumentation um ein kompaktes, praxisnahes Glossar. Die Beispiele beziehen sich auf Set 1; `META-INF/` und `xbrl.efrag.org/` sind relativ zu `specifications/ESRS Set 1 XBRL Taxonomy/` zu verstehen.
 
 ## XML
 

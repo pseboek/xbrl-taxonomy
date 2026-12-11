@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/pseboek/xbrl-taxonomy/actions/workflows/ci-xbrl-ixbrl-java.yml/badge.svg?branch=main)](https://github.com/pseboek/xbrl-taxonomy/actions/workflows/ci-xbrl-ixbrl-java.yml)
 
-Stand: 2026-08-14
+Stand: 2026-12-11
 
 > Status-Quelle: GitHub Actions und die zugehörigen Build-Artefakte. Diese Werte sind die autoritative Quelle für Build-, Validierungs- und Release-Status. Die README-Informationen werden nicht separat gepflegt, sondern aus dem laufenden CI/Build-Prozess abgeleitet.
 
@@ -21,7 +21,7 @@ Dieses Repository enthält:
 Die Übersicht zur neuen Spezifikation liegt unter
 [`md-files/REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md`](md-files/REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md). Sie beschreibt Paketstruktur, technische Eckdaten, Unterschiede zur bisherigen ESRS Set 1 Taxonomy, den geplanten Parallelbetrieb, die Eignung der Visualisierungen sowie die Arelle-Prüfung.
 
-Die bisherige Taxonomie bleibt unverändert erhalten. Die neue Fassung wird separat mit eigenem Mapping, passendem `schemaRef` und getrennten Output-Artefakten behandelt. Im Projekt ist derzeit Arelle 2.42.1 enthalten; Arelle 2.45.1 wird für die neue Spezifikation als Zielversion gegen identische Testfälle geprüft.
+Die bisherige Taxonomie bleibt unverändert erhalten. Die neue Fassung wird separat mit eigenem Mapping, passendem `schemaRef` und getrennten Output-Artefakten behandelt. Standard für Pipeline- und Taxonomievalidierung ist Arelle **2.48.1**. Die Version kann mit `ARELLE_VERSION` gewechselt und mit `ARELLE_CMD` explizit überschrieben werden.
 
 ## Architekturdiagramm
 
@@ -31,9 +31,9 @@ Zur schnellen Orientierung ist ein statisches Diagramm im Repository hinterlegt:
 
 ## Aktueller Projektstand
 
-Der Ordner `output/` ist bewusst ein Build-/Artifact-Bereich und wird bei jedem Pipeline-Lauf neu erzeugt. Ein lokaler Lauf kann dort generierte Ergebnisse hinterlassen; diese gelten als Artefakte und nicht als Quellcode des Projekts.
+Der Ordner `output/` ist bewusst ein Build-/Artifact-Bereich. Die Ergebnisse sind nach Taxonomieversion getrennt: Set 1 liegt unter `output/2023-12-22/`, der Revised Draft unter `output/2026-08-30/`. Ein lokaler Lauf kann dort generierte Ergebnisse hinterlassen; diese gelten als Artefakte und nicht als Quellcode des Projekts.
 
-Beispiele für generierte Dateien unter `output/` sind:
+Beispiele für generierte Dateien unter `output/2023-12-22/` und `output/2026-08-30/` sind:
 
 - `report-instance.xml`
 - `report-ixbrl.xhtml`
@@ -45,39 +45,39 @@ Beispiele für generierte Dateien unter `output/` sind:
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
 
-1. `output/report-instance.xml` (XBRL Instanz),
-2. `output/report-ixbrl.xhtml` (iXBRL Bericht),
-3. `output/report-interaktiv.html` (Viewer-Ausgabe),
-4. `output/taxonomy-visualization.html` (Visualisierungs-Index),
-5. `output/taxonomy-visualization-tree.html` (Tree View),
-6. `output/taxonomy-visualization-graph.html` (Graph View),
-7. `output/taxonomy-visualization-layer.html` (Layer View),
-8. `output/taxonomy-visualization-matrix.html` (Matrix View),
-9. `output/taxonomy-visualization-flow.html` (Flow View),
-10. `output/taxonomy-visualization-hypercube.html` (Hypercube View),
-11. `output/taxonomy-visualization-hypercube-3d.html` (Hypercube 3D View),
-12. `output/taxonomy-visualization-coverage.html` (Coverage View),
-13. `output/taxonomy-visualization-enumeration.html` (Enumeration View),
-14. `output/taxonomy-visualization-reference.html` (Reference View),
-15. `output/taxonomy-visualization-calculation.html` (Calculation View),
-16. `output/taxonomy-visualization-intersection.html` (Intersection View),
-17. `output/taxonomy-visualization-validation.html` (Validation View),
-18. `output/taxonomy-visualization-allocation.html` (Allocation View),
-19. `output/taxonomy-visualization-stats.html` (Stats View),
-20. `output/taxonomy-visualization-complexity.html` (Complexity View),
-21. `output/taxonomy-visualization-impact-heatmap.html` (Impact Heatmap View),
-22. `output/taxonomy-visualization-hypercube-dimension-inventory.html` (Hypercube Dimension Inventar),
-23. `output/taxonomy-visualization-mapping-flow.html` (Mapping Flow View),
-24. `output/taxonomy-visualization-concept-backlog.html` (Concept Backlog View),
-25. `output/taxonomy-visualization-scope-period-analysis.html` (Scope & Period Analysis),
-26. `output/taxonomy-visualization-rule-coverage-matrix.html` (Rule Coverage Matrix),
-27. `output/taxonomy-visualization-intersection-risk.html` (Intersection Risk View),
-28. `output/taxonomy-visualization-traceability-matrix.html` (Traceability Matrix View),
-29. `output/taxonomy-visualization-dimension-cooccurrence.html` (Dimension Co-Occurrence View),
-30. `output/taxonomy-visualization-default-member-quality.html` (Default Member Quality View),
-31. `output/taxonomy-visualization-enum-domain-validity.html` (Enum Domain Validity View),
-32. `output/taxonomy-visualization-dashboard.html` (Master Dashboard),
-33. `output/arelle-xbrl.log` und `output/arelle-ixbrl.log` (Validierungslogs).
+1. `output/<datum>/report-instance.xml` (XBRL Instanz),
+2. `output/<datum>/report-ixbrl.xhtml` (iXBRL Bericht),
+3. `output/<datum>/report-interaktiv.html` (Viewer-Ausgabe),
+4. `output/<datum>/taxonomy-visualization.html` (Visualisierungs-Index),
+5. `output/<datum>/taxonomy-visualization-tree.html` (Tree View),
+6. `output/<datum>/taxonomy-visualization-graph.html` (Graph View),
+7. `output/<datum>/taxonomy-visualization-layer.html` (Layer View),
+8. `output/<datum>/taxonomy-visualization-matrix.html` (Matrix View),
+9. `output/<datum>/taxonomy-visualization-flow.html` (Flow View),
+10. `output/<datum>/taxonomy-visualization-hypercube.html` (Hypercube View),
+11. `output/<datum>/taxonomy-visualization-hypercube-3d.html` (Hypercube 3D View),
+12. `output/<datum>/taxonomy-visualization-coverage.html` (Coverage View),
+13. `output/<datum>/taxonomy-visualization-enumeration.html` (Enumeration View),
+14. `output/<datum>/taxonomy-visualization-reference.html` (Reference View),
+15. `output/<datum>/taxonomy-visualization-calculation.html` (Calculation View),
+16. `output/<datum>/taxonomy-visualization-intersection.html` (Intersection View),
+17. `output/<datum>/taxonomy-visualization-validation.html` (Validation View),
+18. `output/<datum>/taxonomy-visualization-allocation.html` (Allocation View),
+19. `output/<datum>/taxonomy-visualization-stats.html` (Stats View),
+20. `output/<datum>/taxonomy-visualization-complexity.html` (Complexity View),
+21. `output/<datum>/taxonomy-visualization-impact-heatmap.html` (Impact Heatmap View),
+22. `output/<datum>/taxonomy-visualization-hypercube-dimension-inventory.html` (Hypercube Dimension Inventar),
+23. `output/<datum>/taxonomy-visualization-mapping-flow.html` (Mapping Flow View),
+24. `output/<datum>/taxonomy-visualization-concept-backlog.html` (Concept Backlog View),
+25. `output/<datum>/taxonomy-visualization-scope-period-analysis.html` (Scope & Period Analysis),
+26. `output/<datum>/taxonomy-visualization-rule-coverage-matrix.html` (Rule Coverage Matrix),
+27. `output/<datum>/taxonomy-visualization-intersection-risk.html` (Intersection Risk View),
+28. `output/<datum>/taxonomy-visualization-traceability-matrix.html` (Traceability Matrix View),
+29. `output/<datum>/taxonomy-visualization-dimension-cooccurrence.html` (Dimension Co-Occurrence View),
+30. `output/<datum>/taxonomy-visualization-default-member-quality.html` (Default Member Quality View),
+31. `output/<datum>/taxonomy-visualization-enum-domain-validity.html` (Enum Domain Validity View),
+32. `output/<datum>/taxonomy-visualization-dashboard.html` (Master Dashboard),
+33. `output/<datum>/arelle-xbrl.log` und `output/<datum>/arelle-ixbrl.log` (Validierungslogs).
 
 ## Voraussetzungen
 
@@ -86,7 +86,7 @@ Empfohlen auf Windows:
 - Java 25
 - Maven 3.9+
 - PowerShell 7+ oder Windows PowerShell
-- Arelle CLI (`arelleCmdLine`) im PATH
+- Arelle 2.48.1 unter `arelle/arelle-win-2.48.1/arelleCmdLine.exe` oder `arelleCmdLine` im PATH
 
 Optional/empfohlen fuer strikte Produktionstests:
 
@@ -113,7 +113,16 @@ mvn exec:java
 Produktionstauglicher Lauf (strikte Validierung, Arelle aktiv):
 
 ```powershell
-./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
+```
+
+Nur eine Taxonomiespezifikation validieren:
+
+```powershell
+./scripts/validate-taxonomy.ps1 `
+  -TaxonomyRoot "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026" `
+  -EntryPoint "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" `
+  -ArelleVersion "2.48.1"
 ```
 
 Standard-CI-Validierung (vollständig, nicht optional):
@@ -122,7 +131,7 @@ Standard-CI-Validierung (vollständig, nicht optional):
 mvn -B verify
 ```
 
-> Wichtig: Der lokale Schnelllauf dient nur der schnellen Iteration. Der produktionsreife Lauf blockiert bei Arelle-Fehlern bzw. Validierungsproblemen und ist der Referenzpfad für CI und Release-Checks.
+> Wichtig: Der lokale Schnelllauf dient nur der schnellen Iteration. Der strikte Lauf blockiert bei Arelle-Fehlern. Der Viewer-Export bleibt ein separater gatepflichtiger Schritt und setzt ein kompatibles iXBRL-Viewer-Plugin voraus.
 
 ## Visualisierungen erzeugen
 
@@ -133,7 +142,7 @@ $env:SKIP_ARELLE = "true"
 mvn exec:java
 ```
 
-Danach findest du die Dateien unter `output/`:
+Danach findest du die Set-1-Dateien unter `output/2023-12-22/`. Draft-Visualisierungen liegen unter `output/2026-08-30/`:
 
 - `taxonomy-visualization.html` als Startseite/Index
 - `taxonomy-visualization-tree.html` fuer Hierarchie + Drilldown
@@ -210,7 +219,7 @@ Die Doku enthaelt auch Beispiele und Mermaid-Diagramme zur Hypercube-Interpretat
 Wenn du den vollen End-to-End-Lauf mit Tests und Validierung willst, nutze alternativ:
 
 ```powershell
-./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
 ```
 
 ## Strict Production Gate
@@ -218,7 +227,7 @@ Wenn du den vollen End-to-End-Lauf mit Tests und Validierung willst, nutze alter
 Fuer einen harten End-to-End-Gate mit Tests, Arelle-Validierung und Viewer-Pflicht:
 
 ```powershell
-./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
 ```
 
 Dieses Skript setzt:
@@ -248,35 +257,35 @@ Zentrale Projektdateien:
 - `templates/report-base.xhtml`
 - `templates/assets/report.css`
 - `templates/assets/report.js`
-- `output/taxonomy-visualization.html` — Indexseite mit Links auf getrennte Visualisierungsansichten.
-- `output/taxonomy-visualization-tree.html` — Baumansicht aus der Presentation-Linkbase.
-- `output/taxonomy-visualization-graph.html` — interaktive Graphansicht (Layer-Toggles, Zoom/Pan, Suche/Fokus, Themenfarben, Nachbarschafts-Highlight).
-- `output/taxonomy-visualization-layer.html` — Layer-Übersicht mit aufklappbaren Unterelementen.
-- `output/taxonomy-visualization-matrix.html` — analytische Matrixsicht für Konzepte und Mapping.
-- `output/taxonomy-visualization-flow.html` — Prozesssicht entlang des Reporting-Flows.
-- `output/taxonomy-visualization-hypercube.html` — Dimensionensicht mit Hypercubes, Achsen, Domains, Default-Members und Domain-Members.
-- `output/taxonomy-visualization-hypercube-3d.html` — interaktive 3D-Dimensionensicht mit voller Stage-Breite, Orbit und Fokus auf Cube/Dimension.
-- `output/taxonomy-visualization-coverage.html` — Abdeckungssicht je Konzept (Layout/Enumeration/Dimensionen).
-- `output/taxonomy-visualization-enumeration.html` — Enumeration-Sicht mit Domain-/Allowed-Value-Informationen.
-- `output/taxonomy-visualization-reference.html` — Referenzsicht fuer Konzept-zu-Norm-Traceability.
-- `output/taxonomy-visualization-calculation.html` — Dependency-Sicht fuer Calculation-Kanten und Formula-Mentions.
-- `output/taxonomy-visualization-intersection.html` — Dimensionspaar-Sicht mit Kombinationen pro Hypercube.
-- `output/taxonomy-visualization-validation.html` — Validation-Rule-Sicht mit Formula-Dateien und referenzierten Konzepten.
-- `output/taxonomy-visualization-allocation.html` — Zuordnungssicht Section -> Placeholder -> Feld -> Konzept.
-- `output/taxonomy-visualization-stats.html` — Statistiksicht auf Layer, Kantenanteile und Knotengrade.
-- `output/taxonomy-visualization-complexity.html` — Komplexitaetssicht mit Risiko-Score je Konzept.
-- `output/taxonomy-visualization-impact-heatmap.html` — Heatmap-Sicht fuer Konzept-Section-Impact mit Filterung nach Section und Mindestscore.
-- `output/taxonomy-visualization-hypercube-dimension-inventory.html` — Inventarsicht pro Hypercube-Dimension mit Filtern fuer Members, Defaults und typed-axis-Indikator.
-- `output/taxonomy-visualization-mapping-flow.html` — Flow-Sicht fuer Feld-zu-Konzept-zu-Hypercube-Pfade mit Section- und Dimensionsfiltern.
-- `output/taxonomy-visualization-concept-backlog.html` — priorisierte Backlog-Sicht je Konzept mit Risikoindikatoren.
-- `output/taxonomy-visualization-scope-period-analysis.html` — Analyse von Periode und Einheit je Reporting-Section.
-- `output/taxonomy-visualization-rule-coverage-matrix.html` — Matrixsicht Formula-Dateien zu referenzierten Konzepten.
-- `output/taxonomy-visualization-intersection-risk.html` — Risikoanalyse fuer Dimensionspaar-Kombinationen.
-- `output/taxonomy-visualization-traceability-matrix.html` — Matrix fuer Referenzen, Felder und Placeholders je Konzept.
-- `output/taxonomy-visualization-dimension-cooccurrence.html` — Sicht auf haeufig gemeinsam auftretende Dimensionen.
-- `output/taxonomy-visualization-default-member-quality.html` — Qualitaetsansicht fuer Default-Member pro Dimension.
-- `output/taxonomy-visualization-enum-domain-validity.html` — Enumerations-Domain-Validitaet mit Allowed-Value-Signalen.
-- `output/taxonomy-visualization-dashboard.html` — zentraler Dashboard-Einstieg fuer alle Visualisierungsansichten.
+- `output/<datum>/taxonomy-visualization.html` — Indexseite mit Links auf getrennte Visualisierungsansichten.
+- `output/<datum>/taxonomy-visualization-tree.html` — Baumansicht aus der Presentation-Linkbase.
+- `output/<datum>/taxonomy-visualization-graph.html` — interaktive Graphansicht (Layer-Toggles, Zoom/Pan, Suche/Fokus, Themenfarben, Nachbarschafts-Highlight).
+- `output/<datum>/taxonomy-visualization-layer.html` — Layer-Übersicht mit aufklappbaren Unterelementen.
+- `output/<datum>/taxonomy-visualization-matrix.html` — analytische Matrixsicht für Konzepte und Mapping.
+- `output/<datum>/taxonomy-visualization-flow.html` — Prozesssicht entlang des Reporting-Flows.
+- `output/<datum>/taxonomy-visualization-hypercube.html` — Dimensionensicht mit Hypercubes, Achsen, Domains, Default-Members und Domain-Members.
+- `output/<datum>/taxonomy-visualization-hypercube-3d.html` — interaktive 3D-Dimensionensicht mit voller Stage-Breite, Orbit und Fokus auf Cube/Dimension.
+- `output/<datum>/taxonomy-visualization-coverage.html` — Abdeckungssicht je Konzept (Layout/Enumeration/Dimensionen).
+- `output/<datum>/taxonomy-visualization-enumeration.html` — Enumeration-Sicht mit Domain-/Allowed-Value-Informationen.
+- `output/<datum>/taxonomy-visualization-reference.html` — Referenzsicht fuer Konzept-zu-Norm-Traceability.
+- `output/<datum>/taxonomy-visualization-calculation.html` — Dependency-Sicht fuer Calculation-Kanten und Formula-Mentions.
+- `output/<datum>/taxonomy-visualization-intersection.html` — Dimensionspaar-Sicht mit Kombinationen pro Hypercube.
+- `output/<datum>/taxonomy-visualization-validation.html` — Validation-Rule-Sicht mit Formula-Dateien und referenzierten Konzepten.
+- `output/<datum>/taxonomy-visualization-allocation.html` — Zuordnungssicht Section -> Placeholder -> Feld -> Konzept.
+- `output/<datum>/taxonomy-visualization-stats.html` — Statistiksicht auf Layer, Kantenanteile und Knotengrade.
+- `output/<datum>/taxonomy-visualization-complexity.html` — Komplexitaetssicht mit Risiko-Score je Konzept.
+- `output/<datum>/taxonomy-visualization-impact-heatmap.html` — Heatmap-Sicht fuer Konzept-Section-Impact mit Filterung nach Section und Mindestscore.
+- `output/<datum>/taxonomy-visualization-hypercube-dimension-inventory.html` — Inventarsicht pro Hypercube-Dimension mit Filtern fuer Members, Defaults und typed-axis-Indikator.
+- `output/<datum>/taxonomy-visualization-mapping-flow.html` — Flow-Sicht fuer Feld-zu-Konzept-zu-Hypercube-Pfade mit Section- und Dimensionsfiltern.
+- `output/<datum>/taxonomy-visualization-concept-backlog.html` — priorisierte Backlog-Sicht je Konzept mit Risikoindikatoren.
+- `output/<datum>/taxonomy-visualization-scope-period-analysis.html` — Analyse von Periode und Einheit je Reporting-Section.
+- `output/<datum>/taxonomy-visualization-rule-coverage-matrix.html` — Matrixsicht Formula-Dateien zu referenzierten Konzepten.
+- `output/<datum>/taxonomy-visualization-intersection-risk.html` — Risikoanalyse fuer Dimensionspaar-Kombinationen.
+- `output/<datum>/taxonomy-visualization-traceability-matrix.html` — Matrix fuer Referenzen, Felder und Placeholders je Konzept.
+- `output/<datum>/taxonomy-visualization-dimension-cooccurrence.html` — Sicht auf haeufig gemeinsam auftretende Dimensionen.
+- `output/<datum>/taxonomy-visualization-default-member-quality.html` — Qualitaetsansicht fuer Default-Member pro Dimension.
+- `output/<datum>/taxonomy-visualization-enum-domain-validity.html` — Enumerations-Domain-Validitaet mit Allowed-Value-Signalen.
+- `output/<datum>/taxonomy-visualization-dashboard.html` — zentraler Dashboard-Einstieg fuer alle Visualisierungsansichten.
 
 Hinweise:
 
@@ -297,7 +306,7 @@ $env:FAIL_ON_VALIDATION_ISSUES = "false"
 mvn exec:java
 
 # Produktionsreifer Lauf, Arelle aktiv und Gate blockiert bei Fehlern
-./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
 
 # Standard-CI-/Verify-Gate (nicht optional)
 mvn -B verify
@@ -315,7 +324,7 @@ mvn -Dtest=FactBuilderTest#shouldRejectInvalidNumericValue test
 Vor jedem Release oder produktionsnahen Snapshot gilt:
 
 1. `mvn clean verify`
-2. Strict-Gate ausfuehren: `./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"`
+2. Strict-Gate ausfuehren: `./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"`
 3. Arelle-Validierung separat pruefen und Ergebnis dokumentieren
 4. Viewer-Plugin-Check durchfuehren (`REQUIRE_VIEWER_PLUGIN=true`)
 5. Snapshot/Artefakte archivieren, z. B. exportierte HTML-/XML-Ausgaben und Validierungslogs unter `output/`
@@ -325,7 +334,7 @@ Empfohlener Release-Flow:
 
 ```powershell
 mvn clean verify
-./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
 $env:SKIP_ARELLE = "false"
 $env:FAIL_ON_VALIDATION_ISSUES = "true"
 $env:REQUIRE_VIEWER_PLUGIN = "true"
@@ -346,8 +355,9 @@ Wichtige Release-Merkmale:
 - `src/test/java/org/esrs/pipeline/`: Unit-/Integrationstests
 - `mapping/`: Feld-zu-Konzept-Mapping und Layout-Mapping
 - `templates/`: XHTML-Template und Assets
-- `xbrl.efrag.org/`: lokale ESRS-Taxonomie
-- `META-INF/`: Taxonomy package Metadaten
+- `specifications/ESRS Set 1 XBRL Taxonomy/`: lokale Set-1-Taxonomie
+- `specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/`: lokale Revised-Draft-Taxonomie
+- weitere Spezifikationen werden jeweils als separates Paket unter `specifications/<paket>/` mit eigener Version, Mapping-Datei, Ausgabe und optionaler Validierungskonfiguration aufgenommen
 - `scripts/`: Hilfsskripte
 - `md-files/`: fachliche und technische Dokumentation
 
@@ -375,10 +385,10 @@ Alle Projektleitdokumente liegen in `md-files/`, insbesondere:
 
 1. Mapping/Testdaten/Template anpassen
 2. `mvn test`
-3. `./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"`
+3. `./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"`
 4. Ergebnisse in `output/` pruefen
 5. Aenderungen committen/taggen
 
 ## Lizenz- und Quellenhinweis
 
-Die Taxonomieinhalte stammen aus dem EFRAG ESRS Taxonomy Package. Details siehe Metadaten in `META-INF/taxonomyPackage.xml` und Taxonomiebaum unter `xbrl.efrag.org/`.
+Die Taxonomieinhalte stammen aus EFRAG ESRS Taxonomy Packages. Details stehen in der jeweiligen `META-INF/taxonomyPackage.xml` und im versionierten `xbrl.efrag.org/`-Baum innerhalb des Pakets unter `specifications/`.

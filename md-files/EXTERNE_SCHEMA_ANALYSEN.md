@@ -1,6 +1,6 @@
 # Externe Schema-Analysen
 
-Die Ansicht `output/taxonomy-visualization-external-schemas.html` dokumentiert die extern referenzierten XBRL- und XSD-Schemata. Die Tabellen sind clientseitig filterbar und ueber die Spaltenkoepfe sortierbar.
+Die Ansicht `output/<datum>/taxonomy-visualization-external-schemas.html` dokumentiert die extern referenzierten XBRL- und XSD-Schemata. Die externen Analysen sind netzabhaengig; lokale Paketdaten bleiben davon unabhaengig. Die Tabellen sind clientseitig filterbar und ueber die Spaltenkoepfe sortierbar.
 
 ## Substitution Groups
 
