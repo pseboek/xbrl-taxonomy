@@ -11,6 +11,7 @@ on:
       - "mapping/**"
       - "templates/**"
       - "scripts/**"
+      - "specifications/**"
       - "xbrl.efrag.org/**"
       - "META-INF/**"
   pull_request:
@@ -23,11 +24,42 @@ on:
       - "mapping/**"
       - "templates/**"
       - "scripts/**"
+      - "specifications/**"
       - "xbrl.efrag.org/**"
       - "META-INF/**"
   workflow_dispatch:
 
 jobs:
+  taxonomy-validation:
+    name: Taxonomy validation (${{ matrix.name }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Revised ESRS Draft 2026-08-30
+            taxonomyRoot: specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026
+            entryPoint: specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python and Arelle 2.48.1
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "arelle-release==2.48.1"
+
+      - name: Validate taxonomy package
+        shell: pwsh
+        run: |
+          ./scripts/validate-taxonomy.ps1 `
+            -TaxonomyRoot "${{ matrix.taxonomyRoot }}" `
+            -EntryPoint "${{ matrix.entryPoint }}" `
+            -ArelleVersion "2.48.1" `
+            -ArelleCmd "arelleCmdLine"
+
   local-fast-path:
     name: Local quick run
     runs-on: windows-latest
@@ -59,11 +91,11 @@ jobs:
         with:
           name: esrs-local-fast-path-output
           path: |
-            output/report-instance.xml
-            output/report-ixbrl.xhtml
-            output/report-interaktiv.html
-            output/arelle-xbrl.log
-            output/arelle-ixbrl.log
+            output/2023-12-22/report-instance.xml
+            output/2023-12-22/report-ixbrl.xhtml
+            output/2023-12-22/report-interaktiv.html
+            output/2023-12-22/arelle-xbrl.log
+            output/2023-12-22/arelle-ixbrl.log
 
   strict-arelle-gate:
     name: Strict Arelle gate
@@ -84,7 +116,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install arelle-release bottle
+          python -m pip install "arelle-release==2.48.1" bottle
 
       - name: Run strict production gate
         shell: pwsh
@@ -113,13 +145,13 @@ jobs:
           - source: GitHub Actions workflow
           - validation: strict production gate + Arelle validation + viewer plugin check
           - coverage: JaCoCo report generated during `mvn clean verify`
-          "@ | Set-Content -Path "output/build-status.md" -Encoding utf8
+          "@ | Set-Content -Path "output/2023-12-22/build-status.md" -Encoding utf8
 
       - name: Upload build status artifact
         uses: actions/upload-artifact@v4
         with:
           name: esrs-build-status
           path: |
-            output/build-status.md
+            output/2023-12-22/build-status.md
             target/site/jacoco/index.html
             target/site/jacoco/jacoco.xml

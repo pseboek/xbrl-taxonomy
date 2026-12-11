@@ -48,9 +48,10 @@ public class ReportingPipelineOrchestrator {
             Path.of("mapping/map-esrs-2023-12-22.json"),
             Path.of("templates/report-base.xhtml"),
             Path.of("mapping/report-layout-map.json"),
-            Path.of("output"),
+            Path.of("output/2023-12-22"),
             Path.of("."),
             Path.of("mapping/scopes/esrs-full-scope.json"),
+            "2.48.1",
             arelleCommand,
             true,
             true,
@@ -114,7 +115,7 @@ public class ReportingPipelineOrchestrator {
         FactBuilder.FactBuildResult facts = factBuilder.build(envelope, mappingRegistry, contexts.fieldOccurrenceContext());
 
         Path xbrlOut = outputDir.resolve("report-instance.xml");
-        String schemaRefHref = "../xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd";
+        String schemaRefHref = schemaRefHref(outputDir, taxonomyRoot);
         xbrlInstanceWriter.write(
             xbrlOut,
             envelope,
@@ -191,6 +192,29 @@ public class ReportingPipelineOrchestrator {
             validationIssues.size(),
             viewerExportResult.fallbackUsed());
         return new PipelineResult(xbrlOut, ixbrlOut, viewerOut, validationIssues, viewerExportResult.fallbackUsed());
+    }
+
+    private String schemaRefHref(Path outputDir, Path taxonomyRoot) {
+        List<Path> candidates = List.of(
+            taxonomyRoot.resolve("xbrl.efrag.org")
+                .resolve("taxonomy")
+                .resolve("esrs")
+                .resolve("2023-12-22")
+                .resolve("common")
+                .resolve("esrs_cor.xsd"),
+            taxonomyRoot.resolve("xbrl.efrag.org")
+                .resolve("taxonomy")
+                .resolve("esrs")
+                .resolve("2026-08-30")
+                .resolve("esrs.xsd")
+        );
+
+        Path schema = candidates.stream().filter(Files::exists).findFirst()
+            .orElse(candidates.get(0));
+        return outputDir.toAbsolutePath().normalize()
+            .relativize(schema.toAbsolutePath().normalize())
+            .toString()
+            .replace('\\', '/');
     }
 
     private boolean hasBlockingIssues(List<ValidationIssue> issues) {

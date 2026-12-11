@@ -15,7 +15,8 @@ class PipelineConfigTest {
         Path root = Path.of(".").toAbsolutePath().normalize();
         PipelineConfig config = PipelineConfig.load(root, Map.of());
 
-        assertEquals("arelleCmdLine", config.arelleCommand());
+        assertEquals("2.48.1", config.arelleVersion());
+        assertEquals(root.resolve("arelle/arelle-win-2.48.1/arelleCmdLine.exe").toString(), config.arelleCommand());
         assertTrue(config.skipArelle());
         assertTrue(config.failOnValidationIssues());
         assertFalse(config.requireViewerPlugin());
@@ -25,6 +26,8 @@ class PipelineConfigTest {
 
         assertEquals(root.resolve("mapping/map-esrs-2023-12-22.json"), config.mappingFile());
         assertEquals(root.resolve("templates/report-base.xhtml"), config.templateFile());
+        assertEquals(root.resolve("output/2023-12-22"), config.outputDir());
+        assertEquals(root.resolve("specifications/ESRS Set 1 XBRL Taxonomy"), config.taxonomyRoot());
     }
 
     @Test
@@ -32,6 +35,7 @@ class PipelineConfigTest {
         Path root = Path.of(".").toAbsolutePath().normalize();
         PipelineConfig config = PipelineConfig.load(root, Map.of(
             "ARELLE_CMD", "myArelle",
+            "ARELLE_VERSION", "2.48.1",
             "SKIP_ARELLE", "false",
             "FAIL_ON_VALIDATION_ISSUES", "false",
             "REQUIRE_VIEWER_PLUGIN", "true",
@@ -39,10 +43,22 @@ class PipelineConfigTest {
         ));
 
         assertEquals("myArelle", config.arelleCommand());
+        assertEquals("2.48.1", config.arelleVersion());
         assertFalse(config.skipArelle());
         assertFalse(config.failOnValidationIssues());
         assertTrue(config.requireViewerPlugin());
         assertEquals("CustomViewerPlugin", config.ixbrlViewerPlugin());
+    }
+
+    @Test
+    void shouldResolveBundledArelleByVersion() throws Exception {
+        Path root = Path.of(".").toAbsolutePath().normalize();
+        PipelineConfig config = PipelineConfig.load(root, Map.of(
+            "ARELLE_VERSION", "2.45.1"
+        ));
+
+        assertEquals("2.45.1", config.arelleVersion());
+        assertEquals(root.resolve("arelle/arelle-win-2.45.1/arelleCmdLine.exe").toString(), config.arelleCommand());
     }
 
     @Test

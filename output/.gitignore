@@ -1,5 +1,4 @@
-# This directory contains generated build artefacts.
-# Source files, mappings, scripts and documentation live outside of this folder.
+# This directory contains generated build artefacts organized by taxonomy version.
 *
 !.gitignore
 !README.md
