@@ -4,11 +4,11 @@
 
 Dieses Dokument beschreibt die Revised ESRS Draft XBRL Taxonomy von EFRAG. Sie wird im Projekt parallel zur bisherigen ESRS Set 1 XBRL Taxonomy weitergefuehrt und ersetzt die alte Taxonomie nicht.
 
-Die neue Spezifikation basiert laut `META-INF/taxonomyPackage.xml` auf den ueberarbeiteten European Sustainability Reporting Standards, die am 3. Juli 2026 als Delegated Act veroeffentlicht wurden. Das Taxonomy Package traegt die Version `2026-08-30` und wurde am 17. September 2026 publiziert.
+Die neue Spezifikation basiert laut `META-INF/taxonomyPackage.xml` auf den ueberarbeiteten European Sustainability Reporting Standards, die am 3. Juli 2026 als Delegated Act veroeffentlicht wurden. Das Taxonomy Package traegt die Version `2026-08-30` und wurde am 18. September 2026 publiziert.
 
 Der eigentliche Taxonomiebaum liegt unter:
 
-`specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/`
+`specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/`
 
 ## Paketstruktur
 
@@ -42,7 +42,7 @@ Die neue Taxonomie umfasst deutlich weniger XSD-Elemente als die alte Fassung, i
 | Bereich | Bisherige ESRS Set 1 Taxonomy | Revised ESRS Draft |
 | --- | --- | --- |
 | Version | `2023-12-22` | `2026-08-30` |
-| Publikation | 30.08.2024 | 17.09.2026 |
+| Publikation | 30.08.2024 | 18.09.2026 |
 | Entry Points | `esrs_all.xsd` und `common/esrs_cor.xsd` | `esrs.xsd` |
 | Paketstruktur | stark modularisiert | konsolidierte Dateien |
 | XML/XSD-Bestand | 320 XML plus 2 XSD | 7 XML plus 1 XSD |
@@ -67,7 +67,7 @@ Dadurch koennen alte Berichte weiterhin reproduziert und neue Berichte beziehung
 
 ## Visualisierungen
 
-Die strukturellen Visualisierungen koennen auch fuer die Revised-Taxonomie erzeugt werden, sobald der Loader die konsolidierten Linkbases verarbeitet. Besonders sinnvoll sind:
+Die strukturellen Visualisierungen werden auch fuer die Revised-Taxonomie aus den konsolidierten Linkbases erzeugt. Besonders sinnvoll sind:
 
 - Presentation Tree, Graph, Layer und Stats
 - Matrix, Flow, Allocation und Scope & Period
@@ -77,11 +77,17 @@ Die strukturellen Visualisierungen koennen auch fuer die Revised-Taxonomie erzeu
 
 Eingeschraenkt sind Formula-bezogene Ansichten. Dazu gehoeren Validation und Rule Coverage Matrix sowie Formula-Anteile in Calculation, Complexity und Concept Backlog. Diese koennen fuer die neue Taxonomie nur belastbar erzeugt werden, wenn entsprechende Formula-Linkbases bereitgestellt oder separat integriert werden. Andernfalls muessen sie als nicht vorhanden oder eingeschraenkt gekennzeichnet werden.
 
+Der Generator kann unabhaengig von der Berichtspipeline mit einem versionsspezifischen Mapping und Taxonomiepfad gestartet werden:
+
+`mvn exec:java -Dexec.args="visualizations mapping/map-esrs-2026-08-30.json mapping/report-layout-map.json specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026 output/2026-08-30/taxonomy-visualization.html"`
+
+Bis das fachliche Draft-Mapping erstellt ist, verwendet diese Visualisierung ein leeres Mapping. Taxonomiestruktur, Linkbases, XSD-Inventar und Dimensionsdaten werden dennoch vollstaendig ausgewertet. Mappingabhaengige Ansichten unterscheiden zwischen vorhandenen Taxonomiekonzepten und noch fehlenden Feldzuordnungen; Formula-Ansichten kennzeichnen nicht vorhandene Formula-Linkbases explizit.
+
 ## Arelle
 
-Im Projekt ist derzeit Arelle **2.42.1** enthalten. Fuer die neue Taxonomie soll Arelle **2.45.1** als Zielversion gegen einen identischen Testfall geprueft werden. Der Versionssprung umfasst laut Upstream-Vergleich zahlreiche Aenderungen, unter anderem bei XSD-Conformance, iXBRL-/IXDS-Ladevorgaengen und internen Datentypbehandlungen.
+Standardversion fuer die Projektvalidierung ist Arelle **2.48.1**. Die Version kann mit `ARELLE_VERSION` gewechselt werden; `ARELLE_CMD` ueberschreibt den konkreten Executable-Pfad. `scripts/validate-taxonomy.ps1` prueft dabei die tatsaechlich gestartete Version und bricht bei Versionsabweichungen ab.
 
-Die alte Arelle-Version bleibt fuer Regressionstests der bisherigen Taxonomie erhalten. Ein Wechsel der Standardversion erfolgt erst nach einem direkten Vergleich beider Versionen gegen die neue `esrs.xsd`, insbesondere mit Blick auf:
+Die mitgelieferte Arelle-Version 2.48.1 validiert `esrs.xsd` des Draft-Pakets erfolgreich. Der CI-Workflow validiert diese Spezifikation separat und installiert dafuer `arelle-release==2.48.1`. Aeltere lokale Arelle-Versionen koennen weiterhin fuer gezielte Regressionstests per Schalter genutzt werden.
 
 - enum2 und DTR 2024-01-31
 - ISO-3166- und NACE-Aufloesung
@@ -89,9 +95,22 @@ Die alte Arelle-Version bleibt fuer Regressionstests der bisherigen Taxonomie er
 - XML-Katalog und lokale URI-Aufloesung
 - XBRL- und iXBRL-Validierung
 
+Validierungskommando fuer die Draft-Spezifikation:
+
+```powershell
+./scripts/validate-taxonomy.ps1 `
+  -TaxonomyRoot "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026" `
+  -EntryPoint "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" `
+  -ArelleVersion "2.48.1"
+```
+
+## Weitere Spezifikationen
+
+Neue Spezifikationen werden als eigenstaendige Pakete unter `specifications/<paketname>/` aufgenommen. Jedes Paket erhaelt ein versionsbezogenes Mapping, einen Entry Point, einen Output-Ordner und bei Bedarf einen Aufruf in CI. Dadurch bleiben Paketlayout, XBRL-Namespace, Mapping und Arelle-Validierung pro Spezifikation isoliert.
+
 ## Status
 
-Die Spezifikation ist im Repository abgelegt und XML-/XSD-seitig wohlgeformt. Die Java-Pipeline, das Mapping und die Visualisierungs-Loader muessen fuer den Parallelbetrieb noch versionsbewusst auf die neue Paketstruktur ausgerichtet werden.
+Die Spezifikation ist im Repository abgelegt und XML-/XSD-seitig wohlgeformt. Der Visualisierungs-Loader verarbeitet sowohl die modulare Set-1-Struktur als auch die konsolidierte Draft-Struktur und schreibt nach Datumsversion getrennte Artefakte. Das fachliche Draft-Mapping und die Berichtsgenerierung muessen noch eigenstaendig aufgebaut werden.
 
 Verwandte Dokumentation:
 

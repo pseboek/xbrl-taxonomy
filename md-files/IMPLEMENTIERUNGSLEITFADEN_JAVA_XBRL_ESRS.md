@@ -27,7 +27,7 @@ Aktueller Ist-Stand im Repository:
 - vorhanden: Maven-/Java-25-MVP-Pipeline fuer XBRL-Instanzierung und iXBRL-Erzeugung,
 - vorhanden: Template-Basis (`templates/report-base.xhtml`, `templates/assets/report.css`, `templates/assets/report.js`) sowie Layout-Mapping,
 - vorhanden: Arelle-CLI-Adapter fuer Validierung und Viewer-Export (inkl. Fallback-Ausgabe),
-- vorhanden: zentrale Konfigurationsschicht, strukturiertes Logging (SLF4J/Logback) und verpflichtendes Coverage-Gate (`mvn -Pcoverage verify`),
+- vorhanden: zentrale Konfigurationsschicht, strukturiertes Logging (SLF4J/Logback) und verpflichtendes Coverage-Gate (`mvn -B verify`),
 - vorhanden: domain-spezifische Mapping-Komposition (imports aus `mapping/domains/*.json`),
 - vorhanden: automatische Scope-Validierung fuer Mapping/Layout (`mapping/scopes/esrs-full-scope.json`) zur Abdeckungssicherung,
 - vorhanden: skalierter XHTML-Output mit dynamischer Vollfaktentabelle (`{{facts:all}}`) fuer grosse Faktmengen,

@@ -36,7 +36,7 @@ mvn -version
 In das Projektverzeichnis wechseln:
 
 ```powershell
-Set-Location "C:\Users\psebo\Desktop\ESRS-Set1-XBRL-Taxonomy"
+Set-Location "<repository-root>"
 ```
 
 Build + Tests:
@@ -65,8 +65,11 @@ Erwartete Artefakte in output:
 Die Anwendung liest folgende Variablen:
 
 - ARELLE_CMD:
-  - Standard: arelleCmdLine
+  - Standard: gebuendelte Arelle-Version unter `arelle/arelle-win-<version>/arelleCmdLine.exe`, sonst `arelleCmdLine`
   - Pfad/Command fuer Arelle CLI
+- ARELLE_VERSION:
+  - Standard: 2.48.1
+  - waehlt die gebuendelte Arelle-Version
 - SKIP_ARELLE:
   - true: Arelle-Pruefung ueberspringen
   - false: Arelle ausfuehren
@@ -90,7 +93,16 @@ mvn exec:java
 Alternativ als Einzeiler ueber das Projektskript:
 
 ```powershell
-./scripts/run-strict-production-gate.ps1 -ArelleCmd "arelleCmdLine"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
+```
+
+Taxonomiepaket separat validieren:
+
+```powershell
+./scripts/validate-taxonomy.ps1 `
+  -TaxonomyRoot "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026" `
+  -EntryPoint "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" `
+  -ArelleVersion "2.48.1"
 ```
 
 Hinweis:
@@ -130,7 +142,7 @@ mvn -Dtest=FactBuilderTest#shouldRejectInvalidNumericValue test
 Coverage-Profil (falls benoetigt):
 
 ```powershell
-mvn -Pcoverage verify
+mvn -B verify
 ```
 
 ## 6. Tests ausfuehren und interpretieren
@@ -252,7 +264,7 @@ Minimalbeispiel:
 2. Template/Layout konsistent halten
 3. fiktive Testdaten aktualisieren
 4. mvn test ausfuehren
-5. mvn -Pcoverage verify ausfuehren
+5. mvn -B verify ausfuehren
 6. mvn exec:java ausfuehren
 7. output Artefakte pruefen
 8. Branch -> Test -> Merge -> Tag

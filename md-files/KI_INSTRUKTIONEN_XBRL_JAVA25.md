@@ -1,8 +1,8 @@
 # KI-Instruktionen: Valide XBRL-Berichte mit Java 25 erstellen
 
-Stand: 2026-08-14
+Stand: 2026-12-11
 
-Aktualisiert nach dem aktuellen Stand von `main` mit den jüngsten Visualisierungs- und Import-Optimierungen. Die Arbeitsaufforderungen bleiben gültig, aber die Vorgaben sind auf den aktuellen Projektkontext abgestimmt.
+Aktualisiert nach dem aktuellen Mehr-Spezifikations-Stand. Paketpfade sind relativ zum jeweiligen Verzeichnis unter `specifications/<paketname>/` zu behandeln; Arelle 2.48.1 ist Standard und wird per `ARELLE_VERSION` beziehungsweise `ArelleVersion` gewählt.
 
 ## Zweck
 

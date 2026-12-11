@@ -45,7 +45,7 @@ Sie dient als Leseanleitung mit Beispielen, damit du schneller von der Ansicht z
 
 ## Wo finde ich die Dateien?
 
-Nach einem Pipeline-Lauf liegen die Artefakte in output/:
+Nach einem Pipeline-Lauf liegen die Artefakte nach Spezifikationsdatum getrennt unter `output/<datum>/`, zum Beispiel `output/2023-12-22/` und `output/2026-08-30/`.
 
 - taxonomy-visualization.html (Startseite)
 - taxonomy-visualization-tree.html
@@ -337,7 +337,7 @@ Beispiel:
 
 Was die Ansicht zeigt:
 
-- Konzept-zu-Referenz-Nachweise aus output/arelle-concept-reference.csv.
+- Konzept-zu-Referenz-Nachweise aus output/2023-12-22/arelle-concept-reference.csv.
 - Verknuepfung zu Mapping-Feldern und Placeholders (falls vorhanden).
 
 Wie man sie liest:

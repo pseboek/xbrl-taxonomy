@@ -1,12 +1,12 @@
 # Projektstruktur-Analyse
 
-Stand: 2026-08-14
+Stand: 2026-12-11
 
-Aktualisiert nach dem aktuellen Git-Stand von `main`, einschließlich der letzten Optimierungen bei Imports und Visualisierungsseiten.
+Diese Analyse beschreibt die ESRS Set 1. Deren Paketroot ist heute `specifications/ESRS Set 1 XBRL Taxonomy/`; relative Angaben wie `META-INF/` und `xbrl.efrag.org/` in diesem Dokument beziehen sich auf diesen Paketroot. Weitere Spezifikationen liegen parallel unter `specifications/<paketname>/`.
 
 ## Kurzfazit
 
-Dieses Projekt ist ein XBRL-Taxonomy-Paket von EFRAG für die ESRS Set-1 Taxonomy. Die Struktur ist klar in ein Paket-Metadatenverzeichnis und einen versionierten Taxonomiebaum unter `xbrl.efrag.org/taxonomy/esrs/2023-12-22/` aufgeteilt.
+Dieses Projekt enthält EFRAG-XBRL-Taxonomiepakete und eine Java-Pipeline. Die hier analysierte ESRS-Set-1-Struktur liegt unter `specifications/ESRS Set 1 XBRL Taxonomy/` und ist in Paketmetadaten sowie `xbrl.efrag.org/taxonomy/esrs/2023-12-22/` unterteilt.
 
 Auf technischer Ebene ist das Projekt eine offline nutzbare, versionierte XBRL-Taxonomie mit zwei Einstiegspunkten: einem vollständigen Paket für die Gesamttaxonomie und einem reduzierten Core-Einstiegspunkt für Grundkonzepte, Labels und References.
 

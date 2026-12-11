@@ -109,7 +109,7 @@ Der wichtigste erste Schritt ist der Export aller Concepts.
 Beispiel:
 
 ```powershell
-./arelle/arelleCmdLine.exe --file xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd --csvConcepts output/arelle-concepts.csv --logLevel error
+./arelle/arelle-win-2.48.1/arelleCmdLine.exe --file "specifications/ESRS Set 1 XBRL Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd" --csvConcepts output/2023-12-22/arelle-concepts.csv --logLevel error
 ```
 
 Danach erhältst du eine CSV-Datei mit Spalten wie:
@@ -134,7 +134,7 @@ Diese Datei ist die wichtigste Grundlage für die Tag-Ableitung.
 Beispiel mit PowerShell:
 
 ```powershell
-Select-String -Path output/arelle-concepts.csv -Pattern "FinancialResourcesAllocatedToActionPlanOpEx"
+Select-String -Path output/2023-12-22/arelle-concepts.csv -Pattern "FinancialResourcesAllocatedToActionPlanOpEx"
 ```
 
 Dann liest du in der Trefferzeile:
@@ -219,7 +219,7 @@ Um fachliche Referenzen und DatapointIds mitzulesen, exportierst du die Concept-
 Beispiel:
 
 ```powershell
-./arelle/arelleCmdLine.exe --file xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd --viewArcrole http://www.xbrl.org/2003/arcrole/concept-reference --viewFile output/arelle-concept-reference.csv --relationshipCols Name,Namespace,LocalName,References --logLevel error
+./arelle/arelle-win-2.48.1/arelleCmdLine.exe --file "specifications/ESRS Set 1 XBRL Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd" --viewArcrole http://www.xbrl.org/2003/arcrole/concept-reference --viewFile output/2023-12-22/arelle-concept-reference.csv --relationshipCols Name,Namespace,LocalName,References --logLevel error
 ```
 
 Diese Datei zeigt dir pro Konzept die verknüpften References.
@@ -235,12 +235,12 @@ Dort kannst du häufig sehen:
 
 ## 6.7 Datapoint-Bezug aus der Reference-Datei lesen
 
-Suche das Konzept in `output/arelle-concept-reference.csv`.
+Suche das Konzept in `output/2023-12-22/arelle-concept-reference.csv`.
 
 Beispiel:
 
 ```powershell
-Select-String -Path output/arelle-concept-reference.csv -Pattern "TargetCoverageMember|E4-4_06"
+Select-String -Path output/2023-12-22/arelle-concept-reference.csv -Pattern "TargetCoverageMember|E4-4_06"
 ```
 
 Damit kannst du nachvollziehen:
@@ -371,7 +371,7 @@ Danach entscheidest du zusätzlich:
 
 ## 10.1 Boolean-Beispiel
 
-Wenn in `output/arelle-concepts.csv` steht:
+Wenn in `output/2023-12-22/arelle-concepts.csv` steht:
 
 * Type = `xbrli:booleanItemType`
 
