@@ -90,13 +90,13 @@ Empfohlen auf Windows:
 
 Optional/empfohlen fuer strikte Produktionstests:
 
-- iXBRL Viewer Plugin fuer Arelle
+- iXBRL Viewer Plugin 1.5.11 fuer Arelle
 - Python-Paket `bottle` (wird vom Viewer-Plugin benoetigt)
 
 Beispiel:
 
 ```powershell
-python -m pip install --user bottle
+python -m pip install --user "arelle-release==2.48.1" "ixbrl-viewer==1.5.11" bottle
 ```
 
 ## Schnellstart

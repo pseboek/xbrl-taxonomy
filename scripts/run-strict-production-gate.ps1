@@ -49,6 +49,11 @@ if ([string]::IsNullOrWhiteSpace($env:IXBRL_VIEWER_PLUGIN)) {
     $localViewerPlugin = Resolve-Path "./arelle/plugin/iXBRLViewerPlugin/__init__.py" -ErrorAction SilentlyContinue
     if ($null -ne $localViewerPlugin) {
         $env:IXBRL_VIEWER_PLUGIN = $localViewerPlugin.Path
+    } else {
+        $installedViewerPlugin = & python -c "from pathlib import Path; import iXBRLViewerPlugin; print(Path(iXBRLViewerPlugin.__file__).resolve().parent)" 2>$null
+        if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($installedViewerPlugin)) {
+            $env:IXBRL_VIEWER_PLUGIN = $installedViewerPlugin.Trim()
+        }
     }
 }
 

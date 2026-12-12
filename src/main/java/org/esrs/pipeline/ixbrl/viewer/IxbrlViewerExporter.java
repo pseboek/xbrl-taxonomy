@@ -34,6 +34,11 @@ public class IxbrlViewerExporter {
         cmd.add(ixbrlXhtml.toString());
         cmd.add("--save-viewer");
         cmd.add(htmlOutput.toString());
+        Path viewerScript = resolveBundledViewerScript();
+        if (viewerScript != null) {
+            cmd.add("--viewer-url");
+            cmd.add(viewerScript.toString());
+        }
 
         int code = -1;
         boolean fallback = false;
@@ -72,6 +77,21 @@ public class IxbrlViewerExporter {
         }
 
         return new ViewerExportResult(fallback, code, reason);
+    }
+
+    private Path resolveBundledViewerScript() {
+        Path configuredPlugin = Path.of(viewerPlugin);
+        Path pluginDirectory = Files.isDirectory(configuredPlugin)
+            ? configuredPlugin
+            : configuredPlugin.getFileName().toString().equalsIgnoreCase("__init__.py")
+                ? configuredPlugin.getParent()
+                : null;
+        if (pluginDirectory == null) {
+            return null;
+        }
+
+        Path viewerScript = pluginDirectory.resolve("viewer").resolve("dist").resolve("ixbrlviewer.js");
+        return Files.isRegularFile(viewerScript) ? viewerScript.toAbsolutePath().normalize() : null;
     }
 
     private boolean isUsableViewerOutput(String html, boolean sourceHasInlineFacts) {
