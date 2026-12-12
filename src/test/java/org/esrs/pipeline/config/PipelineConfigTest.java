@@ -1,6 +1,7 @@
 package org.esrs.pipeline.config;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,7 +17,9 @@ class PipelineConfigTest {
         PipelineConfig config = PipelineConfig.load(root, Map.of());
 
         assertEquals("2.48.1", config.arelleVersion());
-        assertEquals(root.resolve("arelle/arelle-win-2.48.1/arelleCmdLine.exe").toString(), config.arelleCommand());
+        Path bundledArelle = root.resolve("arelle/arelle-win-2.48.1/arelleCmdLine.exe");
+        assertEquals(Files.isRegularFile(bundledArelle) ? bundledArelle.toString() : "arelleCmdLine",
+            config.arelleCommand());
         assertTrue(config.skipArelle());
         assertTrue(config.failOnValidationIssues());
         assertFalse(config.requireViewerPlugin());
@@ -52,13 +55,26 @@ class PipelineConfigTest {
 
     @Test
     void shouldResolveBundledArelleByVersion() throws Exception {
-        Path root = Path.of(".").toAbsolutePath().normalize();
+        Path root = Files.createTempDirectory("pipeline-config");
+        Path bundledArelle = root.resolve("arelle/arelle-win-2.45.1/arelleCmdLine.exe");
+        Files.createDirectories(bundledArelle.getParent());
+        Files.createFile(bundledArelle);
         PipelineConfig config = PipelineConfig.load(root, Map.of(
             "ARELLE_VERSION", "2.45.1"
         ));
 
         assertEquals("2.45.1", config.arelleVersion());
-        assertEquals(root.resolve("arelle/arelle-win-2.45.1/arelleCmdLine.exe").toString(), config.arelleCommand());
+        assertEquals(bundledArelle.toString(), config.arelleCommand());
+    }
+
+    @Test
+    void shouldFallbackToPathCommandWithoutBundledArelle() throws Exception {
+        Path root = Files.createTempDirectory("pipeline-config-fallback");
+        PipelineConfig config = PipelineConfig.load(root, Map.of(
+            "ARELLE_VERSION", "2.45.1"
+        ));
+
+        assertEquals("arelleCmdLine", config.arelleCommand());
     }
 
     @Test
