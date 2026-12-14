@@ -1,0 +1,105 @@
+{
+  "entity": {
+    "scheme": "https://www.lei-identifier.com",
+    "identifier": "529900T8BM49AURSDO55",
+    "name": "Muster AG"
+  },
+  "period": {
+    "startDate": "2025-01-01",
+    "endDate": "2025-12-31",
+    "instant": false
+  },
+  "facts": [
+    {
+      "field": "company.totalEnergyConsumption",
+      "value": "1250000.50",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "climate.scope1GrossEmissions",
+      "value": "6321.75",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "governance.corruptionPolicyExists",
+      "value": "true",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": null
+    },
+    {
+      "field": "workforce.totalEmployees",
+      "value": "5320",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 0
+    },
+    {
+      "field": "water.totalWaterConsumption",
+      "value": "412300",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 0
+    },
+    {
+      "field": "climate.absoluteScope1Reduction",
+      "value": "210.50",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "climate.absoluteScope2LocationReduction",
+      "value": "150.25",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "climate.absoluteScope2MarketReduction",
+      "value": "175.40",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "climate.absoluteScope3Reduction",
+      "value": "390.10",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "climate.absoluteTotalReduction",
+      "value": "926.25",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "climate.achievedGhgEmissionReductions",
+      "value": "842.50",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": 2
+    },
+    {
+      "field": "water.actionRelatesToHighWaterStress",
+      "value": "true",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": null
+    },
+    {
+      "field": "strategy.actionPlansDependOnPreconditions",
+      "value": "false",
+      "dimensions": [],
+      "unitOverride": null,
+      "decimalsOverride": null
+    }
+  ]
+}
