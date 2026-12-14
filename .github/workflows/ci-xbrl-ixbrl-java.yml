@@ -85,6 +85,8 @@ jobs:
           $env:FAIL_ON_VALIDATION_ISSUES = "false"
           $env:SKIP_TAXONOMY_VISUALIZATION = "true"
           mvn -B exec:java
+          $env:PIPELINE_PROFILE = "draft"
+          mvn -B exec:java
 
       - name: Upload generated artifacts
         uses: actions/upload-artifact@v7
@@ -96,6 +98,11 @@ jobs:
             output/2023-12-22/report-interaktiv.html
             output/2023-12-22/arelle-xbrl.log
             output/2023-12-22/arelle-ixbrl.log
+            output/2026-08-30/report-instance.xml
+            output/2026-08-30/report-ixbrl.xhtml
+            output/2026-08-30/report-interaktiv.html
+            output/2026-08-30/arelle-xbrl.log
+            output/2026-08-30/arelle-ixbrl.log
 
   strict-arelle-gate:
     name: Strict Arelle gate
@@ -121,6 +128,15 @@ jobs:
       - name: Run strict production gate
         shell: pwsh
         env:
+          SKIP_TAXONOMY_VISUALIZATION: "true"
+          ARELLE_CMD: ${{ vars.ARELLE_CMD || 'arelleCmdLine' }}
+        run: |
+          ./scripts/run-strict-production-gate.ps1 -ArelleCmd "$env:ARELLE_CMD"
+
+      - name: Run strict Revised ESRS Draft production gate
+        shell: pwsh
+        env:
+          PIPELINE_PROFILE: "draft"
           SKIP_TAXONOMY_VISUALIZATION: "true"
           ARELLE_CMD: ${{ vars.ARELLE_CMD || 'arelleCmdLine' }}
         run: |
