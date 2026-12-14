@@ -223,16 +223,22 @@ public class ReportingPipelineOrchestrator {
 
         Path schema = candidates.stream().filter(Files::isRegularFile).findFirst()
             .orElse(candidates.get(0));
-        String schemaRefHref = outputDir.toAbsolutePath().normalize()
-            .relativize(schema.toAbsolutePath().normalize())
-            .toString()
-            .replace('\\', '/');
+        String schemaRefHref = schemaRefHref(outputDir, schema);
         String schemaContent = Files.readString(schema, StandardCharsets.UTF_8);
         Matcher namespaceMatcher = TARGET_NAMESPACE_PATTERN.matcher(schemaContent);
         if (!namespaceMatcher.find()) {
             throw new IOException("Missing targetNamespace in taxonomy schema: " + schema);
         }
         return new TaxonomySchema(schemaRefHref, namespaceMatcher.group(1));
+    }
+
+    static String schemaRefHref(Path outputDir, Path schema) {
+        Path normalizedOutput = outputDir.toAbsolutePath().normalize();
+        Path normalizedSchema = schema.toAbsolutePath().normalize();
+        if (normalizedOutput.getRoot().equals(normalizedSchema.getRoot())) {
+            return normalizedOutput.relativize(normalizedSchema).toString().replace('\\', '/');
+        }
+        return normalizedSchema.toUri().toString();
     }
 
     private boolean hasBlockingIssues(List<ValidationIssue> issues) {
