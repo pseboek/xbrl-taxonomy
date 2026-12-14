@@ -81,7 +81,21 @@ Der Generator kann unabhaengig von der Berichtspipeline mit einem versionsspezif
 
 `mvn exec:java -Dexec.args="visualizations mapping/map-esrs-2026-08-30.json mapping/report-layout-map.json specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026 output/2026-08-30/taxonomy-visualization.html"`
 
-Bis das fachliche Draft-Mapping erstellt ist, verwendet diese Visualisierung ein leeres Mapping. Taxonomiestruktur, Linkbases, XSD-Inventar und Dimensionsdaten werden dennoch vollstaendig ausgewertet. Mappingabhaengige Ansichten unterscheiden zwischen vorhandenen Taxonomiekonzepten und noch fehlenden Feldzuordnungen; Formula-Ansichten kennzeichnen nicht vorhandene Formula-Linkbases explizit.
+Das fachliche Draft-Mapping deckt die direkt gegen die Taxonomie belegbaren Felder des mitgelieferten
+Draft-Beispielberichts ab. Taxonomiestruktur, Linkbases, XSD-Inventar und Dimensionsdaten werden weiterhin
+vollstaendig ausgewertet. Mappingabhaengige Ansichten unterscheiden zwischen vorhandenen Taxonomiekonzepten
+und noch fehlenden Feldzuordnungen; Formula-Ansichten kennzeichnen nicht vorhandene Formula-Linkbases explizit.
+
+Der vollstaendige Berichtslauf mit XBRL, iXBRL und Viewer-Export wird ueber ein konsistentes Profil gestartet:
+
+```powershell
+$env:PIPELINE_PROFILE = "draft"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
+```
+
+Das Profil waehlt die Draft-Eingabedaten, `mapping/map-esrs-2026-08-30.json`, den Draft-Scope, die
+Draft-Taxonomie und `output/2026-08-30` gemeinsam aus. GitHub Actions fuehrt diesen Lauf als zusaetzliches
+striktes Gate aus.
 
 ## Arelle
 
@@ -110,7 +124,11 @@ Neue Spezifikationen werden als eigenstaendige Pakete unter `specifications/<pak
 
 ## Status
 
-Die Spezifikation ist im Repository abgelegt und XML-/XSD-seitig wohlgeformt. Der Visualisierungs-Loader verarbeitet sowohl die modulare Set-1-Struktur als auch die konsolidierte Draft-Struktur und schreibt nach Datumsversion getrennte Artefakte. Das fachliche Draft-Mapping und die Berichtsgenerierung muessen noch eigenstaendig aufgebaut werden.
+Die Spezifikation ist im Repository abgelegt und XML-/XSD-seitig wohlgeformt. Der Visualisierungs-Loader
+verarbeitet sowohl die modulare Set-1-Struktur als auch die konsolidierte Draft-Struktur und schreibt nach
+Datumsversion getrennte Artefakte. Fuer den mitgelieferten Draft-Beispielbericht existieren fachliches Mapping,
+Scope-Pruefung und ein profilbasierter XBRL-/iXBRL-Lauf mit Arelle- und Viewer-Pruefung. Weitere Set-1-Felder
+werden erst nach separater fachlicher Zuordnung zum Draft-Mapping aufgenommen.
 
 Verwandte Dokumentation:
 

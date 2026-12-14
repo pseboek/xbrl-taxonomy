@@ -116,6 +116,17 @@ Produktionstauglicher Lauf (strikte Validierung, Arelle aktiv):
 ./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
 ```
 
+Produktionstauglicher Lauf fuer den Revised ESRS Draft:
+
+```powershell
+$env:PIPELINE_PROFILE = "draft"
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
+```
+
+Das Draft-Profil waehlt Eingabedaten, Mapping, Mapping-Scope, Taxonomie und Output gemeinsam aus. Damit
+werden Mischkonfigurationen aus Set-1-Mapping und Draft-Taxonomie verhindert. Einzelne Pfade koennen weiterhin
+ueber `PIPELINE_*`-Umgebungsvariablen ueberschrieben werden.
+
 Nur eine Taxonomiespezifikation validieren:
 
 ```powershell
@@ -253,7 +264,10 @@ Zentrale Projektdateien:
 
 - `src/main/resources/testdata/fictive-esrs-input.json`
 - `mapping/map-esrs-2023-12-22.json`
+- `mapping/map-esrs-2026-08-30.json`
+- `mapping/scopes/esrs-draft-scope.json`
 - `mapping/report-layout-map.json`
+- `src/main/resources/testdata/fictive-esrs-input-draft.json`
 - `templates/report-base.xhtml`
 - `templates/assets/report.css`
 - `templates/assets/report.js`
@@ -290,8 +304,11 @@ Zentrale Projektdateien:
 Hinweise:
 
 - Das Mapping steuert Konzept, Typ, Zeitraum, Einheit und Dimensionen.
+- Das Draft-Mapping deckt die direkt gegen die Revised-Taxonomie pruefbaren Felder des Draft-Beispielberichts ab.
+  Nicht belegbare Set-1-Zuordnungen werden nicht automatisch uebernommen.
 - Das Template liefert die XHTML/iXBRL-Basisstruktur.
 - Das Layout-Mapping verknuepft Template-Placeholder mit Eingabefeldern.
+- `PIPELINE_PROFILE=draft` setzt das versionskonsistente Draft-Profil; ohne Profil bleibt Set 1 der Standard.
 
 ## Build- und Testbefehle
 
@@ -306,6 +323,10 @@ $env:FAIL_ON_VALIDATION_ISSUES = "false"
 mvn exec:java
 
 # Produktionsreifer Lauf, Arelle aktiv und Gate blockiert bei Fehlern
+./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
+
+# Produktionsreifer Draft-Lauf
+$env:PIPELINE_PROFILE = "draft"
 ./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"
 
 # Standard-CI-/Verify-Gate (nicht optional)
