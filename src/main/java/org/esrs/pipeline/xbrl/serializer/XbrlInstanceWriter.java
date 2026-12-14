@@ -24,7 +24,7 @@ public class XbrlInstanceWriter {
     private static final String NS_LINK = "http://www.xbrl.org/2003/linkbase";
     private static final String NS_XLINK = "http://www.w3.org/1999/xlink";
     private static final String NS_XBRLDI = "http://xbrl.org/2006/xbrldi";
-    private static final String NS_ESRS = "https://xbrl.efrag.org/taxonomy/esrs/2023-12-22";
+    private static final String DEFAULT_NS_ESRS = "https://xbrl.efrag.org/taxonomy/esrs/2023-12-22";
     private static final String NS_ISO4217 = UnitCatalog.NS_ISO4217;
     private static final String NS_UOM = UnitCatalog.NS_UOM;
     private static final String NS_XSI = "http://www.w3.org/2001/XMLSchema-instance";
@@ -34,6 +34,15 @@ public class XbrlInstanceWriter {
                       Map<ContextKey, String> contexts,
                       List<XbrlFact> facts,
                       String schemaRefHref) throws IOException {
+        write(outputFile, envelope, contexts, facts, schemaRefHref, DEFAULT_NS_ESRS);
+    }
+
+    public void write(Path outputFile,
+                      ReportEnvelope envelope,
+                      Map<ContextKey, String> contexts,
+                      List<XbrlFact> facts,
+                      String schemaRefHref,
+                      String esrsNamespace) throws IOException {
         Files.createDirectories(outputFile.getParent());
 
         Map<String, UnitDefinition> units = collectUnits(facts);
@@ -48,7 +57,7 @@ public class XbrlInstanceWriter {
             writer.setPrefix("link", NS_LINK);
             writer.setPrefix("xlink", NS_XLINK);
             writer.setPrefix("xbrldi", NS_XBRLDI);
-            writer.setPrefix("esrs", NS_ESRS);
+            writer.setPrefix("esrs", esrsNamespace);
             writer.setPrefix("iso4217", NS_ISO4217);
             writer.setPrefix("uom", NS_UOM);
             writer.setPrefix("xsi", NS_XSI);
@@ -58,7 +67,7 @@ public class XbrlInstanceWriter {
             writer.writeNamespace("link", NS_LINK);
             writer.writeNamespace("xlink", NS_XLINK);
             writer.writeNamespace("xbrldi", NS_XBRLDI);
-            writer.writeNamespace("esrs", NS_ESRS);
+            writer.writeNamespace("esrs", esrsNamespace);
             writer.writeNamespace("iso4217", NS_ISO4217);
             writer.writeNamespace("uom", NS_UOM);
             writer.writeNamespace("xsi", NS_XSI);
@@ -66,7 +75,7 @@ public class XbrlInstanceWriter {
             writeSchemaRef(writer, schemaRefHref);
             writeContexts(writer, contexts);
             writeUnits(writer, units);
-            writeFacts(writer, facts);
+            writeFacts(writer, facts, esrsNamespace);
 
             writer.writeEndElement();
             writer.writeEndDocument();
@@ -185,11 +194,13 @@ public class XbrlInstanceWriter {
         }
     }
 
-    private void writeFacts(XMLStreamWriter writer, List<XbrlFact> facts) throws XMLStreamException {
+    private void writeFacts(XMLStreamWriter writer,
+                            List<XbrlFact> facts,
+                            String esrsNamespace) throws XMLStreamException {
         for (XbrlFact fact : facts) {
             String localName = fact.conceptQname().substring(fact.conceptQname().indexOf(':') + 1);
             writer.writeCharacters("\n  ");
-            writer.writeStartElement("esrs", localName, NS_ESRS);
+            writer.writeStartElement("esrs", localName, esrsNamespace);
             writer.writeAttribute("contextRef", fact.contextRef());
             boolean nilFact = FactBuilder.NIL_SENTINEL.equals(fact.value());
             if (nilFact) {

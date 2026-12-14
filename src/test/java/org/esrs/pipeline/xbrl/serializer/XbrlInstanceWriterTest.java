@@ -75,4 +75,34 @@ class XbrlInstanceWriterTest {
         assertTrue(xml.contains("<xbrli:instant>2025-12-31</xbrli:instant>"));
         assertFalse(xml.contains("<xbrli:startDate>"));
     }
+
+    @Test
+    void shouldWriteConfiguredEsrsNamespace() throws Exception {
+        ReportEnvelope envelope = new ReportEnvelope(
+            new ReportingEntity("scheme", "id", "entity"),
+            new ReportingPeriod(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-31"), false),
+            List.of(new DisclosureFact("company.totalEnergyConsumption", "100", List.of(), null, 0))
+        );
+        MappingRegistry mappingRegistry = MappingRegistry.fromPath(Path.of("mapping/map-esrs-2023-12-22.json"));
+        var contexts = new ContextBuilder().build(envelope, mappingRegistry);
+        List<XbrlFact> facts = List.of(
+            new XbrlFact(
+                "company.totalEnergyConsumption",
+                "company.totalEnergyConsumption#1",
+                "esrs:TotalEnergyConsumptionRelatedToTheUndertakingSOwnOperations",
+                "c1",
+                "u_kWh",
+                "100",
+                "0",
+                true,
+                false
+            )
+        );
+        Path temp = Files.createTempDirectory("xbrl-test-draft").resolve("instance.xml");
+        String namespace = "https://xbrl.efrag.org/taxonomy/esrs/2026-08-30";
+
+        new XbrlInstanceWriter().write(temp, envelope, contexts.contexts(), facts, "esrs.xsd", namespace);
+
+        assertTrue(Files.readString(temp).contains("xmlns:esrs=\"" + namespace + "\""));
+    }
 }

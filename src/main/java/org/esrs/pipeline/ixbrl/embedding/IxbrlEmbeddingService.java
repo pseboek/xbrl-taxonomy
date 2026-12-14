@@ -20,18 +20,39 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class IxbrlEmbeddingService {
+    private static final String DEFAULT_ESRS_NAMESPACE = "https://xbrl.efrag.org/taxonomy/esrs/2023-12-22";
+
     public String embed(String renderedTemplate,
                         List<XbrlFact> facts,
                         Path layoutMappingPath,
                         Map<ContextKey, String> contexts,
                         String schemaRefHref) throws IOException {
+        return embed(
+            renderedTemplate,
+            facts,
+            layoutMappingPath,
+            contexts,
+            schemaRefHref,
+            DEFAULT_ESRS_NAMESPACE
+        );
+    }
+
+    public String embed(String renderedTemplate,
+                        List<XbrlFact> facts,
+                        Path layoutMappingPath,
+                        Map<ContextKey, String> contexts,
+                        String schemaRefHref,
+                        String esrsNamespace) throws IOException {
         Map<String, String> placeholderToField = loadLayout(layoutMappingPath);
         Map<String, XbrlFact> byField = new HashMap<>();
         for (XbrlFact fact : facts) {
             byField.put(fact.field(), fact);
         }
 
-        String result = renderedTemplate;
+        String result = renderedTemplate.replace(
+            "xmlns:esrs=\"" + DEFAULT_ESRS_NAMESPACE + "\"",
+            "xmlns:esrs=\"" + esrsNamespace + "\""
+        );
         for (Map.Entry<String, String> e : placeholderToField.entrySet()) {
             String placeholder = "{{fact:" + e.getKey() + "}}";
             XbrlFact fact = byField.get(e.getValue());

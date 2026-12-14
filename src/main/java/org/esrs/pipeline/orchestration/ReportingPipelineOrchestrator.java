@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.esrs.pipeline.api.ApiIngestionService;
 import org.esrs.pipeline.config.PipelineConfig;
@@ -27,6 +29,9 @@ import org.slf4j.LoggerFactory;
 
 public class ReportingPipelineOrchestrator {
     private static final Logger LOG = LoggerFactory.getLogger(ReportingPipelineOrchestrator.class);
+    private static final Pattern TARGET_NAMESPACE_PATTERN = Pattern.compile(
+        "\\btargetNamespace=\"([^\"]+)\""
+    );
 
     private final ApiIngestionService ingestionService;
     private final ContextBuilder contextBuilder;
@@ -111,17 +116,23 @@ public class ReportingPipelineOrchestrator {
         }
         mappingTaxonomyValidator.validate(mappingRegistry, taxonomyRoot);
 
+        TaxonomySchema taxonomySchema = taxonomySchema(taxonomyRoot, outputDir);
         ContextBuilder.ContextBuildResult contexts = contextBuilder.build(envelope, mappingRegistry);
-        FactBuilder.FactBuildResult facts = factBuilder.build(envelope, mappingRegistry, contexts.fieldOccurrenceContext());
+        FactBuilder.FactBuildResult facts = factBuilder.build(
+            envelope,
+            mappingRegistry,
+            contexts.fieldOccurrenceContext(),
+            taxonomySchema.namespace()
+        );
 
         Path xbrlOut = outputDir.resolve("report-instance.xml");
-        String schemaRefHref = schemaRefHref(outputDir, taxonomyRoot);
         xbrlInstanceWriter.write(
             xbrlOut,
             envelope,
             contexts.contexts(),
             facts.facts(),
-            schemaRefHref
+            taxonomySchema.schemaRefHref(),
+            taxonomySchema.namespace()
         );
 
         String renderedTemplate = templateRenderer.render(templateFile, envelope);
@@ -130,7 +141,8 @@ public class ReportingPipelineOrchestrator {
             facts.facts(),
             layoutMap,
             contexts.contexts(),
-            schemaRefHref
+            taxonomySchema.schemaRefHref(),
+            taxonomySchema.namespace()
         );
         Path ixbrlOut = outputDir.resolve("report-ixbrl.xhtml");
         embeddingService.writeOutput(ixbrlOut, ixbrl);
@@ -194,7 +206,7 @@ public class ReportingPipelineOrchestrator {
         return new PipelineResult(xbrlOut, ixbrlOut, viewerOut, validationIssues, viewerExportResult.fallbackUsed());
     }
 
-    private String schemaRefHref(Path outputDir, Path taxonomyRoot) {
+    private TaxonomySchema taxonomySchema(Path taxonomyRoot, Path outputDir) throws IOException {
         List<Path> candidates = List.of(
             taxonomyRoot.resolve("xbrl.efrag.org")
                 .resolve("taxonomy")
@@ -209,12 +221,18 @@ public class ReportingPipelineOrchestrator {
                 .resolve("esrs.xsd")
         );
 
-        Path schema = candidates.stream().filter(Files::exists).findFirst()
+        Path schema = candidates.stream().filter(Files::isRegularFile).findFirst()
             .orElse(candidates.get(0));
-        return outputDir.toAbsolutePath().normalize()
+        String schemaRefHref = outputDir.toAbsolutePath().normalize()
             .relativize(schema.toAbsolutePath().normalize())
             .toString()
             .replace('\\', '/');
+        String schemaContent = Files.readString(schema, StandardCharsets.UTF_8);
+        Matcher namespaceMatcher = TARGET_NAMESPACE_PATTERN.matcher(schemaContent);
+        if (!namespaceMatcher.find()) {
+            throw new IOException("Missing targetNamespace in taxonomy schema: " + schema);
+        }
+        return new TaxonomySchema(schemaRefHref, namespaceMatcher.group(1));
     }
 
     private boolean hasBlockingIssues(List<ValidationIssue> issues) {
@@ -244,5 +262,8 @@ public class ReportingPipelineOrchestrator {
                                  Path interactiveHtmlPath,
                                  List<ValidationIssue> validationIssues,
                                  boolean viewerFallbackUsed) {
+    }
+
+    private record TaxonomySchema(String schemaRefHref, String namespace) {
     }
 }

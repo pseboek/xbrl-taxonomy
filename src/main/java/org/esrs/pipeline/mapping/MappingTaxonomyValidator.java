@@ -19,20 +19,14 @@ import org.slf4j.LoggerFactory;
 
 public class MappingTaxonomyValidator {
     private static final Logger LOG = LoggerFactory.getLogger(MappingTaxonomyValidator.class);
-    private static final Pattern ELEMENT_PATTERN = Pattern.compile("<xsd:element[^>]*>");
+    private static final Pattern ELEMENT_PATTERN = Pattern.compile("<(?:xsd|xs):element[^>]*>");
     private static final Pattern ELEMENT_NAME_PATTERN = Pattern.compile("\\bname=\"([^\"]+)\"");
     private static final Pattern PERIOD_TYPE_PATTERN = Pattern.compile("\\bxbrli:periodType=\"([^\"]+)\"");
 
     public void validate(MappingRegistry mappingRegistry, Path taxonomyRoot) throws IOException {
-        Path coreSchema = taxonomyRoot
-            .resolve("xbrl.efrag.org")
-            .resolve("taxonomy")
-            .resolve("esrs")
-            .resolve("2023-12-22")
-            .resolve("common")
-            .resolve("esrs_cor.xsd");
+        Path coreSchema = resolveCoreSchema(taxonomyRoot);
 
-        if (!Files.exists(coreSchema)) {
+        if (coreSchema == null) {
             LOG.warn("Skipping mapping taxonomy validation because ESRS core schema is unavailable: {}", coreSchema);
             return;
         }
@@ -59,6 +53,27 @@ public class MappingTaxonomyValidator {
         }
     }
 
+    private Path resolveCoreSchema(Path taxonomyRoot) {
+        Path set1Schema = taxonomyRoot
+            .resolve("xbrl.efrag.org")
+            .resolve("taxonomy")
+            .resolve("esrs")
+            .resolve("2023-12-22")
+            .resolve("common")
+            .resolve("esrs_cor.xsd");
+        if (Files.isRegularFile(set1Schema)) {
+            return set1Schema;
+        }
+
+        Path draftSchema = taxonomyRoot
+            .resolve("xbrl.efrag.org")
+            .resolve("taxonomy")
+            .resolve("esrs")
+            .resolve("2026-08-30")
+            .resolve("esrs.xsd");
+        return Files.isRegularFile(draftSchema) ? draftSchema : null;
+    }
+
     private Map<String, ConceptMetadata> loadEsrsConceptMetadata(Path schemaPath) throws IOException {
         String content = Files.readString(schemaPath, StandardCharsets.UTF_8);
         Matcher matcher = ELEMENT_PATTERN.matcher(content);
@@ -72,7 +87,7 @@ public class MappingTaxonomyValidator {
 
             String localName = nameMatcher.group(1);
             String qname = "esrs:" + localName;
-            boolean isAbstract = !elementTag.contains("abstract=\"false\"");
+            boolean isAbstract = elementTag.contains("abstract=\"true\"");
 
             String periodType = null;
             Matcher periodMatcher = PERIOD_TYPE_PATTERN.matcher(elementTag);

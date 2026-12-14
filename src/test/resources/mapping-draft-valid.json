@@ -1,0 +1,12 @@
+{
+  "fieldMappings": {
+    "company.totalEnergyConsumption": {
+      "concept": "esrs:TotalEnergyConsumptionRelatedToTheUndertakingSOwnOperations",
+      "type": "numeric",
+      "unit": "kWh",
+      "period": "duration",
+      "decimals": 2,
+      "dimensions": []
+    }
+  }
+}

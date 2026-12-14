@@ -1,0 +1,10 @@
+{
+  "fieldMappings": {
+    "company.missing": {
+      "concept": "esrs:MissingDraftConcept",
+      "type": "text",
+      "period": "duration",
+      "dimensions": []
+    }
+  }
+}

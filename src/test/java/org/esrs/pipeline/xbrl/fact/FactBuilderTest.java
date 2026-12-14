@@ -179,6 +179,39 @@ class FactBuilderTest {
     }
 
     @Test
+    void shouldCanonicalizeEnumerationMembersForConfiguredTaxonomy() throws Exception {
+        Path mappingFile = Files.createTempFile("factbuilder-draft-enum", ".json");
+        Files.writeString(mappingFile, ENUM_SET_MAPPING_JSON, StandardCharsets.UTF_8);
+        ReportEnvelope envelope = new ReportEnvelope(
+            new ReportingEntity("scheme", "id", "entity"),
+            new ReportingPeriod(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-31"), false),
+            List.of(
+                new DisclosureFact(
+                    "test.multiEnum",
+                    "esrs:AbsoluteMember, esrs:RelativeMember",
+                    List.of(),
+                    null,
+                    null
+                )
+            )
+        );
+        MappingRegistry registry = MappingRegistry.fromPath(mappingFile);
+
+        FactBuilder.FactBuildResult result = new FactBuilder().build(
+            envelope,
+            registry,
+            Map.of("test.multiEnum#1", "c1"),
+            "https://xbrl.efrag.org/taxonomy/esrs/2026-08-30"
+        );
+
+        assertEquals(
+            "https://xbrl.efrag.org/taxonomy/esrs/2026-08-30#AbsoluteMember "
+                + "https://xbrl.efrag.org/taxonomy/esrs/2026-08-30#RelativeMember",
+            result.facts().getFirst().value()
+        );
+    }
+
+    @Test
     void shouldRejectEnumerationSetContainingInvalidMember() throws Exception {
         Path mappingFile = Files.createTempFile("factbuilder-enum-set-invalid", ".json");
         Files.writeString(mappingFile, ENUM_SET_MAPPING_JSON, StandardCharsets.UTF_8);

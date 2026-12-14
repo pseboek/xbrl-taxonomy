@@ -54,6 +54,22 @@ class PipelineConfigTest {
     }
 
     @Test
+    void shouldLoadConsistentDraftProfileDefaults() throws Exception {
+        Path root = Path.of(".").toAbsolutePath().normalize();
+
+        PipelineConfig config = PipelineConfig.load(root, Map.of("PIPELINE_PROFILE", "draft"));
+
+        assertEquals(root.resolve("src/main/resources/testdata/fictive-esrs-input-draft.json"), config.inputJson());
+        assertEquals(root.resolve("mapping/map-esrs-2026-08-30.json"), config.mappingFile());
+        assertEquals(root.resolve("mapping/scopes/esrs-draft-scope.json"), config.mappingScopeFile());
+        assertEquals(root.resolve("output/2026-08-30"), config.outputDir());
+        assertEquals(
+            root.resolve("specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026"),
+            config.taxonomyRoot()
+        );
+    }
+
+    @Test
     void shouldResolveBundledArelleByVersion() throws Exception {
         Path root = Files.createTempDirectory("pipeline-config");
         Path bundledArelle = root.resolve("arelle/arelle-win-2.45.1/arelleCmdLine.exe");
