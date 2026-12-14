@@ -135,4 +135,14 @@ class ReportingPipelineOrchestratorTest {
         assertTrue(ixbrl.contains("AbsoluteGrossScope1GhgEmissionsGeneratedDuringTheReportingPeriod"));
         assertTrue(Files.exists(result.interactiveHtmlPath()));
     }
+
+    @Test
+    void shouldCreateAbsoluteSchemaRefAcrossWindowsDriveRoots() {
+        Path outputDir = Path.of("C:\\temp\\esrs-output").toAbsolutePath().normalize();
+        Path schema = Path.of("D:\\repo\\taxonomy\\esrs.xsd").toAbsolutePath().normalize();
+
+        String schemaRef = ReportingPipelineOrchestrator.schemaRefHref(outputDir, schema);
+
+        assertTrue(schemaRef.startsWith("file:///D:/repo/taxonomy/esrs.xsd"));
+    }
 }
