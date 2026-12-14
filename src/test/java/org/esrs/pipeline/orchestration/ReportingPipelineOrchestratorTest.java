@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import org.esrs.pipeline.config.PipelineConfig;
 import org.esrs.pipeline.support.TestTaxonomyFixture;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -85,5 +86,53 @@ class ReportingPipelineOrchestratorTest {
             )
         );
         assertTrue(thrown.getMessage().contains("Validation gate failed"));
+    }
+
+    @Test
+    void shouldGenerateDraftReportAgainstConsolidatedTaxonomy() throws Exception {
+        Path root = Path.of(".").toAbsolutePath().normalize();
+        Path outputDir = Files.createTempDirectory("esrs-output-draft");
+        Path taxonomyRoot = root.resolve(
+            "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026"
+        );
+        PipelineConfig config = new PipelineConfig(
+            root,
+            root.resolve("src/main/resources/testdata/fictive-esrs-input-draft.json"),
+            root.resolve("mapping/map-esrs-2026-08-30.json"),
+            root.resolve("templates/report-base.xhtml"),
+            root.resolve("mapping/report-layout-map.json"),
+            outputDir,
+            taxonomyRoot,
+            root.resolve("mapping/scopes/esrs-draft-scope.json"),
+            "2.48.1",
+            "arelleCmdLine",
+            true,
+            false,
+            false,
+            true,
+            null,
+            null,
+            "iXBRLViewerPlugin",
+            true
+        );
+
+        ReportingPipelineOrchestrator.PipelineResult result =
+            new ReportingPipelineOrchestrator(config).run(
+                config.inputJson(),
+                config.mappingFile(),
+                config.templateFile(),
+                config.layoutMap(),
+                config.outputDir(),
+                config.taxonomyRoot(),
+                true
+            );
+
+        String xbrl = Files.readString(result.xbrlPath(), StandardCharsets.UTF_8);
+        String ixbrl = Files.readString(result.ixbrlPath(), StandardCharsets.UTF_8);
+        assertTrue(xbrl.contains("https://xbrl.efrag.org/taxonomy/esrs/2026-08-30"));
+        assertTrue(xbrl.contains("TotalEnergyConsumptionRelatedToTheUndertakingSOwnOperations"));
+        assertTrue(ixbrl.contains("https://xbrl.efrag.org/taxonomy/esrs/2026-08-30"));
+        assertTrue(ixbrl.contains("AbsoluteGrossScope1GhgEmissionsGeneratedDuringTheReportingPeriod"));
+        assertTrue(Files.exists(result.interactiveHtmlPath()));
     }
 }
