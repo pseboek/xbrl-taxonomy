@@ -20,10 +20,18 @@ import org.esrs.pipeline.xbrl.unit.UnitCatalog;
 public class FactBuilder {
     public static final String NIL_SENTINEL = "__NIL__";
     private static final Set<String> YES_NO_ENUM = Set.of("esrs:YesMember", "esrs:NoMember");
+    private static final String DEFAULT_ESRS_NAMESPACE = "https://xbrl.efrag.org/taxonomy/esrs/2023-12-22";
 
     public FactBuildResult build(ReportEnvelope envelope,
                                  MappingRegistry mappingRegistry,
                                  Map<String, String> fieldOccurrenceContextRefs) {
+        return build(envelope, mappingRegistry, fieldOccurrenceContextRefs, DEFAULT_ESRS_NAMESPACE);
+    }
+
+    public FactBuildResult build(ReportEnvelope envelope,
+                                 MappingRegistry mappingRegistry,
+                                 Map<String, String> fieldOccurrenceContextRefs,
+                                 String esrsNamespace) {
         List<XbrlFact> facts = new ArrayList<>();
         Map<String, String> unitByField = new HashMap<>();
 
@@ -32,7 +40,7 @@ public class FactBuilder {
             MappingEntry entry = mappingRegistry.getRequired(sourceFact.field());
             validatePeriod(entry, sourceFact.field());
             validateDimensions(entry, sourceFact);
-            String normalized = normalizeValue(entry, sourceFact.value());
+            String normalized = normalizeValue(entry, sourceFact.value(), esrsNamespace);
             String occurrence = sourceFact.field() + "#" + seq;
             String contextRef = fieldOccurrenceContextRefs.get(occurrence);
             String unitRef = resolveUnit(entry, sourceFact);
@@ -114,7 +122,7 @@ public class FactBuilder {
         }
     }
 
-    private String normalizeValue(MappingEntry entry, String value) {
+    private String normalizeValue(MappingEntry entry, String value, String esrsNamespace) {
         if (value == null) {
             throw new IllegalArgumentException("Fact value is null for field: " + entry.field());
         }
@@ -155,15 +163,22 @@ public class FactBuilder {
                             throw new IllegalArgumentException("Invalid enumeration value for field " + entry.field() + ": " + value);
                         }
                     }
-                    return String.join(" ", canonicalizeEnumerationValues(new LinkedHashSet<>(setValues), entry.allowedValues()));
+                    return String.join(
+                        " ",
+                        canonicalizeEnumerationValues(
+                            new LinkedHashSet<>(setValues),
+                            entry.allowedValues(),
+                            esrsNamespace
+                        )
+                    );
                 }
 
                 if (!entry.allowedValues().contains(trimmed)) {
                     throw new IllegalArgumentException("Invalid enumeration value for field " + entry.field() + ": " + value);
                 }
-                return canonicalizeEnumerationValue(trimmed);
+                return canonicalizeEnumerationValue(trimmed, esrsNamespace);
             }
-            return canonicalizeEnumerationValue(trimmed);
+            return canonicalizeEnumerationValue(trimmed, esrsNamespace);
         }
 
         if ("text".equalsIgnoreCase(entry.type())) {
@@ -200,7 +215,7 @@ public class FactBuilder {
         return List.of(value.trim());
     }
 
-    private String canonicalizeEnumerationValue(String value) {
+    private String canonicalizeEnumerationValue(String value, String esrsNamespace) {
         if (value == null || value.isBlank()) {
             return value;
         }
@@ -212,17 +227,19 @@ public class FactBuilder {
             String prefix = trimmed.substring(0, trimmed.indexOf(':'));
             String localName = trimmed.substring(trimmed.indexOf(':') + 1);
             if ("esrs".equalsIgnoreCase(prefix)) {
-                return "https://xbrl.efrag.org/taxonomy/esrs/2023-12-22#" + localName;
+                return esrsNamespace + "#" + localName;
             }
         }
         return trimmed;
     }
 
-    private List<String> canonicalizeEnumerationValues(Set<String> values, List<String> allowedValues) {
+    private List<String> canonicalizeEnumerationValues(Set<String> values,
+                                                       List<String> allowedValues,
+                                                       String esrsNamespace) {
         List<String> normalized = new ArrayList<>();
         for (String allowedValue : allowedValues) {
             if (values.contains(allowedValue)) {
-                normalized.add(canonicalizeEnumerationValue(allowedValue));
+                normalized.add(canonicalizeEnumerationValue(allowedValue, esrsNamespace));
             }
         }
         return normalized;

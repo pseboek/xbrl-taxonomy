@@ -33,15 +33,19 @@ public record PipelineConfig(
 
     static PipelineConfig load(Path root, Map<String, String> env) throws IOException {
         Properties defaults = loadDefaults();
+        String profile = get(defaults, env, "pipeline.profile", "PIPELINE_PROFILE");
+        String prefix = "draft".equalsIgnoreCase(profile) ? "pipeline.draft." : "pipeline.";
 
         Path resolvedRoot = root.toAbsolutePath().normalize();
-        Path inputJson = resolvedRoot.resolve(get(defaults, env, "pipeline.inputJson", "PIPELINE_INPUT_JSON"));
-        Path mappingFile = resolvedRoot.resolve(get(defaults, env, "pipeline.mappingFile", "PIPELINE_MAPPING_FILE"));
-        Path templateFile = resolvedRoot.resolve(get(defaults, env, "pipeline.templateFile", "PIPELINE_TEMPLATE_FILE"));
-        Path layoutMap = resolvedRoot.resolve(get(defaults, env, "pipeline.layoutMap", "PIPELINE_LAYOUT_MAP"));
-        Path outputDir = resolvedRoot.resolve(get(defaults, env, "pipeline.outputDir", "PIPELINE_OUTPUT_DIR"));
-        Path taxonomyRoot = resolvedRoot.resolve(get(defaults, env, "pipeline.taxonomyRoot", "PIPELINE_TAXONOMY_ROOT"));
-        Path mappingScopeFile = resolvedRoot.resolve(get(defaults, env, "pipeline.mappingScopeFile", "PIPELINE_MAPPING_SCOPE_FILE"));
+        Path inputJson = resolvedRoot.resolve(getForProfile(defaults, env, prefix, "inputJson", "PIPELINE_INPUT_JSON"));
+        Path mappingFile = resolvedRoot.resolve(getForProfile(defaults, env, prefix, "mappingFile", "PIPELINE_MAPPING_FILE"));
+        Path templateFile = resolvedRoot.resolve(getForProfile(defaults, env, "pipeline.", "templateFile", "PIPELINE_TEMPLATE_FILE"));
+        Path layoutMap = resolvedRoot.resolve(getForProfile(defaults, env, "pipeline.", "layoutMap", "PIPELINE_LAYOUT_MAP"));
+        Path outputDir = resolvedRoot.resolve(getForProfile(defaults, env, prefix, "outputDir", "PIPELINE_OUTPUT_DIR"));
+        Path taxonomyRoot = resolvedRoot.resolve(getForProfile(defaults, env, prefix, "taxonomyRoot", "PIPELINE_TAXONOMY_ROOT"));
+        Path mappingScopeFile = resolvedRoot.resolve(
+            getForProfile(defaults, env, prefix, "mappingScopeFile", "PIPELINE_MAPPING_SCOPE_FILE")
+        );
 
         String arelleVersion = get(defaults, env, "pipeline.arelle.version", "ARELLE_VERSION");
         String arelleCommand = resolveArelleCommand(resolvedRoot, defaults, env, arelleVersion);
@@ -112,6 +116,18 @@ public record PipelineConfig(
             return envValue;
         }
         return defaults.getProperty(key);
+    }
+
+    private static String getForProfile(Properties defaults,
+                                        Map<String, String> env,
+                                        String prefix,
+                                        String key,
+                                        String envName) {
+        String envValue = env.get(envName);
+        if (envValue != null) {
+            return envValue;
+        }
+        return defaults.getProperty(prefix + key, defaults.getProperty("pipeline." + key));
     }
 
     private static boolean getBoolean(Properties defaults, Map<String, String> env, String key, String envName) {
