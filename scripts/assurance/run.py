@@ -12,6 +12,7 @@ from model import extract, reconcile
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "suite": ("ESEF Conformance", "Ergebnisse einer separat ausgeführten lokalen Testsuite. Kein Nachweis für ein einzelnes Filing."),
     "statements": ("Finanzaufstellungen", "ESEF-Facts in Presentation-Reihenfolge nach Rolle, Periode und Gliederungspfad. Kein Layout-Nachbau."),
     "tagging": ("Inline Tagging", "Inline-Rohtext vor Transformation vs. extrahierter Wert. Hidden bezeichnet ix:hidden, nicht CSS-Sichtbarkeit."),
     "anchors": ("ESEF Anchoring", "Direkte wider-narrower-Beziehungen der angegebenen Extension-Namespaces. Fehlende Anchors sind Prüfhinweise."),
@@ -64,7 +65,7 @@ def validate(path, source, args, result):
                              disablePersistentConfig=True, internetConnectivity="offline",
                              keepOpen=True, logFile="logToBuffer", calcs="c11r",
                              packages=[str(p.resolve()) for p in args.package])
-    if source == "ESEF":
+    if source in ("ESEF", "Suite"):
         options.plugins = "validate/ESEF"
         options.disclosureSystemName = args.profile
     with Session() as session:
@@ -73,9 +74,22 @@ def validate(path, source, args, result):
         models = session.get_models()
         result["logs"][source] = log
         result["findings"].extend(findings(log, source))
-        if source == "ESEF":
+        if source in ("ESEF", "Suite"):
             active = bool(models) and all(m.modelManager.validateDisclosureSystem and
                                           args.profile in (m.modelManager.disclosureSystem.names or []) for m in models)
+            if source == "Suite":
+                results = []
+                for model in models:
+                    for doc in model.urlDocs.values():
+                        for case in getattr(doc, "testcaseVariations", ()):
+                            results.append(dict(status=case.status or "Nicht geprüft", file=doc.uri,
+                                                case=case.id or case.name, expected=str(case.expected),
+                                                actual=[str(code) for code in case.actual]))
+                if not success or not active or not results:
+                    results.insert(0, dict(status="ERROR · keine vollständige Suite", file=path.name,
+                                           profile=args.profile, active=active))
+                result["suite"] = results
+                return
             members = []
             if is_zipfile(path):
                 with ZipFile(path) as package:
@@ -96,11 +110,13 @@ def analyze(args, date):
     target = base / "assurance"
     target.mkdir(parents=True, exist_ok=True)
     result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
-                  dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None)
+                  dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None, suite=None)
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
     if args.esef:
         validate(args.esef, "ESEF", args, result)
+    if args.suite:
+        validate(args.suite, "Suite", args, result)
     result["reconciliation"] = reconcile(result["facts"])
     summarize(result)
     render(target, result)
@@ -114,11 +130,12 @@ def main():
     parser.add_argument("--date", choices=DATES)
     parser.add_argument("--package", action="append", type=Path, default=[])
     parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")
+    parser.add_argument("--suite", type=Path, help="Lokale ESEF-Testsuite: entpackte Index-XML")
     parser.add_argument("--extension", action="append", default=[], help="Extension-Namespace des Emittenten")
     parser.add_argument("--profile", help="Arelle Disclosure System, z. B. esef-2024")
     args = parser.parse_args()
-    if args.esef and (not args.date or not args.profile or not args.profile.startswith("esef")):
-        parser.error("--esef benötigt --date und ein explizites --profile esef…")
+    if (args.esef or args.suite) and (not args.date or not args.profile or not args.profile.startswith("esef")):
+        parser.error("--esef/--suite benötigt --date und ein explizites --profile esef…")
     for date in [args.date] if args.date else DATES:
         analyze(args, date)
 
