@@ -67,7 +67,12 @@ class TaxonomyVisualizationExporterTest {
         Path root = Path.of(".").toAbsolutePath().normalize();
         Path taxonomyFixtureRoot = Files.createTempDirectory("esrs-taxonomy-fixture-viz");
         TestTaxonomyFixture.createMinimalFixture(taxonomyFixtureRoot, root.resolve("mapping/map-esrs-2023-12-22.json"));
-        Path outputDir = Files.createTempDirectory("taxonomy-visualization");
+        Path workspace = Files.createTempDirectory("taxonomy-visualization");
+        Path outputDir = Files.createDirectory(workspace.resolve("2023-12-22"));
+        Path comparison = Files.createDirectory(workspace.resolve("comparison"));
+        Files.createFile(comparison.resolve("index.html"));
+        Files.createFile(comparison.resolve("taxonomy-migration-sankey.html"));
+        Files.createFile(outputDir.resolve("taxonomy-reference-network.html"));
         Path outputHtml = outputDir.resolve("taxonomy-visualization.html");
         Path treeHtml = outputDir.resolve("taxonomy-visualization-tree.html");
         Path graphHtml = outputDir.resolve("taxonomy-visualization-graph.html");
@@ -296,6 +301,13 @@ class TaxonomyVisualizationExporterTest {
         assertTrue(externalSchemas.contains("resetExternalNamespaceFilters"));
 
         String dashboard = Files.readString(dashboardHtml, StandardCharsets.UTF_8);
+        for (String page : List.of(html, dashboard)) {
+            assertTrue(page.contains("href=\"taxonomy-reference-network.html\""));
+            assertTrue(page.contains("href=\"../comparison/index.html\""));
+            assertTrue(page.contains("href=\"../comparison/taxonomy-migration-sankey.html\""));
+            assertFalse(page.contains("taxonomy-treemap.html"));
+        }
+        assertTrue(dashboard.contains("data-group=\"coverage\" data-search=\"migration sankey offline"));
         assertTrue(dashboard.contains("Master Dashboard"));
     }
 }

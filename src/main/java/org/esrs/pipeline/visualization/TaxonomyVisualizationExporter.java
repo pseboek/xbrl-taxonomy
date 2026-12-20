@@ -1391,6 +1391,7 @@ public class TaxonomyVisualizationExporter {
                         .append(viewCard("26. Default Member Quality", fileNameOnly(defaultMemberQualityHtml), "Qualitaetscheck fuer Default-Member je Dimension"))
                         .append(viewCard("27. Enum Domain Validity", fileNameOnly(enumDomainValidityHtml), "Uebersicht je Enumeration-Domain mit Nutzungs- und Value-Signalen"))
             .append(viewCard("28. External Schema References", fileNameOnly(externalSchemasHtml), "Externe XBRL-Namespaces wie Linkbase, XLink, XBRL Dimensions und DTR Types"))
+            .append(offlineCards(dashboardHtml, false))
             .append("</div></section>");
         return renderPage("ESRS Taxonomie-Visualisierungen", body.toString(), "");
     }
@@ -1463,6 +1464,7 @@ public class TaxonomyVisualizationExporter {
             .append(dashboardCard("Default Member Quality", fileNameOnly(defaultMemberQualityHtml), "defaults consistency", "Quality"))
             .append(dashboardCard("Enum Domain Validity", fileNameOnly(enumDomainValidityHtml), "enum domain validity", "Quality"))
             .append(dashboardCard("External Schema References", fileNameOnly(externalSchemasHtml), "external schemas dtr xlink linkbase xbrldt", "Quality"))
+            .append(offlineCards(treeHtml, true))
             .append("</div></section>");
 
         String script = "<script>"
@@ -5108,6 +5110,37 @@ public class TaxonomyVisualizationExporter {
         }
         String cleaned = value.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
         return cleaned.isBlank() ? "other" : cleaned;
+    }
+
+    private record OfflineView(String title, String href, String description, String group) {}
+
+    private String offlineCards(Path page, boolean dashboard) {
+        List<OfflineView> views = List.of(
+            new OfflineView("Referenznetz", "taxonomy-reference-network.html", "Netzwerk der XML-, XSD- und externen Verweise dieser Version", "Struktur"),
+            new OfflineView("ESRS Taxonomy Explorer", "../comparison/index.html", "Portal für den Vergleich von Set 1 und Revised Draft", "Struktur"),
+            new OfflineView("Evolution Dashboard", "../comparison/taxonomy-evolution-dashboard.html", "Paketstruktur und Kennzahlen beider Versionen", "Struktur"),
+            new OfflineView("Concept 360°", "../comparison/taxonomy-concept-explorer.html", "Konzepte, Labels, Referenzen und Facts", "Struktur"),
+            new OfflineView("Migration Sankey", "../comparison/taxonomy-migration-sankey.html", "Zuordnungen zwischen Set 1 und Revised Draft", "Coverage"),
+            new OfflineView("Sunburst Explorer", "../comparison/taxonomy-sunburst.html", "Hierarchien im synchronen Kreisdiagramm", "Struktur"),
+            new OfflineView("Treemap", "../comparison/taxonomy-treemap.html", "Flächenvergleich nach Thema und Standard", "Struktur"),
+            new OfflineView("Disclosure Navigator", "../comparison/taxonomy-disclosure-navigator.html", "Von Paragraphen zu Angaben und Facts", "Coverage"),
+            new OfflineView("Breaking Changes", "../comparison/taxonomy-breaking-changes.html", "Änderungen an Mappings, Typen und Dimensionen", "Quality"),
+            new OfflineView("Fact Builder", "../comparison/taxonomy-fact-builder.html", "XBRL-Facts mit Kontext und XML-Vorschau", "Quality"),
+            new OfflineView("Datatype & Unit Explorer", "../comparison/taxonomy-datatype-explorer.html", "Datentypen, Perioden und Einheiten", "Struktur"),
+            new OfflineView("Dimension Chord", "../comparison/taxonomy-dimension-chord.html", "Gemeinsame Achsen in Hypercubes", "Struktur"),
+            new OfflineView("Report Coverage", "../comparison/taxonomy-report-coverage.html", "Vom Scope zur berichteten Instanz", "Coverage"),
+            new OfflineView("Arelle Results", "../comparison/taxonomy-arelle-results.html", "Lokale Validierungsprotokolle für XBRL und iXBRL", "Quality")
+        );
+        StringBuilder cards = new StringBuilder();
+        int number = 29;
+        for (OfflineView view : views) {
+            if (Files.isRegularFile(page.resolveSibling(view.href()))) {
+                cards.append(dashboard
+                    ? dashboardCard(view.title(), view.href(), "offline " + view.description(), view.group())
+                    : viewCard(number++ + ". " + view.title(), view.href(), view.description()));
+            }
+        }
+        return cards.toString();
     }
 
     private String viewCard(String title, String href, String description) {
