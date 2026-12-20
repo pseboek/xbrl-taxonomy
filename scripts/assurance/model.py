@@ -132,9 +132,33 @@ def anchors(model, namespaces, facts):
                        anchors=links[name])
 
 
+def statements(model):
+    for role in sorted(model.relationshipSet(XbrlConst.parentChild).linkRoleUris):
+        tree = model.relationshipSet(XbrlConst.parentChild, role)
+        definitions = model.roleTypes.get(role, [])
+        title = definitions[0].definition if definitions else role
+        pending = [(node, ()) for node in reversed(tree.rootConcepts)]
+        while pending:
+            concept, parents = pending.pop()
+            if concept.qname in parents:
+                continue
+            for f in sorted(model.factsByQname.get(concept.qname, []), key=lambda item: item.objectIndex):
+                if f.context is not None:
+                    yield dict(status=title or role, depth=len(parents), label=concept.label(lang="en"),
+                               concept=concept.qname.clarkNotation, period=period(f.context),
+                               value=None if f.isNil else f.value, unit=unit_text(f.unit),
+                               dimensions=dimensions(f.context), path=[p.clarkNotation for p in parents], role=role)
+            for arc in reversed(tree.fromModelObject(concept)):
+                pending.append((arc.toModelObject, (*parents, concept.qname)))
+
+
 def extract(model, source, result, extensions):
     facts = list(model.factsInInstance)
     facts.sort(key=lambda f: f.objectIndex)
+    if source == "ESEF":
+        if result["statements"] is None:
+            result["statements"] = []
+        result["statements"].extend(statements(model))
     if source == "ESEF" and extensions:
         if result["anchors"] is None:
             result["anchors"] = []
