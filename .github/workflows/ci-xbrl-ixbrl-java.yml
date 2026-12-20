@@ -30,6 +30,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  assurance-tests:
+    name: Python Assurance tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Arelle and ESEF dependencies
+        run: python -m pip install "arelle-release==2.48.1" tinycss2
+      - name: Run Assurance tests
+        run: python -B -m unittest discover -s scripts/assurance -v
+
   taxonomy-validation:
     name: Taxonomy validation (${{ matrix.name }})
     runs-on: windows-latest
