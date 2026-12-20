@@ -62,6 +62,8 @@ Concept 360° verbindet XSD-Deklarationen, Labels, direkte Beziehungen, Referenz
 
 Migration Sankey: gemeinsame Projektfelder haben Vorrang vor Kandidaten mit gleichem lokalem Namen oder eindeutigem Draft-Label derselben Elementart. Die Bänder zählen Zuordnungen, keine bestätigten Änderungen der Berichtspflicht. Ohne Treffer bleibt die Migration offen.
 
+Sunburst: synchroner Drill-down nach Themenbereich, erstem Standard, Angabe, Typ und Element. Die Gewichtung kann auf Datenpunkte, Dimensionen, Mapping, Facts oder Referenzen umgestellt werden. Mehrfachzuordnungen werden für die Flächen nur einmal gezählt.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

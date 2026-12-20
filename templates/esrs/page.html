@@ -113,6 +113,51 @@ function migration(){
   for(const b of draft)if(!used.has(b))rows.push({b,proof:'Ohne Set-1-Treffer'});
   return rows;
 }
+const paletteESRS=['#00877b','#6556bf','#2875b3','#c07722','#b14770','#527235','#397a91','#834c95'];
+function hierarchy(chart){
+  const path=[];
+  controls(select('metric','Gewichtung',['Elemente','Datenpunkte','Dimensionen','Mit Mapping','Facts','Referenzen']),false);
+  $('controls').oninput=()=>{path.length=0;render()};
+  return function draw(){
+    const metric=$('metric').selectedIndex;
+    app.innerHTML=`<div class="tools">${['Alle',...path].map((k,i)=>`<button data-depth="${i}">${esc(k)}</button>`).join(' › ')}</div>
+      <p>Beide Versionen zoomen gemeinsam. Pro Element zählt der alphabetisch erste Standard und dessen erste passende Angabereferenz, sonst eine Restgruppe.</p><div class="split" id="charts"></div>`;
+    data.forEach((d,i)=>{
+      const root={key:'ESRS',weight:0,children:new Map()},rows=[];
+      for(const c of d.concepts){
+        const s=c.standards[0]||'Ohne Standard';
+        const ref=c.refs.find(r=>r.Name==='ESRS'&&(i?r.Section:r.Number)?.replace(/^ESRS (?=[ESG])/,'')===s);
+        const area=({E:'Umwelt',S:'Soziales',G:'Governance'})[s.startsWith('ESRS')?'':s[0]]||'Allgemein / Sonstige';
+        const keys=[area,s,(i?ref?.Number:ref?.Section)||'Ohne Angabe',c.type,c.name];
+        const weight=[1,Number(c.kind==='Datenpunkt'),Number(c.kind==='Dimension'),Number(!!c.fields.length),c.facts.length,c.refs.length][metric];
+        if(!weight||!matches(c.label,...keys)||!path.every((k,j)=>keys[j]===k))continue;
+        rows.push([esc(c.name),esc(s),fmt(weight)]);
+        let node=root;
+        node.weight+=weight;
+        for(const k of keys.slice(path.length)){
+          if(!node.children.has(k))node.children.set(k,{key:k,weight:0,children:new Map()});
+          node=node.children.get(k);
+          node.weight+=weight;
+        }
+      }
+      const pane=document.createElement('article');
+      $('charts').append(pane);
+      pane.innerHTML=`<h2>${titles[i]} · ${fmt(root.weight)}</h2>`+
+        (metric===4&&!d.report?'Keine Instanz':root.children.size?chart(root):'')+
+        `<div class="scroll tools">${[...root.children.values()].map((n,j)=>`<button data-click="${j}" style="border-left:5px solid ${paletteESRS[j%8]}">${esc(n.key)} · ${n.weight}</button>`).join('')}</div>`+
+        table(['Element','Standard','Anzahl'],rows);
+      for(const b of pane.querySelectorAll('[data-click]'))b.onclick=()=>{
+        let node=root;
+        for(const index of b.dataset.click.split(',')){
+          node=[...node.children.values()][+index];
+          path.push(node.key);
+        }
+        draw();
+      };
+    });
+    for(const b of app.querySelectorAll('[data-depth]'))b.onclick=()=>{path.length=+b.dataset.depth;draw()};
+  };
+}
 {{view}}
 render();
 </script>
