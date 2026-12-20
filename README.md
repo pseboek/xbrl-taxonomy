@@ -78,6 +78,8 @@ Dimension Chord zählt für jedes Paar lokaler Achsen die gemeinsamen Hypercube-
 
 Report Coverage: Der Trichter verknüpft Mapping, `requiredFields` der Projekt-Scopes, `fictive-esrs-input.json` bzw. `fictive-esrs-input-draft.json` und die lokale Instanz. Die Instanz wird zusätzlich unabhängig vom Beispiel-Scope gezählt. Die Werte belegen keine regulatorische Vollständigkeit.
 
+Arelle Results liest beim Generieren `arelle-xbrl.log` und `arelle-ixbrl.log` aus beiden Ausgabeordnern. Laufzeiten und Meldungen stammen aus diesen lokalen Dateien, nicht aus einem neuen Validierungslauf. Unbekannte Codes bleiben unklassifiziert. Vor Weitergabe auf vertrauliche Log- und Berichtsdaten prüfen.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

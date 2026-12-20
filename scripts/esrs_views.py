@@ -103,6 +103,32 @@ def resolve_dimensions(concepts):
                     axes[axis] = sorted(members.union(axes.get(axis, [])))
 
 
+def arelle_log(path):
+    if not path.exists():
+        return None
+    entries = []
+    for line in path.read_text("utf-8-sig").splitlines():
+        if not line.strip():
+            continue
+        line = line.replace(str(ROOT), ".").replace(ROOT.as_posix(), ".")
+        match = re.match(r"\[([^]]+)]\s*(.*)", line)
+        if not match and entries and line[0].isspace():
+            entries[-1]["message"] += "\n" + line.strip()
+            continue
+        code, message = match.groups() if match else ("–", line)
+        severity = re.search(r"\b(error|fatal|critical|warn(?:ing)?|info|debug)\b", code, re.I)
+        level = "Unklassifiziert"
+        if severity:
+            key = severity[1].lower()
+            level = ("Info" if key in ("info", "debug") else
+                     "Warnung" if key.startswith("warn") else "Fehler")
+        timing = re.search(r"\b(loaded|validated) in ([\d.,]+) secs?\b", message)
+        entries.append(dict(code=code, message=message, level=level,
+                            phase=timing[1] if timing else None,
+                            seconds=float(timing[2].replace(",", ".")) if timing else None))
+    return entries
+
+
 def load(date, package):
     base = ROOT / "specifications" / package
     directory = base / "xbrl.efrag.org"
@@ -199,8 +225,12 @@ def generate():
         header, code = script.read_text("utf8").split("\n", 1)
         title, description, fields = header.removeprefix("// ").split(" | ")
         keys = set("name label type period kind standards".split() + fields.split())
-        payload = [{**d, "concepts": [{k: v for k, v in c.items() if k in keys} for c in d["concepts"]]}
-                   for d in data]
+        if fields == "logs":
+            payload = [dict(date=date, logs={kind: arelle_log(ROOT / "output" / date / f"arelle-{kind}.log")
+                                            for kind in ("xbrl", "ixbrl")}) for date in PACKAGES]
+        else:
+            payload = [{**d, "concepts": [{k: v for k, v in c.items() if k in keys} for c in d["concepts"]]}
+                       for d in data]
         filename = "taxonomy-" + script.stem[3:] + ".html"
         cards.append(f'<a class="card" href="{filename}"><small>{script.stem[:2]}</small>'
                      f'<h2>{escape(title)}</h2>{escape(description)} ↗</a>')
