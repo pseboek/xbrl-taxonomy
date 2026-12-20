@@ -18,8 +18,11 @@ th{position:sticky;top:0;background:#e9f0f6}tr:hover{background:#f4faf9}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:6px 12px;background:#e6f4f2;border-radius:8px}
 .bad{background:#ffe6e1;color:#942f25}.warn{background:#fff1cd;color:#825208}
 meter{width:100%;display:block}p{color:#48647e}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:15px 0}
+.metric{background:#edf4fa;border-radius:10px;padding:14px}.metric b{display:block;font-size:26px;color:#066b63}
+#extra{overflow-wrap:anywhere}
 @media(max-width:800px){main{display:block}nav{display:flex;overflow-x:auto;margin-bottom:10px}nav button{white-space:nowrap}}
-@media print{nav,.tools{display:none}main{display:block}.scroll{max-height:none;overflow:visible}td,th{min-width:0;font-size:9px}}
+@media print{nav,.tools,button{display:none}main{display:block}.scroll{max-height:none;overflow:visible}td,th{min-width:0;font-size:9px}tr{break-inside:avoid}}
 </style>
 <header><small>ESRS · {{date}} · OFFLINE</small><h1>Validation &amp; Assurance Center</h1>Technische Analyse · keine regulatorische Freigabe</header>
 <main><nav id="nav"></nav><article>
@@ -64,6 +67,17 @@ function draw(){
   filtered=rows.filter(r=>(!$('filter').value||statusOf(r)===$('filter').value)&&Object.values(r).some(v=>text(v).toLowerCase().includes(q)));
   const keys=[...new Set(filtered.flatMap(Object.keys))];
   $('head').replaceChildren();$('body').replaceChildren();$('extra').replaceChildren();
+  if(panel.id==='management'){
+    const m=panel.metrics;
+    const metrics=node('div','');metrics.className='metrics';
+    for(const [label,value] of [['Arelle-Fehler',m.errors],['Warnungen',m.warnings],['Fact-Vorkommen',m.count],['Duplikatkonflikte',m.conflicts],['Abgleich-Differenzen',m.differences]]){
+      const card=node('div',label);card.className='metric';card.append(node('b',value));metrics.append(card);
+    }
+    const printButton=node('button','Bericht drucken / PDF');
+    printButton.onclick=()=>window.print();
+    $('extra').append(metrics,node('p',`${m.timestamp} · ${m.profile} · Arelle ${m.arelle} · ${m.run}`),printButton);
+    if(q||$('filter').value)$('extra').append(node('p','Gefilterte Tabelle · Kennzahlen beziehen sich auf den Gesamtlauf.'));
+  }
   if(panel.id==='issues')editIssues();
   if(panel.id==='article8')for(const r of filtered){
     const bar=node('div','');bar.style.cssText='display:flex;overflow:hidden;border-radius:8px;margin-bottom:12px';
@@ -94,6 +108,9 @@ function draw(){
     const tr=node('tr','');
     for(const k of keys){
       const td=node('td',text(row[k]));
+      if(panel.id==='management'&&k==='detail'){
+        const link=node('a','Details →');link.href='#'+row.detail;td.replaceChildren(link);
+      }
       if(panel.id==='issues'&&['status','owner','comment'].includes(k)){
         const control=node(k==='status'?'select':'input','');
         control.setAttribute('aria-label',k+' '+row.id);

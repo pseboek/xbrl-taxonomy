@@ -30,6 +30,8 @@ def issues(result):
         "anchors": {"Verknüpft"},
     }.items():
         for row in result.get(section) or []:
+            if section == "findings" and row["source"] == "Suite":
+                continue
             state = row.get("status", row.get("level"))
             if state in accepted:
                 continue
@@ -70,9 +72,10 @@ def history(target, result, profile):
     directory = target / "history"
     directory.mkdir(exist_ok=True)
     previous = [json.loads(p.read_text("utf8")) for p in sorted(directory.glob("*.json"))]
+    messages = [f for f in result["findings"] if f["source"] != "Suite"]
     current = dict(run=run, profile=profile, timestamp=now.isoformat(),
-                   errors=sum(f["level"] in ("ERROR", "CRITICAL", "FATAL") for f in result["findings"]),
-                   warnings=sum(f["level"] in ("WARNING", "WARN") for f in result["findings"]),
+                   errors=sum(f["level"] in ("ERROR", "CRITICAL", "FATAL") for f in messages),
+                   warnings=sum(f["level"] in ("WARNING", "WARN") for f in messages),
                    conflicts=sum(r["status"] == "Konflikt" for r in result["duplicates"]),
                    differences=sum(r["status"] != "Identisch" for r in result["reconciliation"]),
                    count=len(result["facts"]))

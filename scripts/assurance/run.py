@@ -14,6 +14,8 @@ from audit import evidence, history, issues, regressions
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "management": ("Managementbericht", "Technischer Prüfstand, keine Freigabe. Einträge sind Datensätze, keine bestandenen Tests. Testfälle zählen nach Soll/Ist, nicht als Berichtsfehler."),
+    "levels": ("Validierungsstufen", "Arelle-Meldungen nach Quelle und Regelgruppe. Keine Prozentwerte ohne Prüfumfang."),
     "regression": ("Regression", "Befund-IDs im Vergleich zum letzten Lauf desselben Profils und Modulumfangs. Änderungen an Meldungen können neue IDs erzeugen."),
     "issues": ("Issue Workbench", "Lokale Bearbeitungsnotizen pro Befund. Vor dem Schließen JSON exportieren. Kein automatischer Prüfnachweis."),
     "evidence": ("Prüfnachweise", "SHA-256 lokaler Eingaben und verfügbarer DTS-Dateien. Remote-URIs ohne Dateipfad sind nicht gehasht."),
@@ -34,7 +36,6 @@ PANELS = {
     "dimensions": ("Dimensionsprüfung", "XDT-Prüfung der konkreten Fact-Kontext-Kombination durch Arelle. Weitere Kontextfehler stehen in Meldungen."),
     "duplicates": ("Duplikate", "Arelle-Duplikatgruppen einschließlich Rundungskonsistenz. Keine automatische Löschung."),
     "reconciliation": ("XBRL ↔ iXBRL", "Abgleich nach QName, Entity, Periode, Dimensionen, Einheit und Sprache. Mehrfachauszeichnung separat prüfen."),
-    "levels": ("Validierungsstufen", "Arelle-Meldungen nach Quelle und Regelgruppe. Keine Prozentwerte ohne Prüfumfang."),
     "findings": ("Meldungen", "Regelcode, Schweregrad und Originalfundstellen."),
     "models": ("Modelle", "Tatsächlich von Arelle geladene Daten."),
     "facts": ("Fact Explorer", "Normalisierte Werte. Zeitintervalle verwenden das exklusive Ende gemäß XBRL."),
@@ -54,6 +55,7 @@ def summarize(result):
 def render(target, result):
     template = (ROOT / "templates" / "assurance" / "center.html").read_text("utf8")
     panels = [dict(id=k, title=t, description=desc, rows=result[k]) for k, (t, desc) in PANELS.items()]
+    panels[0]["metrics"] = result["history"][0]
     data = json.dumps(panels, separators=(",", ":")).replace("<", "\\u003c")
     label = result["date"] + (" · SYNTHETISCHER TEST" if result["synthetic"] else "")
     html = template.replace("{{date}}", label).replace("{{data}}", data)
@@ -106,7 +108,9 @@ def validate(path, source, args, result):
             if is_zipfile(path):
                 with ZipFile(path) as package:
                     members = package.namelist()
-            status = "Lauf abgeschlossen" if active and success else "ERROR · Lauf unvollständig"
+            errors = any(e["level"].lower() in ("error", "fatal", "critical") for e in log["log"])
+            status = ("ERROR · Lauf unvollständig" if not active or not success else
+                      "ERROR · Meldungen prüfen" if errors else "Lauf abgeschlossen")
             result["esef"] = [dict(status=status, profile=args.profile, report=path.name, files=members,
                                    count=len(log["log"]), activated=active)]
             if not active or not success:
@@ -115,6 +119,24 @@ def validate(path, source, args, result):
             raise RuntimeError(f"{source}: Arelle-Lauf unvollständig: {log['log'][:3]}")
         for model in models:
             extract(model, source, result, args.extension)
+
+
+def management(result):
+    for key, (title, _) in PANELS.items():
+        if key in ("management", "history", "issues", "levels"):
+            continue
+        rows = result[key]
+        count = sum(r["count"] for r in result["issues"] if r["category"] == key)
+        if rows is None:
+            status = "Nicht geprüft"
+        elif count:
+            status = "Prüfen"
+        elif not rows:
+            status = "Keine Einträge"
+        else:
+            status = "Ausgewertet"
+        yield dict(status=status, analysis=title, count=len(rows) if rows is not None else None,
+                   findings=count if rows is not None else None, detail=key)
 
 
 def analyze(args, date):
@@ -150,6 +172,7 @@ def analyze(args, date):
     result["regression"] = regressions(target, result)
     result["evidence"] = list(evidence(args, result, base))
     result["rules"] = config
+    result["management"] = list(management(result))
     render(target, result)
     results = json.dumps(result, ensure_ascii=False, indent=2)
     (target / "results.json").write_text(results, "utf8")
@@ -177,6 +200,10 @@ def main():
     args = parser.parse_args()
     if args.inputs and not args.date:
         parser.error("--inputs benötigt --date")
+    if args.extension and not args.esef:
+        parser.error("--extension benötigt --esef")
+    if args.profile and not (args.esef or args.suite):
+        parser.error("--profile benötigt --esef oder --suite")
     if (args.esef or args.suite) and (not args.date or not args.profile or not args.profile.startswith("esef")):
         parser.error("--esef/--suite benötigt --date und ein explizites --profile esef…")
     failed = []
