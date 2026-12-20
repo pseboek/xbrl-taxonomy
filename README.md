@@ -56,6 +56,8 @@ Die Suche und der Domainfilter zeigen Treffer mit ihren direkten Nachbarn innerh
 
 `python scripts/esrs_views.py` (Python 3.10+, Standardbibliothek) erzeugt `output/comparison/index.html` und eigenständige Offline-Seiten für beide Taxonomien. Der Einstieg verlinkt alle verfügbaren Ansichten. Die nummerierten Skripte unter `templates/esrs/` teilen eine HTML-Vorlage; ihre erste Zeile enthält Titel, Beschreibung und zusätzlich benötigte Datenfelder.
 
+Der Java-Visualisierungsexport verlinkt das versionsspezifische Referenznetz, das Vergleichsportal und die zwölf Vergleichsansichten in `taxonomy-visualization.html` und `taxonomy-visualization-dashboard.html`, sofern die Ziele bereits vorliegen. Nach erstmaliger Erzeugung der Offline-Seiten den Export für beide Versionen wiederholen. Im Dashboard findet die Suche `offline` alle diese Karten.
+
 Das Evolution Dashboard vergleicht Paketkennzahlen und gruppiert XSD-Elemente nach Art, Typ, Periode oder Standard. Standardzuordnungen aus Rollen und Referenzen können mehrfach vorkommen; ein Rückgang technischer Elemente ist kein Maß für entfallene Berichtspflichten.
 
 Concept 360° verbindet XSD-Deklarationen, Labels, direkte Beziehungen, Referenzen, Formula-Fundstellen und Projektfelder. Vorhandene `output/<datum>/report-instance.xml` werden beim Generieren eingebettet; die Seiten können also Berichtsdaten enthalten. Fehlende Instanzen werden gekennzeichnet.
