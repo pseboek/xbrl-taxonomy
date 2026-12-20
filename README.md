@@ -68,6 +68,8 @@ Die Treemap zeigt dieselbe Hierarchie als proportional geteilte Flächen je Taxo
 
 Disclosure Navigator: nach Quelle und Angabe gruppierte Paragraphen mit Original-URLs, Projektfeldern und Instanzwerten. Set 1 und Draft verwenden `Number` und `Section` für ESRS-Referenzen in unterschiedlicher Reihenfolge.
 
+Breaking Changes vergleicht technische Eigenschaften und lokal auflösbare Dimensions- und Enumeration-Members für Migrationspaare. Das ist eine Prüfliste, keine vollständige DTS-Validierung; externe Members und kombinierte Dimensionsbedingungen erfordern Arelle.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

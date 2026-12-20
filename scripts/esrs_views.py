@@ -52,6 +52,46 @@ def add_report(date, concepts):
     return True
 
 
+def resolve_dimensions(concepts):
+    # A targetRole redirects the next traversal into another definition network.
+    graph = defaultdict(list)
+    for c in concepts.values():
+        for rel, target, role, _, next_role, usable in c["links"]:
+            graph[c["name"], role, rel].append((target, next_role or role, usable))
+
+    def descendants(name, role, relation):
+        pending = list(graph[name, role, relation])
+        seen = set()
+        while pending:
+            item, network, usable = pending.pop()
+            if (item, network, usable) in seen:
+                continue
+            seen.add((item, network, usable))
+            if usable:
+                yield item
+            pending.extend(graph[item, network, "domain-member"])
+
+    for c in concepts.values():
+        c["axes"], c["members"] = {}, []
+        attrs = c["attrs"]
+        if "domain" in attrs:
+            head = attrs["domain"].split(":")[-1]
+            members = set(descendants(head, attrs["linkrole"], "domain-member"))
+            if attrs.get("headUsable") in ("true", "1"):
+                members.add(head)
+            c["members"] = sorted(members)
+    for (name, role, rel), cubes in list(graph.items()):
+        if rel != "all":
+            continue
+        items = {name, *descendants(name, role, "domain-member")}
+        for cube, network, _ in cubes:
+            for axis, domain_role, _ in graph[cube, network, "hypercube-dimension"]:
+                members = set(descendants(axis, domain_role, "dimension-domain"))
+                for item in items:
+                    axes = concepts[item]["axes"]
+                    axes[axis] = sorted(members.union(axes.get(axis, [])))
+
+
 def load(date, package):
     base = ROOT / "specifications" / package
     directory = base / "xbrl.efrag.org"
@@ -108,7 +148,9 @@ def load(date, package):
                 for name in locs[arc.get(XL + "from")]:
                     c = concepts[name]
                     for other in locs[target]:
-                        c["links"].append([relation, other, link.get(XL + "role"), arc.get("weight")])
+                        c["links"].append([relation, other, link.get(XL + "role"), arc.get("weight"),
+                                           arc.get("{http://xbrl.org/2005/xbrldt}targetRole"),
+                                           arc.get("{http://xbrl.org/2005/xbrldt}usable") not in ("false", "0")])
                     if relation == "parent-child":
                         for item in [name, *locs[target]]:
                             code = standard(role)
@@ -133,6 +175,7 @@ def load(date, package):
         c["label"] = c["labels"].get("label", c["name"])
         c["standards"].sort()
     report = add_report(date, concepts)
+    resolve_dimensions(concepts)
     return dict(date=date, metrics=metrics, report=report, concepts=list(concepts.values()))
 
 
