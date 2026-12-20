@@ -5,6 +5,7 @@ Die [Anleitung im Projektstamm](../README.md) beschreibt Erzeugung und Aufruf. N
 - `2023-12-22/`: ESRS Set 1 (`set1`)
 - `2026-08-30/`: Revised ESRS Draft (`draft`)
 - `comparison/index.html`: gemeinsames Portal mit zwölf Vergleichsansichten
+- `esef-2025/`: optionale externe Referenzarchive und separate Prüfergebnisse, Einstieg über `summary.json`
 
 In jedem Datumsordner:
 

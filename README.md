@@ -137,6 +137,27 @@ ESEF: zusätzlich `tinycss2` installieren. Mit `--date <ESRS-Datum> --esef <loka
 
 ESEF-Conformance: `--suite <entpackter lokaler Testindex.xml> --date <Datum> --profile <Profil>` führt die Suite mit dem ESEF-Plugin aus. Soll/Ist und Status pro Variante sind von der Filing-Prüfung getrennt. Ohne Testsuite keine Konformitätsaussage.
 
+### Öffentliche ESEF-Referenzläufe (optional)
+
+```powershell
+# Erstlauf: fehlende Archive herunterladen und lokal validieren
+python -B scripts\assurance\esef_reference.py --download
+# Wiederholung ohne Netzwerk, mit sechs parallelen Prozessen
+python -B scripts\assurance\esef_reference.py --workers 6
+Get-Content .\output\esef-2025\summary.json
+```
+
+Der [Referenzlauf](scripts/assurance/esef_reference.py) benötigt Python 3.12, Arelle 2.48.1 und `tinycss2`, aber keinen vorherigen ESRS-Bericht. `--workers 1` bis `--workers 8` steuert die Anzahl unabhängiger Arelle-Prozesse für die 68 ESMA-Testgruppen. Standard: höchstens sechs, begrenzt durch die Anzahl logischer CPUs. Bei knappem Arbeitsspeicher den Wert reduzieren. Arelle unterstützt keine gleichzeitigen Sitzungen in mehreren Threads desselben Prozesses. Das Hauptprogramm sammelt die Ergebnisse in Indexreihenfolge und prüft anschließend die zwei großen Berichte nacheinander.
+
+Die Dateien bleiben lokal unter `output/esef-2025/`, getrennt von der ESRS-Historie und von CI. Nicht zwei Läufe gleichzeitig im selben Ausgabeordner starten. Die Nutzungsbedingungen der jeweiligen Anbieter gelten.
+
+- [ESMA-Suite 2025](https://www.esma.europa.eu/issuer-disclosure/electronic-reporting): 191 Inline-XBRL-Varianten (`esef-2025`) und 24 XHTML-Varianten (`esef-unconsolidated-2025`). Arelle vergleicht die erwarteten Codes einschließlich Warnungen mit den tatsächlichen Meldungen (`match-any`). Bei negativen Testfällen sind Fehler beabsichtigt. Maßgeblich ist der Status jeder Variante, nicht die Summe der Fehlermeldungen.
+- [Öffentliche Berichte](https://filings.xbrl.org/) zum 31.12.2025: British American Tobacco (895 Facts) und Lloyds Banking Group (1.112 Facts). Diese Zahlen sind technische Vergleichswerte für genau diese Paketversionen. Warnungen getrennt prüfen. Der Lauf bestätigt keine rechtliche Konformität.
+- Der Download nutzt ESMA, den öffentlichen Arelle-Testdatenbestand, XBRL International und filings.xbrl.org. Die SHA-256-Werte der Suite und der beiden Berichte sind festgelegt. Bei einer Abweichung zuerst die Quelle prüfen.
+- `summary.json` enthält die Zusammenfassung, `inline_xbrl.json` und `pure_xhtml.json` das Soll/Ist pro Testfall, `<LEI>.json` die Berichtsdaten. Die Dateien werden bei Wiederholung ersetzt. Fehlgeschlagene, doppelte oder unvollständige Tests, `IOerror` trotz erwartetem Fehlercode, Berichtsfehler und abweichende Fact-Zahlen ergeben einen Exitcode ungleich null.
+
+### Fachliche Prüfungen und Nachweise
+
 Interne Plausibilität: `--rules <JSON>` ersetzt die versionierten Beispiele in `scripts/assurance/rules.json`. Je ESRS-Datum sind `minimum` mit `limit` und `sum` mit `parts` (Liste lokaler Konzeptnamen) möglich. Summen setzen eindeutige Komponenten, identische Entity, Periode, Dimensionen und Einheit voraus und berücksichtigen Rundungsintervalle.
 
 Optionaler Prüfplan: `--date 2026-08-30 --inputs scripts/assurance/synthetic.json` zeigt ausdrücklich synthetische Beispieldaten. Eigene JSON-Dateien müssen zum Datum passen. `disclosures` enthält Standard, Angabe, Paragraph, lokales Konzept und dokumentierte Anwendbarkeit (`anwendbar`, `nicht anwendbar`, `nicht wesentlich`, `Übergang`, `freiwillig`, `offen`). Keine automatische Ableitung einer Berichtspflicht.
