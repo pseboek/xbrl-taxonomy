@@ -8,11 +8,12 @@ from pathlib import Path
 from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
-from business import article8, business_rules, disclosures, materiality
+from business import article8, business_rules, cross_report, disclosures, materiality
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "crossReport": ("IFRS ↔ ESRS", "Nur konfigurierte Vergleichspaare mit gleicher Entity, Periode, Einheit und Dimensionen. Differenz = ESRS minus IFRS."),
     "article8": ("EU-Taxonomie Art. 8", "Importierte Beträge: konform / nur fähig / sonstige. Prüfung der Aufteilung, keine rechtliche Klassifizierung."),
     "materiality": ("Doppelte Wesentlichkeit", "Importierte Bewertungen 0–5, keine automatische Festlegung. Punkt anklicken, um nach Standard zu filtern."),
     "disclosures": ("Disclosure-Matrix", "Nur Angaben des importierten Prüfplans. Vorhandene Werte belegen keine vollständige Erfüllung."),
@@ -131,6 +132,8 @@ def analyze(args, date):
     result["business"] = list(business_rules(config, result["facts"], date))
     result["synthetic"] = inputs.get("synthetic", False)
     result["article8"] = list(article8(inputs["article8"])) if inputs.get("article8") else None
+    result["crossReport"] = (list(cross_report(inputs["pairs"], result["facts"], date))
+                             if inputs.get("pairs") and result["statements"] is not None else None)
     result["disclosures"] = list(disclosures(inputs["disclosures"], result["facts"], date)) if inputs.get("disclosures") else None
     result["materiality"] = (list(materiality(inputs["topics"], result["disclosures"] or []))
                              if inputs.get("topics") else None)

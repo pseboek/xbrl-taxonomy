@@ -102,6 +102,8 @@ Optionaler Prüfplan: `--date 2026-08-30 --inputs scripts/assurance/synthetic.js
 
 `article8` prüft pro KPI (Turnover/CapEx/OpEx) die Summe gegenseitig ausschließender Tätigkeitsbeträge in einer Währung und die importierten DNSH-/Mindestschutzangaben für als konform klassifizierte Aktivitäten. Kein Nachweis der technischen Bewertungskriterien.
 
+Für den IFRS-Abgleich zusätzlich zum ESEF-Filing im Prüfplan `pairs` als Liste von Objekten mit `esrs` (lokaler Name), `ifrs` (Clark-Name `{Namespace}Konzept`) und optionaler absoluter `tolerance` angeben. Nur fachlich vergleichbare Beträge auswählen. Abweichende Aspekte führen zur manuellen Prüfung, nicht zu automatischer Umrechnung.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

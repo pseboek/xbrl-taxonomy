@@ -5,10 +5,19 @@ from tempfile import TemporaryDirectory
 
 from run import findings, validate
 from model import reconcile
-from business import article8, business_rules, esrs
+from business import article8, business_rules, cross_report, esrs
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_synthetic_cross_report_respects_entity(self):
+        pair = {"esrs": "Revenue", "ifrs": "{demo}Sales"}
+        row = dict(source="XBRL", concept=esrs("d", "Revenue"), unit="EUR", entity=["A"], dimensions={},
+                   period="P", valid=True, numeric=True, nil=False, value="100")
+        other = dict(row, source="ESEF", concept=pair["ifrs"], value="105")
+        self.assertEqual("-5", next(cross_report([pair], [row, other], "d"))["difference"])
+        other["entity"] = ["B"]
+        self.assertIsNone(next(cross_report([pair], [row, other], "d"))["difference"])
+
     def test_synthetic_alignment_requires_evidence_and_reconciliation(self):
         row = dict(kpi="CapEx", currency="EUR", total=100,
                    activities=[dict(nace="D35", category="aligned", amount=75)])
