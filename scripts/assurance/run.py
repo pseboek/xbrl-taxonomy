@@ -8,10 +8,12 @@ from pathlib import Path
 from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
+from business import business_rules
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "business": ("CSRD-Plausibilität", "Interne Beispielregeln an XBRL-Facts. Keine verbindlichen gesetzlichen Regeln."),
     "suite": ("ESEF Conformance", "Ergebnisse einer separat ausgeführten lokalen Testsuite. Kein Nachweis für ein einzelnes Filing."),
     "statements": ("Finanzaufstellungen", "ESEF-Facts in Presentation-Reihenfolge nach Rolle, Periode und Gliederungspfad. Kein Layout-Nachbau."),
     "tagging": ("Inline Tagging", "Inline-Rohtext vor Transformation vs. extrahierter Wert. Hidden bezeichnet ix:hidden, nicht CSS-Sichtbarkeit."),
@@ -118,6 +120,8 @@ def analyze(args, date):
     if args.suite:
         validate(args.suite, "Suite", args, result)
     result["reconciliation"] = reconcile(result["facts"])
+    config = json.loads(args.rules.read_text("utf-8-sig"))
+    result["business"] = list(business_rules(config, result["facts"], date))
     summarize(result)
     render(target, result)
     (target / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf8")
@@ -127,6 +131,7 @@ def analyze(args, date):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "output")
+    parser.add_argument("--rules", type=Path, default=Path(__file__).with_name("rules.json"))
     parser.add_argument("--date", choices=DATES)
     parser.add_argument("--package", action="append", type=Path, default=[])
     parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")

@@ -1,0 +1,11 @@
+{
+  "version": "internal-example-1",
+  "rules": [
+    {"id":"E1-001","operator":"minimum","limit":0,"concept":"GrossScope1GreenhouseGasEmissions","date":"2023-12-22"},
+    {"id":"E1-001","operator":"minimum","limit":0,"concept":"AbsoluteGrossScope1GhgEmissionsGeneratedDuringTheReportingPeriod","date":"2026-08-30"},
+    {"id":"E1-002","operator":"minimum","limit":0,"concept":"EnergyConsumptionRelatedToOwnOperations","date":"2023-12-22"},
+    {"id":"E1-002","operator":"minimum","limit":0,"concept":"TotalEnergyConsumptionRelatedToTheUndertakingSOwnOperations","date":"2026-08-30"},
+    {"id":"S1-001","operator":"minimum","limit":0,"concept":"NumberOfEmployeesHeadCountDuringPeriod","date":"2023-12-22"},
+    {"id":"S1-001","operator":"minimum","limit":0,"concept":"TotalNumberOfEmployeesHeadCountAtTheEndOfThePeriod","date":"2026-08-30"}
+  ]
+}
