@@ -60,6 +60,8 @@ Das Evolution Dashboard vergleicht Paketkennzahlen und gruppiert XSD-Elemente na
 
 Concept 360° verbindet XSD-Deklarationen, Labels, direkte Beziehungen, Referenzen, Formula-Fundstellen und Projektfelder. Vorhandene `output/<datum>/report-instance.xml` werden beim Generieren eingebettet; die Seiten können also Berichtsdaten enthalten. Fehlende Instanzen werden gekennzeichnet.
 
+Migration Sankey: gemeinsame Projektfelder haben Vorrang vor Kandidaten mit gleichem lokalem Namen oder eindeutigem Draft-Label derselben Elementart. Die Bänder zählen Zuordnungen, keine bestätigten Änderungen der Berichtspflicht. Ohne Treffer bleibt die Migration offen.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

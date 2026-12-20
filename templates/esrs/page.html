@@ -87,6 +87,32 @@ function reference(ref){
   const text=Object.entries(ref).filter(([k])=>k!=='URI').map(([k,v])=>`${esc(k)}: ${esc(v)}`).join(' · ');
   return /^https?:\/\//i.test(url)?`<a href="${esc(url)}" target="_blank" rel="noreferrer">${text} ↗</a>`:text;
 }
+function migration(){
+  const [old,draft]=data.map(d=>d.concepts);
+  const byField=indexBy(data[1],'fields');
+  const names=new Map(draft.map(c=>[c.name,c]));
+  const labels=new Map();
+  for(const c of draft){
+    const k=c.label.toLowerCase();
+    labels.set(k,labels.has(k)?null:c);
+  }
+  const rows=[],used=new Set();
+  for(const a of old){
+    const targets=new Set(a.fields.flatMap(f=>byField.get(f)||[]));
+    let proof='Projektfeld';
+    if(!targets.size){
+      const b=names.get(a.name)||labels.get(a.label.toLowerCase());
+      if(b&&a.kind===b.kind){
+        proof=a.name===b.name?'Name · Kandidat':'Label · Kandidat';
+        targets.add(b);
+      }
+    }
+    if(!targets.size)rows.push({a,proof:'Ohne Draft-Treffer'});
+    for(const b of targets){rows.push({a,b,proof});used.add(b)}
+  }
+  for(const b of draft)if(!used.has(b))rows.push({b,proof:'Ohne Set-1-Treffer'});
+  return rows;
+}
 {{view}}
 render();
 </script>
