@@ -4370,8 +4370,8 @@ public class TaxonomyVisualizationExporter {
             .append("<section><h2>Präsentationshierarchie</h2><div class=\"role-list\" id=\"hierarchyRoot\">");
 
         for (PresentationRoleGraph role : forest.roles()) {
-            body.append("<details class=\"role taxonomy-node\" open data-search=\"")
-                .append(escapeHtml(normalizeSearch(role.searchText())))
+            body.append("<details class=\"role taxonomy-node\" data-search=\"")
+                .append(escapeHtml(normalizeSearch(role.roleUri + " " + role.displayLabel())))
                 .append("\" data-has-mapping=\"")
                 .append(role.hasMappedConcepts())
                 .append("\" data-has-dimensions=\"")
@@ -4382,13 +4382,14 @@ public class TaxonomyVisualizationExporter {
                 .append(escapeHtml(role.displayLabel()))
                 .append("</span><span class=\"role-meta\">")
                 .append(role.rootLabels().size()).append(" Wurzelknoten, ")
-                .append(role.nodeCount()).append(" Knoten</span></summary><div class=\"node-children\">");
+                .append(role.nodeCount()).append(" Knoten</span></summary>")
+                .append("<script type=\"text/x-tree-branch\"><div class=\"node-children\">");
 
             for (String rootLabel : role.rootLabels()) {
                 renderNode(body, role, rootLabel, metadata, mappingsByConcept, placeholdersByField,
                     taxonomyDimensionsByConcept, new LinkedHashSet<>(), new HashSet<>(), 0);
             }
-            body.append("</div></details>");
+            body.append("</div></script></details>");
         }
 
         body.append("</div></section>");
@@ -4400,15 +4401,30 @@ public class TaxonomyVisualizationExporter {
             + "if(mappedOnly&&node.dataset.hasMapping!=='true')return false;"
             + "if(dimensionalOnly&&node.dataset.hasDimensions!=='true')return false;"
             + "if(enumerationOnly&&node.dataset.hasEnumeration!=='true')return false; return true;}"
-            + "function updateNode(node,q,m,d,e){const cc=Array.from(node.children).find(c=>c.classList&&c.classList.contains('node-children'));let cv=false;"
-            + "if(cc){Array.from(cc.children).forEach(ch=>{if(ch.classList&&ch.classList.contains('taxonomy-node')){if(updateNode(ch,q,m,d,e))cv=true;}});}"
-            + "const sm=matchesNode(node,q,m,d,e);const v=sm||cv;node.hidden=!v;if(!v)node.open=false;else if(q||m||d||e)node.open=true;return v;}"
+            + "function updateNode(node,q,m,d,e,roleMatch){const cc=Array.from(node.children).find(c=>c.classList&&c.classList.contains('node-children'));let cv=false;"
+            + "if(cc){Array.from(cc.children).forEach(ch=>{if(ch.classList&&ch.classList.contains('taxonomy-node')){if(updateNode(ch,q,m,d,e,roleMatch))cv=true;}});}"
+            + "const sm=matchesNode(node,q,m,d,e);const v=sm||cv;node.hidden=!v;if(!v)node.open=false;else if(q||m||d||e||roleMatch)node.open=true;return v;}"
             + "function applyFilters(){const q=normalize(document.getElementById('taxonomySearch').value.trim());"
             + "const m=document.getElementById('filterMapped').checked;const dc=document.getElementById('filterDimensional');"
             + "const d=dc?dc.checked:false;const e=document.getElementById('filterEnumeration').checked;"
-            + "document.querySelectorAll('details.role').forEach(r=>updateNode(r,q,m,d,e));}"
-            + "function expandAll(o){document.querySelectorAll('details').forEach(n=>n.open=o);}"
-            + "window.addEventListener('DOMContentLoaded',applyFilters);"
+            + """
+                document.querySelectorAll('details.role').forEach(role=>{
+                  if(q||m||d||e) loadBranch(role);
+                  const roleMatch=!!q&&role.dataset.search.includes(q);
+                  updateNode(role,roleMatch?'':q,m,d,e,roleMatch);
+                });}
+                function loadBranch(role){
+                  const branch=role.querySelector(':scope > script');
+                  if(branch) branch.outerHTML=branch.textContent;
+                }
+                document.querySelectorAll('details.role').forEach(role=>{
+                  role.addEventListener('toggle',()=>{if(role.open) loadBranch(role);});
+                });
+                function expandAll(open){
+                  if(open) document.querySelectorAll('details.role').forEach(loadBranch);
+                  document.querySelectorAll('details').forEach(node=>node.open=open);
+                }
+                """
             + "</script>";
 
         return renderPage("Tree View", body.toString(), script);
@@ -5598,7 +5614,7 @@ public class TaxonomyVisualizationExporter {
             || mappedEntries.stream().anyMatch(entry -> entry.dimensions() != null && !entry.dimensions().isEmpty());
         boolean hasEnumeration = taxonomyEnumeration != null
             || mappedEntries.stream().anyMatch(entry -> entry.enumerationDomain() != null && !entry.enumerationDomain().isBlank());
-        String searchText = normalizeSearch(role.searchText() + " " + qname + " " + display + " " + mappedEntries.stream().map(MappingEntry::field).collect(Collectors.joining(" ")) + " " + String.join(" ", placeholders));
+        String searchText = normalizeSearch(qname + " " + display + " " + mappedEntries.stream().map(MappingEntry::field).collect(Collectors.joining(" ")) + " " + String.join(" ", placeholders));
         String nodeId = fieldId(role.roleLabel() + "-" + qname + "-" + depth + "-" + path.hashCode());
 
         String conceptValue = mappedEntries.stream().map(MappingEntry::concept).filter(value -> value != null && !value.isBlank()).distinct().collect(Collectors.joining(", "));

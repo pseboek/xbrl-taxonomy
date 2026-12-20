@@ -178,6 +178,9 @@ class TaxonomyVisualizationExporterTest {
 
         String tree = Files.readString(treeHtml, StandardCharsets.UTF_8);
         assertTrue(tree.contains("Präsentationshierarchie"));
+        assertTrue(tree.contains("data-search=\"urn:esrs:test:role:presentation"));
+        assertFalse(tree.contains("class=\"taxonomy-node\" open data-search=\"urn:esrs:test:role:presentation"));
+        assertTrue(tree.contains("data-search=\"childconcept "));
         assertTrue(tree.contains("taxonomy-node"));
 
         String graph = Files.readString(graphHtml, StandardCharsets.UTF_8);

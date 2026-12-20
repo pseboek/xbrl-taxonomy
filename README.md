@@ -23,7 +23,7 @@ Start-Process .\output\2026-08-30\taxonomy-visualization.html
 Start-Process .\output\2026-08-30\taxonomy-visualization-dashboard.html
 ```
 
-Für Set 1 `draft` durch `set1` und das Ausgabedatum durch `2023-12-22` ersetzen. Die 30 Java-Ansichten für Set 1 belegen im Beispiel zusammen rund 934 MB. Nur Berichte nötig? Vor dem Lauf `$env:SKIP_TAXONOMY_VISUALIZATION = "true"` setzen.
+Für Set 1 `draft` durch `set1` und das Ausgabedatum durch `2023-12-22` ersetzen. Die 30 Java-Ansichten für Set 1 belegen im Beispiel zusammen rund 81 MB. Der Tree baut Rollen beim Öffnen auf; Suche und Filter durchsuchen auch geschlossene Zweige. Nur Berichte nötig? Vor dem Lauf `$env:SKIP_TAXONOMY_VISUALIZATION = "true"` setzen.
 
 **Ohne Arelle** entstehen `report-instance.xml` und `report-ixbrl.xhtml`, aber die Logs enthalten nur „Arelle skipped.“ und `report-interaktiv.html` ist kein Plugin-Export. Für geprüfte Beispielberichte den [Strict-Lauf](#strict-production-gate) verwenden.
 

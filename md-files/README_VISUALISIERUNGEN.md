@@ -105,7 +105,7 @@ Was die Ansicht zeigt:
 
 Wie man sie liest:
 
-1. Mit Root-Knoten beginnen (oberste Berichtsstruktur).
+1. Eine Rolle aufklappen und mit ihrem Root-Knoten beginnen. Der Browser baut den Zweig erst beim Öffnen auf. Suche, Filter und „Alles öffnen“ berücksichtigen auch noch geschlossene Rollen. Alle Daten sind lokal in der HTML-Datei enthalten.
 2. Pro Ebene auf semantische Gruppierung achten (z. B. Topic -> Subtopic -> Kennzahl).
 3. Leaf-Knoten als konkrete reportbare Positionen interpretieren.
 
