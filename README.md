@@ -100,6 +100,8 @@ Optionaler Prüfplan: `--date 2026-08-30 --inputs scripts/assurance/synthetic.js
 
 `topics` im Prüfplan liefert IRO, Verantwortliche und beide Wesentlichkeitswerte von 0 bis 5. Die interaktive Matrix verknüpft diese mit Planzeilen desselben Standards.
 
+`article8` prüft pro KPI (Turnover/CapEx/OpEx) die Summe gegenseitig ausschließender Tätigkeitsbeträge in einer Währung und die importierten DNSH-/Mindestschutzangaben für als konform klassifizierte Aktivitäten. Kein Nachweis der technischen Bewertungskriterien.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

@@ -5,10 +5,17 @@ from tempfile import TemporaryDirectory
 
 from run import findings, validate
 from model import reconcile
-from business import business_rules, esrs
+from business import article8, business_rules, esrs
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_synthetic_alignment_requires_evidence_and_reconciliation(self):
+        row = dict(kpi="CapEx", currency="EUR", total=100,
+                   activities=[dict(nace="D35", category="aligned", amount=75)])
+        check = next(article8([row]))
+        self.assertEqual(2, len(check["warnings"]))
+        self.assertEqual("25", check["difference"])
+
     def test_synthetic_sum_never_mixes_units(self):
         rule = dict(id="SYN", operator="sum", date="d", concept="Total", parts=["A", "B"])
         config = dict(version="test", rules=[rule])

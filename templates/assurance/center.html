@@ -44,6 +44,15 @@ function draw(){
   filtered=rows.filter(r=>(!$('filter').value||statusOf(r)===$('filter').value)&&Object.values(r).some(v=>text(v).toLowerCase().includes(q)));
   const keys=[...new Set(filtered.flatMap(Object.keys))];
   $('head').replaceChildren();$('body').replaceChildren();$('extra').replaceChildren();
+  if(panel.id==='article8')for(const r of filtered){
+    const bar=node('div','');bar.style.cssText='display:flex;overflow:hidden;border-radius:8px;margin-bottom:12px';
+    for(const [key,percent] of Object.entries(r.shares)){
+      const part=node('div',percent+' %');part.title=key;
+      part.style.cssText=`background:${({aligned:'#067568',eligibleOnly:'#436aae',other:'#677787'})[key]};width:${Math.max(0,percent)}%;color:white;text-align:center`;
+      bar.append(part);
+    }
+    $('extra').append(node('strong',r.kpi),bar);
+  }
   if(panel.id==='materiality'&&filtered.length){
     const chart=node('div','');
     chart.style.cssText='position:relative;height:280px;margin:32px;background:linear-gradient(45deg,#edf7ff,#caf1e6);border:solid #456;border-width:0 0 2px 2px';

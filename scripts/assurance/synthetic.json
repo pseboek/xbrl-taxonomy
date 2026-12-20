@@ -1,6 +1,13 @@
 {
   "date": "2026-08-30",
   "synthetic": true,
+  "article8": [
+    {"kpi":"Turnover","currency":"EUR","total":100,"activities":[
+      {"nace":"D35","objective":"CCM","amount":50,"category":"aligned","dnsh":true,"safeguards":true},
+      {"nace":"F41","objective":"CCM","amount":30,"category":"eligibleOnly"},
+      {"nace":"J62","amount":20,"category":"other"}
+    ]}
+  ],
   "topics": [
     {"standard":"E1","topic":"Klima","impact":4.5,"financial":3,"owner":"Demo Umwelt","iro":"Risiko · Energiepreise"},
     {"standard":"S1","topic":"Belegschaft","impact":3,"financial":2,"owner":"Demo HR","iro":"Auswirkung · Beschäftigung"}
