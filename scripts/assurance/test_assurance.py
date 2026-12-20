@@ -1,10 +1,21 @@
 import unittest
+import argparse
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from run import findings
+from run import findings, validate
 from model import reconcile
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_synthetic_empty_suite_cannot_pass(self):
+        with TemporaryDirectory() as tmp:
+            index = Path(tmp) / "index.xml"
+            index.write_text('<testcases xmlns="http://xbrl.org/2005/conformance"/>', "utf8")
+            report = dict(logs={}, findings=[])
+            validate(index, "Suite", argparse.Namespace(profile="esef", package=[]), report)
+            self.assertIn("ERROR", report["suite"][0]["status"])
+
     def test_reconciliation_distinguishes_repetitions_and_value_changes(self):
         a = dict(source="XBRL", concept="K", entity=["A"], period="P", dimensions={}, unit="EUR",
                  language="", numeric=True, valid=True, nil=False, value="1.0", decimals="1", line=1)
