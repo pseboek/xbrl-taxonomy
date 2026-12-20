@@ -6,10 +6,28 @@ from tempfile import TemporaryDirectory
 from run import findings, validate
 from model import reconcile
 from business import article8, business_rules, cross_report, esrs
-from audit import compare
+from audit import compare, issues
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_synthetic_expected_esef_error_is_not_a_filing_issue(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            index = folder / "index.xml"
+            index.write_text('<testcases xmlns="http://xbrl.org/2005/conformance">'
+                             '<testcase uri="case.xml"/></testcases>', "utf8")
+            (folder / "case.xml").write_text(
+                '<testcase xmlns="http://xbrl.org/2005/conformance" name="Synthetic">'
+                '<variation id="SYN1" name="Invalid"><data><instance readMeFirst="true">bad.xhtml</instance>'
+                '</data><result expected="invalid"/></variation></testcase>', "utf8")
+            (folder / "bad.xhtml").write_text('<html xmlns="http://www.w3.org/1999/xhtml">'
+                                             '<head><title>Synthetic</title></head><body/></html>', "utf8")
+            result = dict(logs={}, findings=[], date="synthetic")
+            validate(index, "Suite", argparse.Namespace(profile="esef", package=[]), result)
+            self.assertEqual("pass", result["suite"][0]["status"])
+            self.assertIn("ESEF.RTS.Art.6.a.noInlineXbrlTags", result["suite"][0]["actual"])
+            self.assertEqual([], issues(result))
+
     def test_regression_detects_frequency_and_identity_changes(self):
         issue = dict(id="a", count=1, category="test", finding="WARN")
         rows = compare([issue, dict(issue, id="b")], [dict(issue, count=2), dict(issue, id="c")])

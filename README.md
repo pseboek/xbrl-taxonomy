@@ -112,6 +112,8 @@ Issue Workbench: Status, Zuständigkeit und Kommentare im Browser bearbeiten, Fi
 
 Regression vergleicht Befund-IDs und Anzahlen mit dem letzten archivierten Lauf desselben Profils und Modulumfangs. `--fail-on-new` liefert bei fehlender Baseline oder neuen/häufigeren Befunden Exit 2. Auch ein fehlgeschlagener Vergleich wird archiviert; das ist kein Freigabe-Gate für unverändert bestehende Fehler. Tests: `python -B -m unittest discover -s scripts/assurance`.
 
+Der druckbare Managementbericht ist die Startansicht des Centers. Die Kennzahlen zählen Meldungen, Fact-Vorkommen, Konfliktgruppen und Abgleich-Differenzen (auch unterschiedliche Mehrfachauszeichnungen). Über „Details“ gelangt man zur jeweiligen Auswertung. Nicht geprüfte Module werden nicht als bestanden gewertet.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

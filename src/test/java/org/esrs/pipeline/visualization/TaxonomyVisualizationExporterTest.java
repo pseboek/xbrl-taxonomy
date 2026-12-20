@@ -73,6 +73,7 @@ class TaxonomyVisualizationExporterTest {
         Files.createFile(comparison.resolve("index.html"));
         Files.createFile(comparison.resolve("taxonomy-migration-sankey.html"));
         Files.createFile(outputDir.resolve("taxonomy-reference-network.html"));
+        Files.createFile(Files.createDirectory(outputDir.resolve("assurance")).resolve("index.html"));
         Path outputHtml = outputDir.resolve("taxonomy-visualization.html");
         Path treeHtml = outputDir.resolve("taxonomy-visualization-tree.html");
         Path graphHtml = outputDir.resolve("taxonomy-visualization-graph.html");
@@ -303,6 +304,7 @@ class TaxonomyVisualizationExporterTest {
         String dashboard = Files.readString(dashboardHtml, StandardCharsets.UTF_8);
         for (String page : List.of(html, dashboard)) {
             assertTrue(page.contains("href=\"taxonomy-reference-network.html\""));
+            assertTrue(page.contains("href=\"assurance/index.html\""));
             assertTrue(page.contains("href=\"../comparison/index.html\""));
             assertTrue(page.contains("href=\"../comparison/taxonomy-migration-sankey.html\""));
             assertFalse(page.contains("taxonomy-treemap.html"));
