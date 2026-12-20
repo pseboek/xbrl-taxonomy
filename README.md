@@ -64,6 +64,8 @@ Migration Sankey: gemeinsame Projektfelder haben Vorrang vor Kandidaten mit glei
 
 Sunburst: synchroner Drill-down nach Themenbereich, erstem Standard, Angabe, Typ und Element. Die Gewichtung kann auf Datenpunkte, Dimensionen, Mapping, Facts oder Referenzen umgestellt werden. Mehrfachzuordnungen werden für die Flächen nur einmal gezählt.
 
+Die Treemap zeigt dieselbe Hierarchie als proportional geteilte Flächen je Taxonomie. Die absoluten Zahlen stehen an den Kacheln und in der Ergebnisliste.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
