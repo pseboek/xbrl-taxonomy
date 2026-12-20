@@ -1,6 +1,7 @@
 """Extract normalized facts and DTS metadata while the Arelle session is open."""
 
 from decimal import Decimal
+from collections import Counter, defaultdict
 
 from arelle.ModelValue import QName
 from arelle.XmlValidateConst import VALID
@@ -33,6 +34,34 @@ def unit_text(unit):
     if unit is None:
         return ""
     return " / ".join(" × ".join(sorted(q.clarkNotation for q in side)) for side in unit.measures if side)
+
+
+def reconcile(rows):
+    groups = defaultdict(lambda: defaultdict(list))
+    for r in rows:
+        if r["source"] not in ("XBRL", "iXBRL"):
+            continue
+        aspects = (r["concept"], tuple(r["entity"]), r["period"], tuple(sorted(r["dimensions"].items())),
+                   r["unit"], r["language"].lower())
+        groups[aspects][r["source"]].append(r)
+    results = []
+    for aspects, sources in groups.items():
+        def values(source):
+            return Counter((r["nil"], Decimal(r["value"]) if r["numeric"] and r["valid"] and not r["nil"]
+                            else r["value"], r["decimals"]) for r in sources[source])
+        left, right = values("XBRL"), values("iXBRL")
+        if not all(r["valid"] for group in sources.values() for r in group):
+            status = "Prüfen · ungültiger Wert"
+        elif not left or not right:
+            status = "Fehlt in " + ("XBRL" if not left else "iXBRL")
+        elif set(left) != set(right):
+            status = "Abweichung Wert/Genauigkeit"
+        else:
+            status = "Identisch" if left == right else "Abweichung Anzahl"
+        results.append(dict(status=status, concept=aspects[0], aspects=aspects[1:],
+                            **{k: [dict(value=r["value"], line=r["line"], decimals=r["decimals"], nil=r["nil"])
+                                   for r in sources[k]] for k in ("XBRL", "iXBRL")}))
+    return results
 
 
 def fact_row(fact, source, number):
