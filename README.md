@@ -135,7 +135,7 @@ ESEF: zusätzlich `tinycss2` installieren. Mit `--date <ESRS-Datum> --esef <loka
 
 `--extension <Namespace-URI>` je Emittentenschema ergänzen, um direkte wider-narrower-Beziehungen in beiden Richtungen und die Verwendung der Erweiterungen zu prüfen. Ohne Namespace wird keine Extension-Klassifikation geraten.
 
-ESEF-Conformance: `--suite <entpackter lokaler Testindex.xml> --date <Datum> --profile <Profil>` führt die Suite mit dem ESEF-Plugin aus. Soll/Ist und Status pro Variante sind von der Filing-Prüfung getrennt. Ohne Testsuite keine Konformitätsaussage.
+ESEF-Conformance: `--suite <Testindex.xml> --date <Datum> --profile <Profil>` führt die Suite mit dem ESEF-Plugin aus. Für kleine, eigenständige Tests ohne verschachtelte Pakete alternativ eine ZIP-Datei mit `index.xml` im Stammverzeichnis übergeben. Dieser Weg liest das Archiv im Speicher und vermeidet die `ResourceWarning` des Arelle-Plugins bei losen Dateien. Für die offizielle ESMA-Suite mit eingebetteten Berichten den folgenden Referenzlauf verwenden. Soll/Ist und Status pro Variante sind von der Filing-Prüfung getrennt.
 
 ### Öffentliche ESEF-Referenzläufe (optional)
 

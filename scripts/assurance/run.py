@@ -1,6 +1,8 @@
 """Local Arelle analysis. Run with python -B scripts/assurance/run.py."""
 
 import argparse
+from contextlib import ExitStack
+from io import BytesIO
 import json
 from zipfile import ZipFile, is_zipfile
 from pathlib import Path
@@ -91,10 +93,24 @@ def validate(path, source, args, result, *, suite_index=None, cache=None):
         options.testcaseResultsCaptureWarnings = True
     if cache:
         options.cacheDirectory = str(cache)
-    with Session() as session:
-        success = session.run(options)
+    with ExitStack() as stack:
+        stream = None
+        if source == "Suite" and not suite_index and is_zipfile(path):
+            # Keep small standalone suites in memory; nested ESMA packages need their file paths.
+            stream = stack.enter_context(BytesIO(path.read_bytes()))
+            with ZipFile(stream) as archive:
+                archive.getinfo("index.xml")
+            stream.seek(0)
+            options.entrypointFile = "index.xml"
+        session = stack.enter_context(Session())
+        success = session.run(options, sourceZipStream=stream)
         log = json.loads(session.get_logs("json"))
         models = session.get_models()
+        if stream is not None:
+            for model in models:
+                if not model.closeFileSource:
+                    stack.callback(model.fileSource.close)
+                stack.callback(model.close)
         result["logs"][source] = log
         result["findings"].extend(findings(log, source))
         if source in ("ESEF", "Suite"):
@@ -207,7 +223,7 @@ def main():
     parser.add_argument("--package", action="append", type=Path, default=[])
     parser.add_argument("--fail-on-new", action="store_true", help="Exit 2 bei fehlender Baseline oder neuen/häufigeren Befunden")
     parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")
-    parser.add_argument("--suite", type=Path, help="Lokale ESEF-Testsuite: entpackte Index-XML")
+    parser.add_argument("--suite", type=Path, help="Lokale ESEF-Testsuite: Index-XML oder einfache ZIP mit index.xml")
     parser.add_argument("--extension", action="append", default=[], help="Extension-Namespace des Emittenten")
     parser.add_argument("--profile", help="Arelle Disclosure System, z. B. esef-2024")
     args = parser.parse_args()
