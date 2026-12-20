@@ -74,6 +74,19 @@ function countBy(items,key){
   for(const item of items){const k=key(item);map.set(k,(map.get(k)||0)+1)}
   return map;
 }
+function indexBy(d,key){
+  const index=new Map();
+  for(const c of d.concepts)for(const value of c[key]){
+    if(!index.has(value))index.set(value,[]);
+    index.get(value).push(c);
+  }
+  return index;
+}
+function reference(ref){
+  const url=ref.URI;
+  const text=Object.entries(ref).filter(([k])=>k!=='URI').map(([k,v])=>`${esc(k)}: ${esc(v)}`).join(' · ');
+  return /^https?:\/\//i.test(url)?`<a href="${esc(url)}" target="_blank" rel="noreferrer">${text} ↗</a>`:text;
+}
 {{view}}
 render();
 </script>

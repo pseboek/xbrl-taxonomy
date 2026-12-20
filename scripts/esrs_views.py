@@ -25,6 +25,33 @@ def standard(text):
     return ""
 
 
+def read_fields(path):
+    doc = json.loads(path.read_text("utf-8-sig"))
+    result = {}
+    for child in doc.get("imports", []):
+        result.update(read_fields(path.parent / child))
+    result.update(doc["fieldMappings"])
+    return result
+
+
+def add_report(date, concepts):
+    for field, spec in read_fields(ROOT / "mapping" / f"map-esrs-{date}.json").items():
+        name = spec["concept"].split(":")[-1]
+        if name in concepts:
+            concepts[name]["fields"].append(field)
+    path = ROOT / "output" / date / "report-instance.xml"
+    if not path.exists():
+        return False
+    report = ET.parse(path)
+    units = {u.get("id"): " ".join(u.itertext()).strip() for u in report.findall("{*}unit")}
+    for fact in report.findall(f"{{https://xbrl.efrag.org/taxonomy/esrs/{date}}}*"):
+        name = local(fact.tag)
+        if name in concepts:
+            concepts[name]["facts"].append(dict(value=fact.text, context=fact.get("contextRef"),
+                                                unit=units.get(fact.get("unitRef"), "")))
+    return True
+
+
 def load(date, package):
     base = ROOT / "specifications" / package
     directory = base / "xbrl.efrag.org"
@@ -48,11 +75,17 @@ def load(date, package):
             kind = {"xbrldt:dimensionItem": "Dimension", "xbrldt:hypercubeItem": "Hypercube",
                     "xbrli:item": "Abstrakt" if abstract else "Datenpunkt"}.get(group, "Sonstige")
             concepts[name] = dict(name=name, kind=kind, type=attrs.get("type", "–"),
-                                  period=attrs.get("periodType", "–"), standards=[], refs=[], labels={})
+                                  period=attrs.get("periodType", "–"), standards=[], refs=[], labels={},
+                                  xml=ET.tostring(el, encoding="unicode").strip(), attrs=attrs,
+                                  fields=[], facts=[], links=[], formulas=[])
 
     arcs = Counter()
     for path in documents:
         root = ET.parse(path).getroot()
+        if path.name.startswith("for_"):
+            for name in set(re.findall(r"\besrs:([\w.-]+)", path.read_text("utf-8-sig"))):
+                if name in concepts:
+                    concepts[name]["formulas"].append(path.name)
         for link in root:
             if link.get(XL + "type") != "extended":
                 continue
@@ -74,6 +107,8 @@ def load(date, package):
                 target = arc.get(XL + "to")
                 for name in locs[arc.get(XL + "from")]:
                     c = concepts[name]
+                    for other in locs[target]:
+                        c["links"].append([relation, other, link.get(XL + "role"), arc.get("weight")])
                     if relation == "parent-child":
                         for item in [name, *locs[target]]:
                             code = standard(role)
@@ -97,7 +132,8 @@ def load(date, package):
     for c in concepts.values():
         c["label"] = c["labels"].get("label", c["name"])
         c["standards"].sort()
-    return dict(date=date, metrics=metrics, concepts=list(concepts.values()))
+    report = add_report(date, concepts)
+    return dict(date=date, metrics=metrics, report=report, concepts=list(concepts.values()))
 
 
 def generate():
