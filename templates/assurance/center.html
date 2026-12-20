@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validation &amp; Assurance · {{date}}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f8;color:#19344f;font:14px/1.55 system-ui,sans-serif}
+header{padding:22px 4vw;background:#102d47;color:white}h1,h2{margin:0;letter-spacing:-.03em}
+header small{letter-spacing:.14em;color:#82dfd1}main{display:grid;grid-template-columns:235px minmax(0,1fr);gap:18px;padding:20px 3vw}
+article,nav{background:white;border:1px solid #d9e3ec;border-radius:15px;padding:16px;min-width:0}
+nav{align-self:start;padding:8px}nav button{display:block;border:none;width:100%;text-align:left}
+button,input,select{font:inherit;font-weight:550;border:1px solid #d6e1ec;border-radius:8px;background:white;color:inherit;padding:9px 12px;max-width:100%}
+button,select{cursor:pointer}button:hover,button.active{background:#096f67;color:white}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}input[type=search]{flex:1}
+.scroll{max-height:64vh;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}
+td,th{min-width:105px;max-width:420px;vertical-align:top;padding:10px;overflow-wrap:anywhere;border-bottom:1px solid #e3ebf1}
+th{position:sticky;top:0;background:#e9f0f6}tr:hover{background:#f4faf9}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:6px 12px;background:#e6f4f2;border-radius:8px}
+.bad{background:#ffe6e1;color:#942f25}.warn{background:#fff1cd;color:#825208}
+meter{width:100%;display:block}p{color:#48647e}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){main{display:block}nav{display:flex;overflow-x:auto;margin-bottom:10px}nav button{white-space:nowrap}}
+@media print{nav,.tools{display:none}main{display:block}.scroll{max-height:none;overflow:visible}td,th{min-width:0;font-size:9px}}
+</style>
+<header><small>ESRS · {{date}} · OFFLINE</small><h1>Validation &amp; Assurance Center</h1>Technische Analyse · keine regulatorische Freigabe</header>
+<main><nav id="nav"></nav><article>
+<h2 id="title"></h2><p id="description"></p>
+<div class="tools"><input id="search" type="search" placeholder="Alle Felder durchsuchen …" aria-label="Suche">
+<select id="filter" aria-label="Status"></select><button id="download">JSON exportieren</button></div>
+<div class="chips" id="chips"></div><div id="extra"></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div><p id="empty"></p>
+</article></main>
+<script id="data" type="application/json">{{data}}</script>
+<script>
+'use strict';
+const panels=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+function node(tag,text){const el=document.createElement(tag);el.textContent=text;return el}
+const statusOf=r=>r.status||r.level||r.source||'';
+const text=x=>x==null?'–':typeof x==='object'?JSON.stringify(x):String(x);
+let panel,filtered;
+function draw(){
+  const rows=panel.rows||[];
+  const q=$('search').value.trim().toLowerCase();
+  filtered=rows.filter(r=>(!$('filter').value||statusOf(r)===$('filter').value)&&Object.values(r).some(v=>text(v).toLowerCase().includes(q)));
+  const keys=[...new Set(filtered.flatMap(Object.keys))];
+  $('head').replaceChildren();$('body').replaceChildren();$('extra').replaceChildren();
+  const header=node('tr','');keys.forEach(k=>header.append(node('th',k)));$('head').append(header);
+  const counts=new Map(),max=filtered.reduce((m,r)=>Math.max(m,r.count||0),1);
+  for(const row of filtered){
+    const label=statusOf(row);
+    counts.set(label,(counts.get(label)||0)+1);
+    const tr=node('tr','');
+    for(const k of keys){
+      const td=node('td',text(row[k]));
+      if(k==='count'&&typeof row[k]==='number'){
+        const meter=node('meter','');meter.max=max;meter.value=row[k];td.append(meter);
+      }
+      tr.append(td);
+    }
+    $('body').append(tr);
+  }
+  $('chips').replaceChildren(node('strong',`${filtered.length} / ${rows.length}`));
+  for(const [label,n] of counts){
+    if(!label)continue;
+    const chip=node('span',`${label} · ${n}`);
+    chip.className='chip '+(/ERROR|FAIL|CRITICAL|Abweichung|Konflikt/i.test(label)?'bad':/WARN|Prüfen|offen/i.test(label)?'warn':'');
+    $('chips').append(chip);
+  }
+  $('empty').textContent=panel.rows===null?'Nicht geprüft · Eingaben fehlen':filtered.length?'':rows.length?'Keine Treffer':'Keine Einträge im untersuchten Bestand';
+}
+function openPanel(){
+  panel=panels.find(p=>p.id===location.hash.slice(1))||panels[0];
+  $('title').textContent=panel.title;$('description').textContent=panel.description;
+  $('search').value='';$('filter').replaceChildren(new Option('Alle',''));
+  for(const s of new Set((panel.rows||[]).map(statusOf)))if(s)$('filter').add(new Option(s,s));
+  for(const b of $('nav').children)b.classList.toggle('active',b.dataset.id===panel.id);
+  draw();
+}
+for(const p of panels){
+  const b=node('button',p.title);b.dataset.id=p.id;b.onclick=()=>location.hash=p.id;$('nav').append(b);
+}
+$('search').oninput=$('filter').onchange=draw;
+$('download').onclick=()=>{
+  const a=node('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify(filtered,null,2)],{type:'application/json'}));
+  a.download=panel.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.onhashchange=openPanel;openPanel();
+</script>
+</html>
