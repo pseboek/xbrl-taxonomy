@@ -96,6 +96,8 @@ ESEF-Conformance: `--suite <entpackter lokaler Testindex.xml> --date <Datum> --p
 
 Interne Plausibilität: `--rules <JSON>` ersetzt die versionierten Beispiele in `scripts/assurance/rules.json`. Je ESRS-Datum sind `minimum` mit `limit` und `sum` mit `parts` (Liste lokaler Konzeptnamen) möglich. Summen setzen eindeutige Komponenten, identische Entity, Periode, Dimensionen und Einheit voraus und berücksichtigen Rundungsintervalle.
 
+Optionaler Prüfplan: `--date 2026-08-30 --inputs scripts/assurance/synthetic.json` zeigt ausdrücklich synthetische Beispieldaten. Eigene JSON-Dateien müssen zum Datum passen. `disclosures` enthält Standard, Angabe, Paragraph, lokales Konzept und dokumentierte Anwendbarkeit (`anwendbar`, `nicht anwendbar`, `nicht wesentlich`, `Übergang`, `freiwillig`, `offen`). Keine automatische Ableitung einer Berichtspflicht.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

@@ -8,11 +8,12 @@ from pathlib import Path
 from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
-from business import business_rules
+from business import business_rules, disclosures
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "disclosures": ("Disclosure-Matrix", "Nur Angaben des importierten Prüfplans. Vorhandene Werte belegen keine vollständige Erfüllung."),
     "business": ("CSRD-Plausibilität", "Interne Beispielregeln an XBRL-Facts. Keine verbindlichen gesetzlichen Regeln."),
     "suite": ("ESEF Conformance", "Ergebnisse einer separat ausgeführten lokalen Testsuite. Kein Nachweis für ein einzelnes Filing."),
     "statements": ("Finanzaufstellungen", "ESEF-Facts in Presentation-Reihenfolge nach Rolle, Periode und Gliederungspfad. Kein Layout-Nachbau."),
@@ -46,7 +47,8 @@ def render(target, result):
     template = (ROOT / "templates" / "assurance" / "center.html").read_text("utf8")
     panels = [dict(id=k, title=t, description=desc, rows=result[k]) for k, (t, desc) in PANELS.items()]
     data = json.dumps(panels, separators=(",", ":")).replace("<", "\\u003c")
-    html = template.replace("{{date}}", result["date"]).replace("{{data}}", data)
+    label = result["date"] + (" · SYNTHETISCHER TEST" if result["synthetic"] else "")
+    html = template.replace("{{date}}", label).replace("{{data}}", data)
     (target / "index.html").write_text(html, "utf8")
 
 
@@ -111,6 +113,9 @@ def analyze(args, date):
     base = args.output / date
     target = base / "assurance"
     target.mkdir(parents=True, exist_ok=True)
+    inputs = json.loads(args.inputs.read_text("utf-8-sig")) if args.inputs else {}
+    if args.inputs and inputs["date"] != date:
+        raise ValueError("Prüfplan und ESRS-Datum stimmen nicht überein")
     result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
                   dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None, suite=None)
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
@@ -122,6 +127,8 @@ def analyze(args, date):
     result["reconciliation"] = reconcile(result["facts"])
     config = json.loads(args.rules.read_text("utf-8-sig"))
     result["business"] = list(business_rules(config, result["facts"], date))
+    result["synthetic"] = inputs.get("synthetic", False)
+    result["disclosures"] = list(disclosures(inputs["disclosures"], result["facts"], date)) if inputs.get("disclosures") else None
     summarize(result)
     render(target, result)
     (target / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf8")
@@ -132,6 +139,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "output")
     parser.add_argument("--rules", type=Path, default=Path(__file__).with_name("rules.json"))
+    parser.add_argument("--inputs", type=Path, help="Unternehmensspezifischer Prüfplan (JSON)")
     parser.add_argument("--date", choices=DATES)
     parser.add_argument("--package", action="append", type=Path, default=[])
     parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")
@@ -139,6 +147,8 @@ def main():
     parser.add_argument("--extension", action="append", default=[], help="Extension-Namespace des Emittenten")
     parser.add_argument("--profile", help="Arelle Disclosure System, z. B. esef-2024")
     args = parser.parse_args()
+    if args.inputs and not args.date:
+        parser.error("--inputs benötigt --date")
     if (args.esef or args.suite) and (not args.date or not args.profile or not args.profile.startswith("esef")):
         parser.error("--esef/--suite benötigt --date und ein explizites --profile esef…")
     for date in [args.date] if args.date else DATES:
