@@ -22,6 +22,33 @@ def aspects(r):
     return r["entity"], r["period"], r["dimensions"], r["unit"]
 
 
+def cross_report(pairs, facts, date):
+    financial = by_concept(facts, "ESEF")
+    sustainability = by_concept(facts)
+    for pair in pairs:
+        left = sustainability[esrs(date, pair["esrs"])]
+        right = financial[pair["ifrs"]]
+        tolerance = Decimal(str(pair.get("tolerance", 0)))
+        if tolerance < 0:
+            raise ValueError("Negative Überleitungstoleranz")
+        for row in left or [None]:
+            matches = [f for f in right if row and aspects(row) == aspects(f)]
+            difference = None
+            if not left or not right:
+                status = "Nicht geprüft · Fact fehlt"
+            elif len(matches) != 1:
+                status = "Prüfen · Abgrenzung/Mehrdeutigkeit"
+            elif not all(f["numeric"] and f["valid"] and not f["nil"] for f in (row, matches[0])):
+                status = "Nicht prüfbar"
+            else:
+                delta = Decimal(row["value"]) - Decimal(matches[0]["value"])
+                difference = str(delta)
+                status = "Innerhalb Toleranz" if abs(delta) <= tolerance else "Abweichung · Überleitung prüfen"
+            yield dict(status=status, pair=pair, difference=difference,
+                       esrs=[row["value"], aspects(row)] if row else None,
+                       ifrs=[[f["value"], aspects(f)] for f in matches or right])
+
+
 def article8(entries):
     for entry in entries:
         if entry["kpi"] not in ("Turnover", "CapEx", "OpEx"):
