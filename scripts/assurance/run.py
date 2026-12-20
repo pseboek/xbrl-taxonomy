@@ -9,10 +9,12 @@ from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
 from business import article8, business_rules, cross_report, disclosures, materiality
+from audit import history
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "history": ("Verlauf", "UTC-Läufe derselben ESRS-Version, neueste zuerst. Count = Fact-Vorkommen aller Quellen."),
     "crossReport": ("IFRS ↔ ESRS", "Nur konfigurierte Vergleichspaare mit gleicher Entity, Periode, Einheit und Dimensionen. Differenz = ESRS minus IFRS."),
     "article8": ("EU-Taxonomie Art. 8", "Importierte Beträge: konform / nur fähig / sonstige. Prüfung der Aufteilung, keine rechtliche Klassifizierung."),
     "materiality": ("Doppelte Wesentlichkeit", "Importierte Bewertungen 0–5, keine automatische Festlegung. Punkt anklicken, um nach Standard zu filtern."),
@@ -115,10 +117,12 @@ def validate(path, source, args, result):
 def analyze(args, date):
     base = args.output / date
     target = base / "assurance"
-    target.mkdir(parents=True, exist_ok=True)
     inputs = json.loads(args.inputs.read_text("utf-8-sig")) if args.inputs else {}
     if args.inputs and inputs["date"] != date:
         raise ValueError("Prüfplan und ESRS-Datum stimmen nicht überein")
+    if inputs.get("synthetic"):
+        target = target / "synthetic"
+    target.mkdir(parents=True, exist_ok=True)
     result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
                   dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None, suite=None)
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
@@ -138,8 +142,10 @@ def analyze(args, date):
     result["materiality"] = (list(materiality(inputs["topics"], result["disclosures"] or []))
                              if inputs.get("topics") else None)
     summarize(result)
+    archive = history(target, result, args.profile or "XBRL")
     render(target, result)
     (target / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf8")
+    archive.write_text(json.dumps(result["history"][0]), "utf8")
     print(date, target, len(result["findings"]), "Meldungen")
 
 
