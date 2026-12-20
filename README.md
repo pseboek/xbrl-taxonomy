@@ -94,6 +94,8 @@ ESEF: zusätzlich `tinycss2` installieren. Mit `--date <ESRS-Datum> --esef <loka
 
 ESEF-Conformance: `--suite <entpackter lokaler Testindex.xml> --date <Datum> --profile <Profil>` führt die Suite mit dem ESEF-Plugin aus. Soll/Ist und Status pro Variante sind von der Filing-Prüfung getrennt. Ohne Testsuite keine Konformitätsaussage.
 
+Interne Plausibilität: `--rules <JSON>` ersetzt die versionierten Beispiele in `scripts/assurance/rules.json`. Je ESRS-Datum sind `minimum` mit `limit` und `sum` mit `parts` (Liste lokaler Konzeptnamen) möglich. Summen setzen eindeutige Komponenten, identische Entity, Periode, Dimensionen und Einheit voraus und berücksichtigen Rundungsintervalle.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

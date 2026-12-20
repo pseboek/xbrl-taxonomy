@@ -5,9 +5,20 @@ from tempfile import TemporaryDirectory
 
 from run import findings, validate
 from model import reconcile
+from business import business_rules, esrs
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_synthetic_sum_never_mixes_units(self):
+        rule = dict(id="SYN", operator="sum", date="d", concept="Total", parts=["A", "B"])
+        config = dict(version="test", rules=[rule])
+        rows = [dict(source="XBRL", concept=esrs("d", name), context="x", unit="kg", value=v, valid=True,
+                     numeric=True, nil=False, decimals="0", entity=["X"], period="P", dimensions={})
+                for name, v in [("A", "3"), ("B", "4"), ("Total", "8")]]
+        self.assertEqual("OK", next(business_rules(config, rows, "d"))["status"])
+        rows[0]["unit"] = "t"
+        self.assertIn("Komponenten", next(business_rules(config, rows, "d"))["status"])
+
     def test_synthetic_empty_suite_cannot_pass(self):
         with TemporaryDirectory() as tmp:
             index = Path(tmp) / "index.xml"

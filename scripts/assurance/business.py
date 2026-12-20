@@ -1,0 +1,62 @@
+"""Internal plausibility rules, separate from Arelle and regulatory findings."""
+
+from collections import defaultdict
+from decimal import Decimal
+
+from arelle.ValidateXbrlCalcs import rangeValue
+
+
+def esrs(date, name):
+    return f"{{https://xbrl.efrag.org/taxonomy/esrs/{date}}}{name}"
+
+
+def by_concept(facts, source="XBRL"):
+    index = defaultdict(list)
+    for r in facts:
+        if r["source"] == source:
+            index[r["concept"]].append(r)
+    return index
+
+
+def aspects(r):
+    return r["entity"], r["period"], r["dimensions"], r["unit"]
+
+
+def evaluate(rule, fact, index, date):
+    if not fact["valid"] or fact["nil"] or not fact["numeric"]:
+        return "Nicht prüfbar"
+    value = Decimal(fact["value"])
+    if not value.is_finite():
+        return "Nicht prüfbar"
+    if rule["operator"] == "minimum":
+        ok = value >= Decimal(str(rule["limit"]))
+    elif rule["operator"] == "sum":
+        if not rule["parts"] or len(set(rule["parts"])) != len(rule["parts"]):
+            raise ValueError(f"Ungültige Komponenten: {rule['id']}")
+        low = high = Decimal(0)
+        for part in rule["parts"]:
+            candidates = [r for r in index[esrs(date, part)] if aspects(r) == aspects(fact)]
+            if len(candidates) != 1 or not candidates[0]["valid"] or candidates[0]["nil"] or not candidates[0]["numeric"]:
+                return "Nicht prüfbar · Komponenten"
+            operand = candidates[0]
+            a, b = rangeValue(Decimal(operand["value"]), operand["decimals"])[:2]
+            low += a
+            high += b
+        a, b = rangeValue(value, fact["decimals"])[:2]
+        ok = a <= high and b >= low
+    else:
+        raise ValueError(f"Unbekannter Operator: {rule['operator']}")
+    return "OK" if ok else "WARN · Plausibilität"
+
+
+def business_rules(config, facts, date):
+    index = by_concept(facts)
+    for rule in config["rules"]:
+        if rule["date"] != date:
+            continue
+        rows = index[esrs(date, rule["concept"])]
+        for row in rows or [None]:
+            status = evaluate(rule, row, index, date) if row else "Nicht geprüft · Fact fehlt"
+            yield dict(status=status, rule=rule["id"], concept=rule["concept"], version=config["version"],
+                       context=row["context"] if row else None, value=row["value"] if row else None,
+                       configuration=rule)
