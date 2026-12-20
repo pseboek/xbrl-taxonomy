@@ -44,6 +44,18 @@ function draw(){
   filtered=rows.filter(r=>(!$('filter').value||statusOf(r)===$('filter').value)&&Object.values(r).some(v=>text(v).toLowerCase().includes(q)));
   const keys=[...new Set(filtered.flatMap(Object.keys))];
   $('head').replaceChildren();$('body').replaceChildren();$('extra').replaceChildren();
+  if(panel.id==='materiality'&&filtered.length){
+    const chart=node('div','');
+    chart.style.cssText='position:relative;height:280px;margin:32px;background:linear-gradient(45deg,#edf7ff,#caf1e6);border:solid #456;border-width:0 0 2px 2px';
+    for(const r of filtered){
+      const b=node('button',r.status);
+      b.title=r.topic+' · '+r.iro;
+      b.style.cssText=`position:absolute;left:${20*r.financial}%;bottom:${20*r.impact}%;transform:translate(-50%,50%);border-radius:30px`;
+      b.onclick=()=>{$('filter').value=r.status;draw()};
+      chart.append(b);
+    }
+    $('extra').append(node('p','↑ Auswirkung (0–5)'),chart,node('p','Finanzielle Wesentlichkeit (0–5) →'));
+  }
   const header=node('tr','');keys.forEach(k=>header.append(node('th',k)));$('head').append(header);
   const counts=new Map(),max=filtered.reduce((m,r)=>Math.max(m,r.count||0),1);
   for(const row of filtered){

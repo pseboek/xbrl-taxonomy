@@ -1,6 +1,10 @@
 {
   "date": "2026-08-30",
   "synthetic": true,
+  "topics": [
+    {"standard":"E1","topic":"Klima","impact":4.5,"financial":3,"owner":"Demo Umwelt","iro":"Risiko · Energiepreise"},
+    {"standard":"S1","topic":"Belegschaft","impact":3,"financial":2,"owner":"Demo HR","iro":"Auswirkung · Beschäftigung"}
+  ],
   "disclosures": [
     {"standard":"E1","requirement":"DEMO-1","paragraph":"A","concept":"AbsoluteGrossScope1GhgEmissionsGeneratedDuringTheReportingPeriod","decision":"anwendbar"},
     {"standard":"S1","requirement":"DEMO-2","paragraph":"B","concept":"TotalNumberOfEmployeesHeadCountAtTheEndOfThePeriod","decision":"offen","reason":"Synthetische Prüfung"}
