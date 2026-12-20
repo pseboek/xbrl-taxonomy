@@ -9,11 +9,12 @@ from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
 from business import article8, business_rules, cross_report, disclosures, materiality
-from audit import evidence, history, issues
+from audit import evidence, history, issues, regressions
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "regression": ("Regression", "Befund-IDs im Vergleich zum letzten Lauf desselben Profils und Modulumfangs. Änderungen an Meldungen können neue IDs erzeugen."),
     "issues": ("Issue Workbench", "Lokale Bearbeitungsnotizen pro Befund. Vor dem Schließen JSON exportieren. Kein automatischer Prüfnachweis."),
     "evidence": ("Prüfnachweise", "SHA-256 lokaler Eingaben und verfügbarer DTS-Dateien. Remote-URIs ohne Dateipfad sind nicht gehasht."),
     "history": ("Verlauf", "UTC-Läufe derselben ESRS-Version, neueste zuerst. Count = Fact-Vorkommen aller Quellen."),
@@ -146,6 +147,7 @@ def analyze(args, date):
     summarize(result)
     result["issues"] = issues(result)
     archive = history(target, result, args.profile or "XBRL")
+    result["regression"] = regressions(target, result)
     result["evidence"] = list(evidence(args, result, base))
     result["rules"] = config
     render(target, result)
@@ -157,6 +159,7 @@ def analyze(args, date):
         stream.write(results)
     archive.write_text(json.dumps(result["history"][0]), "utf8")
     print(date, target, len(result["findings"]), "Meldungen")
+    return result["regression"]
 
 
 def main():
@@ -166,6 +169,7 @@ def main():
     parser.add_argument("--inputs", type=Path, help="Unternehmensspezifischer Prüfplan (JSON)")
     parser.add_argument("--date", choices=DATES)
     parser.add_argument("--package", action="append", type=Path, default=[])
+    parser.add_argument("--fail-on-new", action="store_true", help="Exit 2 bei fehlender Baseline oder neuen/häufigeren Befunden")
     parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")
     parser.add_argument("--suite", type=Path, help="Lokale ESEF-Testsuite: entpackte Index-XML")
     parser.add_argument("--extension", action="append", default=[], help="Extension-Namespace des Emittenten")
@@ -175,8 +179,13 @@ def main():
         parser.error("--inputs benötigt --date")
     if (args.esef or args.suite) and (not args.date or not args.profile or not args.profile.startswith("esef")):
         parser.error("--esef/--suite benötigt --date und ein explizites --profile esef…")
+    failed = []
     for date in [args.date] if args.date else DATES:
-        analyze(args, date)
+        changes = analyze(args, date)
+        if args.fail_on_new and (changes is None or any(r["status"] in ("Neu", "Häufiger") for r in changes)):
+            failed.append(date)
+    if failed:
+        parser.exit(2, "Keine Baseline oder neue/häufigere Befunde: " + ", ".join(failed) + "\n")
 
 
 if __name__ == "__main__":

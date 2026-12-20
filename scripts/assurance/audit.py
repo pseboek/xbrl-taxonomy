@@ -78,3 +78,28 @@ def history(target, result, profile):
                    count=len(result["facts"]))
     result["history"] = [current, *reversed(previous)]
     return directory / (run + ".json")
+
+
+def compare(old, new):
+    before = {r["id"]: r for r in old}
+    after = {r["id"]: r for r in new}
+    for key in sorted(before.keys() | after.keys()):
+        a = before[key]["count"] if key in before else 0
+        b = after[key]["count"] if key in after else 0
+        state = ("Neu" if not a else "Nicht mehr beobachtet" if not b else
+                 "Häufiger" if b > a else "Seltener" if b < a else "Unverändert")
+        item = after.get(key) or before[key]
+        yield dict(status=state, id=key, category=item["category"], finding=item["finding"], before=a, after=b)
+
+
+def regressions(target, result):
+    current, *previous = result["history"]
+    current["scope"] = sorted(k for k in ("esef", "suite", "disclosures", "article8", "crossReport", "anchors")
+                              if result[k] is not None)
+    for run in previous:
+        if run["profile"] == current["profile"] and run.get("scope") == current["scope"]:
+            path = target / "evidence" / (run["run"] + ".json")
+            baseline = json.loads(path.read_text("utf8"))
+            current["baseline"] = run["run"]
+            return list(compare(baseline["issues"], result["issues"]))
+    return None
