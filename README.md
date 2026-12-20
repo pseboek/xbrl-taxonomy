@@ -104,6 +104,8 @@ Optionaler Prüfplan: `--date 2026-08-30 --inputs scripts/assurance/synthetic.js
 
 Für den IFRS-Abgleich zusätzlich zum ESEF-Filing im Prüfplan `pairs` als Liste von Objekten mit `esrs` (lokaler Name), `ifrs` (Clark-Name `{Namespace}Konzept`) und optionaler absoluter `tolerance` angeben. Nur fachlich vergleichbare Beträge auswählen. Abweichende Aspekte führen zur manuellen Prüfung, nicht zu automatischer Umrechnung.
 
+Jeder abgeschlossene Lauf ergänzt `assurance/history/` um eine UTC-Zusammenfassung. Prüfpläne mit `"synthetic": true` landen separat unter `assurance/synthetic/`, einschließlich eigener Historie und gekennzeichneter HTML-Seite.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
