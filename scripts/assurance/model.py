@@ -123,6 +123,14 @@ def extract(model, source, result):
     rows = [fact_row(f, source, n) for n, f in enumerate(facts, 1)]
     result["facts"].extend(rows)
     result["calculations"].extend(calculations(model, source, facts))
+    contexts = Counter(f.contextID for f in facts)
+    units = Counter(f.unitID for f in facts)
+    for key, ctx in model.contexts.items():
+        result["contexts"].append(dict(source=source, context=key, count=contexts[key], entity=ctx.entityIdentifier,
+                                       period=period(ctx), dimensions=dimensions(ctx), line=ctx.sourceline))
+    for key, unit in model.units.items():
+        result["units"].append(dict(source=source, unit=key, count=units[key], measures=unit_text(unit),
+                                    line=unit.sourceline))
     for fact, row in zip(facts, rows, strict=True):
         state = "Nicht geprüft"
         if model.hasXDT and fact.context is not None and fact.concept is not None and fact.isItem:

@@ -11,6 +11,8 @@ from model import extract, reconcile
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "contexts": ("Kontexte", "Entity, Zeitintervalle, Dimensionen und Anzahl der Facts pro Kontext."),
+    "units": ("Einheiten", "Einheiten einschließlich Zähler und Nenner und ihre Verwendung im Bericht."),
     "calculations": ("Berechnungen", "Gewichtete Rundungsintervalle je Rolle bei identischem Kontext und Einheit. Ergänzung zur Arelle-Prüfung c11r."),
     "dimensions": ("Dimensionsprüfung", "XDT-Prüfung der konkreten Fact-Kontext-Kombination durch Arelle. Weitere Kontextfehler stehen in Meldungen."),
     "duplicates": ("Duplikate", "Arelle-Duplikatgruppen einschließlich Rundungskonsistenz. Keine automatische Löschung."),
@@ -74,7 +76,7 @@ def analyze(args, date):
     target = base / "assurance"
     target.mkdir(parents=True, exist_ok=True)
     result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[],
-                  dimensions=[], calculations=[])
+                  dimensions=[], calculations=[], contexts=[], units=[])
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
     result["reconciliation"] = reconcile(result["facts"])
