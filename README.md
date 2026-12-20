@@ -72,6 +72,8 @@ Breaking Changes vergleicht technische Eigenschaften und lokal auflösbare Dimen
 
 Fact Builder erstellt eine XML-Vorschau für einen einzelnen Datenpunkt. Lokale Achsen, typisierte Werte und Enumeration-Members dienen der Eingabehilfe. Die angebotenen Einheiten sind Beispiele, externe Domains werden nicht nachgeladen. Die Vorschau ersetzt keine Arelle-Prüfung.
 
+Datatype & Unit Explorer: Vergleich der nicht abstrakten Items nach Typ, Kategorie oder Periodentyp. Die Einheitenansicht zählt dagegen einzelne Instanz-Facts.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
