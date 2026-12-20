@@ -262,7 +262,7 @@ mvn -B verify
 python -B -m unittest discover -s scripts\assurance
 ```
 
-`verify` prüft Java einschließlich Tests, Coverage und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich den Draft-Einstiegspunkt und beide Berichtsprofile mit Arelle. Die großen HTML-Exporte und die Python-Assurance-Tests sind nicht Teil dieser CI-Läufe.
+`verify` prüft Java einschließlich Tests, Coverage und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich den Draft-Einstiegspunkt und beide Berichtsprofile mit Arelle. Der separate Job `assurance-tests` führt die Python-Tests mit Python 3.12, Arelle und `tinycss2` aus. Große HTML-Exporte und externe ESEF-Referenzdaten sind nicht Bestandteil dieser Tests.
 
 Einzeltests:
 
