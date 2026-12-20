@@ -12,6 +12,7 @@ from model import extract, reconcile
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "tagging": ("Inline Tagging", "Inline-Rohtext vor Transformation vs. extrahierter Wert. Hidden bezeichnet ix:hidden, nicht CSS-Sichtbarkeit."),
     "anchors": ("ESEF Anchoring", "Direkte wider-narrower-Beziehungen der angegebenen Extension-Namespaces. Fehlende Anchors sind Prüfhinweise."),
     "esef": ("ESEF-Paket", "Lokales Filing und explizites ESMA-Profil. Laufstatus ist keine Freigabe. Details unter Meldungen → ESEF."),
     "contexts": ("Kontexte", "Entity, Zeitintervalle, Dimensionen und Anzahl der Facts pro Kontext."),
@@ -94,7 +95,7 @@ def analyze(args, date):
     target = base / "assurance"
     target.mkdir(parents=True, exist_ok=True)
     result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
-                  dimensions=[], calculations=[], contexts=[], units=[], anchors=None)
+                  dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[])
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
     if args.esef:

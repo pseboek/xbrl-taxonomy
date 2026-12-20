@@ -4,6 +4,7 @@ from decimal import Decimal
 from collections import Counter, defaultdict
 
 from arelle.ModelValue import QName
+from arelle.ModelInstanceObject import ModelInlineFact
 from arelle import XbrlConst
 from arelle.ValidateXbrlCalcs import rangeValue
 from arelle.ValidateDuplicateFacts import getDuplicateFactSets
@@ -150,6 +151,16 @@ def extract(model, source, result, extensions):
         result["units"].append(dict(source=source, unit=key, count=units[key], measures=unit_text(unit),
                                     line=unit.sourceline))
     for fact, row in zip(facts, rows, strict=True):
+        if isinstance(fact, ModelInlineFact):
+            hidden = any(a.tag in (f"{{{ns}}}hidden" for ns in XbrlConst.ixbrlAll)
+                         for a in fact.iterancestors())
+            attrs = {k: fact.get(k) for k in ("format", "sign", "scale", "continuedAt", "escape") if fact.get(k)}
+            status = ("ERROR · ungültig" if not row["valid"] else "Hidden" if hidden else
+                      "Nil" if fact.isNil else "Transformation" if attrs else "Direkt")
+            result["tagging"].append(dict(status=status, source=source, concept=row["concept"],
+                                          raw=fact.rawValue, value=row["value"], attributes=attrs,
+                                          hidden=hidden, language=row["language"], decimals=row["decimals"],
+                                          line=row["line"], id=row["id"]))
         state = "Nicht geprüft"
         if model.hasXDT and fact.context is not None and fact.concept is not None and fact.isItem:
             state = "Zulässig" if isFactDimensionallyValid(model, fact) else "ERROR · unzulässig"
