@@ -76,6 +76,8 @@ Datatype & Unit Explorer: Vergleich der nicht abstrakten Items nach Typ, Kategor
 
 Dimension Chord zählt für jedes Paar lokaler Achsen die gemeinsamen Hypercube-Rollen-Kombinationen. Klicks auf Knoten und Linien filtern die zugehörigen Netze.
 
+Report Coverage: Der Trichter verknüpft Mapping, `requiredFields` der Projekt-Scopes, `fictive-esrs-input.json` bzw. `fictive-esrs-input-draft.json` und die lokale Instanz. Die Instanz wird zusätzlich unabhängig vom Beispiel-Scope gezählt. Die Werte belegen keine regulatorische Vollständigkeit.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

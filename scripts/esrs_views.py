@@ -35,10 +35,21 @@ def read_fields(path):
 
 
 def add_report(date, concepts):
+    draft = date.startswith("2026")
+    scope = "esrs-draft-scope.json" if draft else "esrs-full-scope.json"
+    required = set(json.loads((ROOT / "mapping" / "scopes" / scope).read_text("utf-8-sig"))["requiredFields"])
+    sample = "fictive-esrs-input-draft.json" if draft else "fictive-esrs-input.json"
+    source = ROOT / "src" / "main" / "resources" / "testdata" / sample
+    values = {f["field"] for f in json.loads(source.read_text("utf-8-sig"))["facts"]
+              if f.get("value") is not None and str(f["value"]).strip()}
     for field, spec in read_fields(ROOT / "mapping" / f"map-esrs-{date}.json").items():
         name = spec["concept"].split(":")[-1]
         if name in concepts:
             concepts[name]["fields"].append(field)
+            if field in required:
+                concepts[name]["scope"].append(field)
+            if field in values:
+                concepts[name]["filled"].append(field)
     path = ROOT / "output" / date / "report-instance.xml"
     if not path.exists():
         return False
@@ -117,7 +128,7 @@ def load(date, package):
             concepts[name] = dict(name=name, kind=kind, type=attrs.get("type", "–"),
                                   period=attrs.get("periodType", "–"), standards=[], refs=[], labels={},
                                   xml=ET.tostring(el, encoding="unicode").strip(), attrs=attrs,
-                                  fields=[], facts=[], links=[], formulas=[])
+                                  fields=[], scope=[], filled=[], facts=[], links=[], formulas=[])
 
     arcs = Counter()
     for path in documents:
