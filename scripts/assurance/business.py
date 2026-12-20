@@ -22,6 +22,29 @@ def aspects(r):
     return r["entity"], r["period"], r["dimensions"], r["unit"]
 
 
+def disclosures(plan, facts, date):
+    index = by_concept(facts)
+    for item in plan:
+        name = esrs(date, item["concept"])
+        rows = index[name]
+        decision = item["decision"]
+        if decision not in ("anwendbar", "nicht anwendbar", "nicht wesentlich", "Übergang", "freiwillig", "offen"):
+            raise ValueError(f"Unbekannte Anwendbarkeit: {decision}")
+        if decision != "anwendbar":
+            status = decision
+        elif not rows:
+            status = "Fehlt"
+        elif any(not r["valid"] for r in rows):
+            status = "Prüfen · Wert ungültig"
+        elif all(r["nil"] for r in rows):
+            status = "Prüfen · nur nil"
+        else:
+            status = "Wert vorhanden"
+        yield dict(status=status, standard=item["standard"], requirement=item["requirement"],
+                   paragraph=item["paragraph"], decision=decision, concept=name, count=len(rows),
+                   contexts=[r["context"] for r in rows], reason=item.get("reason"))
+
+
 def evaluate(rule, fact, index, date):
     if not fact["valid"] or fact["nil"] or not fact["numeric"]:
         return "Nicht prüfbar"
