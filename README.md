@@ -106,6 +106,8 @@ Für den IFRS-Abgleich zusätzlich zum ESEF-Filing im Prüfplan `pairs` als List
 
 Jeder abgeschlossene Lauf ergänzt `assurance/history/` um eine UTC-Zusammenfassung. Prüfpläne mit `"synthetic": true` landen separat unter `assurance/synthetic/`, einschließlich eigener Historie und gekennzeichneter HTML-Seite.
 
+`assurance/evidence/<Run-ID>.json` archiviert je Lauf Ergebnisse, Regelkonfiguration, Git-Revision, Arelle-Version und Prüfsummen lokaler Eingaben. Es handelt sich nicht um ein revisionssicheres Archiv. Remote-URIs ohne lokalen Dateipfad sind nicht gehasht; Originaldateien und vollständige Suite separat sichern.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

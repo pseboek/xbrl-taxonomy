@@ -1,7 +1,38 @@
 """Persist comparable local run summaries separately from synthetic checks."""
 
 from datetime import datetime, timezone
+from hashlib import file_digest
+from importlib.metadata import version
+from pathlib import Path
+import subprocess
 import json
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def evidence(args, result, base):
+    git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent,
+                         capture_output=True, text=True, check=False)
+    run = result["history"][0]
+    run["arelle"] = version("arelle-release")
+    run["commit"] = git.stdout.strip() if git.returncode == 0 else "Git-Stand nicht verfügbar"
+    yield dict(type="Lauf", run=run["run"], commit=run["commit"], arelle=run["arelle"],
+               profile=run["profile"], calculation="c11r", connectivity="offline",
+               plugin="validate/ESEF (gebündelt)" if args.esef or args.suite else "–")
+    paths = [base / "report-instance.xml", base / "report-ixbrl.xhtml", args.rules,
+             args.inputs, args.esef, args.suite, *args.package]
+    for path in paths:
+        if path is not None:
+            yield dict(type="Eingabe", file=str(path.resolve()), sha256=digest(path))
+    for uri in sorted({doc["uri"] for doc in result["documents"]}):
+        path = Path(uri)
+        if path.is_file():
+            yield dict(type="DTS", file=uri, sha256=digest(path))
+        else:
+            yield dict(type="DTS · kein lokaler Dateipfad", file=uri, sha256=None)
 
 
 def history(target, result, profile):

@@ -9,11 +9,12 @@ from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
 from business import article8, business_rules, cross_report, disclosures, materiality
-from audit import history
+from audit import evidence, history
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "evidence": ("Prüfnachweise", "SHA-256 lokaler Eingaben und verfügbarer DTS-Dateien. Remote-URIs ohne Dateipfad sind nicht gehasht."),
     "history": ("Verlauf", "UTC-Läufe derselben ESRS-Version, neueste zuerst. Count = Fact-Vorkommen aller Quellen."),
     "crossReport": ("IFRS ↔ ESRS", "Nur konfigurierte Vergleichspaare mit gleicher Entity, Periode, Einheit und Dimensionen. Differenz = ESRS minus IFRS."),
     "article8": ("EU-Taxonomie Art. 8", "Importierte Beträge: konform / nur fähig / sonstige. Prüfung der Aufteilung, keine rechtliche Klassifizierung."),
@@ -143,8 +144,15 @@ def analyze(args, date):
                              if inputs.get("topics") else None)
     summarize(result)
     archive = history(target, result, args.profile or "XBRL")
+    result["evidence"] = list(evidence(args, result, base))
+    result["rules"] = config
     render(target, result)
-    (target / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf8")
+    results = json.dumps(result, ensure_ascii=False, indent=2)
+    (target / "results.json").write_text(results, "utf8")
+    snapshots = target / "evidence"
+    snapshots.mkdir(exist_ok=True)
+    with (snapshots / archive.name).open("x", encoding="utf8") as stream:
+        stream.write(results)
     archive.write_text(json.dumps(result["history"][0]), "utf8")
     print(date, target, len(result["findings"]), "Meldungen")
 
