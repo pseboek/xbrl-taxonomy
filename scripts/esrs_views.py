@@ -1,0 +1,127 @@
+"""Generate the ESRS comparison portal and standalone views, without network access."""
+
+import json
+import re
+from collections import Counter, defaultdict
+from html import escape
+from xml.etree import ElementTree as ET
+
+from reference_network import PACKAGES, ROOT
+
+TEMPLATES = ROOT / "templates" / "esrs"
+OUTPUT = ROOT / "output" / "comparison"
+XL = "{http://www.w3.org/1999/xlink}"
+
+
+def local(name):
+    return name.rsplit("}", 1)[-1]
+
+
+def standard(text):
+    match = re.match(r"(?:\[\d+\]\s*)?(?:ESRS\s*)?([ESG]\d|[12])\b", text)
+    if match:
+        code = match[1]
+        return "ESRS " + code if code.isdigit() else code
+    return ""
+
+
+def load(date, package):
+    base = ROOT / "specifications" / package
+    directory = base / "xbrl.efrag.org"
+    schemas = sorted(directory.rglob("*.xsd"))
+    documents = sorted(directory.rglob("*.xml"))
+    concepts, ids, roles = {}, {}, {}
+    metrics = {"XSD": len(schemas), "XML inkl. META-INF": len(documents) + len(list((base / "META-INF").glob("*.xml")))}
+    imports = set()
+    for path in schemas:
+        schema = ET.parse(path)
+        imports.update(el.get("schemaLocation") for el in schema.findall("{*}import"))
+        for role in schema.findall(".//{*}roleType"):
+            roles[role.get("roleURI")] = role.findtext("{*}definition", "")
+        for el in schema.findall("{*}element"):
+            attrs = {local(k): v for k, v in el.attrib.items()}
+            name = attrs["name"]
+            if "id" in attrs:
+                ids[attrs["id"]] = name
+            group = attrs.get("substitutionGroup", "")
+            abstract = attrs.get("abstract") in ("true", "1")
+            kind = {"xbrldt:dimensionItem": "Dimension", "xbrldt:hypercubeItem": "Hypercube",
+                    "xbrli:item": "Abstrakt" if abstract else "Datenpunkt"}.get(group, "Sonstige")
+            concepts[name] = dict(name=name, kind=kind, type=attrs.get("type", "–"),
+                                  period=attrs.get("periodType", "–"), standards=[], refs=[], labels={})
+
+    arcs = Counter()
+    for path in documents:
+        root = ET.parse(path).getroot()
+        for link in root:
+            if link.get(XL + "type") != "extended":
+                continue
+            role = roles.get(link.get(XL + "role"), "")
+            locs, resources = defaultdict(list), defaultdict(list)
+            for el in link:
+                label = el.get(XL + "label")
+                if el.get(XL + "type") == "locator":
+                    fragment = el.get(XL + "href").partition("#")[2]
+                    if fragment in ids:
+                        locs[label].append(ids[fragment])
+                elif el.get(XL + "type") == "resource":
+                    resources[label].append(el)
+            for arc in link:
+                if arc.get(XL + "type") != "arc" or arc.get("use") == "prohibited":
+                    continue
+                relation = arc.get(XL + "arcrole").split("/")[-1]
+                arcs[relation] += 1
+                target = arc.get(XL + "to")
+                for name in locs[arc.get(XL + "from")]:
+                    c = concepts[name]
+                    if relation == "parent-child":
+                        for item in [name, *locs[target]]:
+                            code = standard(role)
+                            if code and code not in concepts[item]["standards"]:
+                                concepts[item]["standards"].append(code)
+                    for res in resources[target]:
+                        if local(res.tag) == "label":
+                            key = res.get(XL + "role", "label").split("/")[-1]
+                            c["labels"][key] = "".join(res.itertext()).strip()
+                        elif local(res.tag) == "reference":
+                            ref = {local(e.tag): e.text or "" for e in res}
+                            c["refs"].append(ref)
+                            if ref.get("Name") == "ESRS":
+                                code = standard(ref.get("Section" if date.startswith("2026") else "Number", ""))
+                                if code and code not in c["standards"]:
+                                    c["standards"].append(code)
+
+    metrics.update({"XSD-Elemente": len(concepts), "Schemaimporte (Ziele)": len(imports),
+                    "Rollen": len(roles), "Presentation-Arcs": arcs["parent-child"],
+                    "Formula-Dateien": sum(p.name.startswith("for_") for p in documents)})
+    for c in concepts.values():
+        c["label"] = c["labels"].get("label", c["name"])
+        c["standards"].sort()
+    return dict(date=date, metrics=metrics, concepts=list(concepts.values()))
+
+
+def generate():
+    data = [load(*args) for args in PACKAGES.items()]
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    template = (TEMPLATES / "page.html").read_text("utf8")
+    cards = []
+    for script in sorted(TEMPLATES.glob("[0-9][0-9]-*.js")):
+        header, code = script.read_text("utf8").split("\n", 1)
+        title, description, fields = header.removeprefix("// ").split(" | ")
+        keys = set("name label type period kind standards".split() + fields.split())
+        payload = [{**d, "concepts": [{k: v for k, v in c.items() if k in keys} for c in d["concepts"]]}
+                   for d in data]
+        filename = "taxonomy-" + script.stem[3:] + ".html"
+        cards.append(f'<a class="card" href="{filename}"><small>{script.stem[:2]}</small>'
+                     f'<h2>{escape(title)}</h2>{escape(description)} ↗</a>')
+        page = template.replace("{{title}}", escape(title)).replace("{{description}}", escape(description))
+        page = page.replace("{{view}}", code).replace("{{data}}", json.dumps(payload, separators=(",", ":")).replace("<", "\\u003c"))
+        (OUTPUT / filename).write_text(page, "utf8")
+    index = template.split('<div id="controls"')[0].replace("{{title}}", "ESRS · Taxonomy Explorer")
+    index = index.replace("{{description}}", "Set 1 und Revised Draft im Vergleich · Jede Ansicht funktioniert auch einzeln offline.")
+    (OUTPUT / "index.html").write_text(index + '<div class="grid">' + "".join(cards) + "</div></main>", "utf8")
+    print(OUTPUT, len(cards), "views", [d["metrics"] for d in data])
+
+
+if __name__ == "__main__":
+    generate()

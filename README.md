@@ -52,6 +52,12 @@ Die Seiten lassen sich direkt im Browser öffnen. Grundlage sind alle XML- und X
 
 Die Suche und der Domainfilter zeigen Treffer mit ihren direkten Nachbarn innerhalb der aktiven Knotentypen. Ein Klick auf einen Knoten oder Listeneintrag zeigt alle eingehenden und ausgehenden Verweise unabhängig von den Filtern, inklusive Häufigkeiten. Mit „Übersicht“ geht es zur gefilterten Ansicht zurück. Erst das Öffnen einer externen URL benötigt eine Netzwerkverbindung.
 
+## ESRS-Vergleichsportal
+
+`python scripts/esrs_views.py` (Python 3.10+, Standardbibliothek) erzeugt `output/comparison/index.html` und eigenständige Offline-Seiten für beide Taxonomien. Der Einstieg verlinkt alle verfügbaren Ansichten. Die nummerierten Skripte unter `templates/esrs/` teilen eine HTML-Vorlage; ihre erste Zeile enthält Titel, Beschreibung und zusätzlich benötigte Datenfelder.
+
+Das Evolution Dashboard vergleicht Paketkennzahlen und gruppiert XSD-Elemente nach Art, Typ, Periode oder Standard. Standardzuordnungen aus Rollen und Referenzen können mehrfach vorkommen; ein Rückgang technischer Elemente ist kein Maß für entfallene Berichtspflichten.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
