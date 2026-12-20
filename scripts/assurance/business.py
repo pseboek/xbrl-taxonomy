@@ -22,6 +22,30 @@ def aspects(r):
     return r["entity"], r["period"], r["dimensions"], r["unit"]
 
 
+def article8(entries):
+    for entry in entries:
+        if entry["kpi"] not in ("Turnover", "CapEx", "OpEx"):
+            raise ValueError("Erwartet: Turnover, CapEx oder OpEx")
+        total = Decimal(str(entry["total"]))
+        amounts = {key: Decimal(0) for key in ("aligned", "eligibleOnly", "other")}
+        warnings = []
+        for activity in entry["activities"]:
+            category = activity["category"]
+            amount = Decimal(str(activity["amount"]))
+            amounts[category] += amount
+            if amount < 0:
+                warnings.append("Negativer Betrag")
+            if category == "aligned" and not (activity.get("dnsh") is True and activity.get("safeguards") is True):
+                warnings.append("DNSH oder Mindestschutz prüfen: " + activity["nace"])
+        difference = total - sum(amounts.values())
+        if difference or total <= 0:
+            warnings.append("Summe oder Nenner prüfen")
+        yield dict(status="WARN" if warnings else "Rechnerisch konsistent", kpi=entry["kpi"],
+                   currency=entry["currency"], total=str(total), difference=str(difference),
+                   shares={k: round(float(100 * v / total), 2) for k, v in amounts.items()} if total > 0 else {},
+                   warnings=warnings, activities=entry["activities"])
+
+
 def materiality(topics, matrix):
     for item in topics:
         if not all(0 <= item[k] <= 5 for k in ("impact", "financial")):
