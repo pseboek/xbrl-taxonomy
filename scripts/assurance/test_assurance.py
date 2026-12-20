@@ -2,7 +2,9 @@ import unittest
 import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
+from esef_reference import check_archive, suite_groups
 from run import findings, validate
 from model import reconcile
 from business import article8, business_rules, cross_report, esrs
@@ -10,6 +12,25 @@ from audit import compare, issues
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_rejects_duplicate_parallel_groups(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "suite.zip"
+            with ZipFile(path, "w") as archive:
+                archive.writestr("esef_conformance_suite_2025/index_inline_xbrl.xml",
+                                 '<documentation><testcases root="tests">'
+                                 '<testcase uri="a/index.xml"/><testcase uri="a/index.xml"/>'
+                                 '</testcases></documentation>')
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                suite_groups(path, "inline_xbrl")
+
+    def test_rejects_changed_reference_archive(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "suite.zip"
+            with ZipFile(path, "w") as archive:
+                archive.writestr("index.xml", "<testcases/>")
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                check_archive(path, "0" * 64)
+
     def test_synthetic_expected_esef_error_is_not_a_filing_issue(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)

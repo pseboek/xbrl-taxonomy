@@ -72,7 +72,7 @@ def findings(log, source):
     return rows
 
 
-def validate(path, source, args, result):
+def validate(path, source, args, result, *, suite_index=None, cache=None):
     if not path.is_file():
         raise FileNotFoundError(path)
     options = RuntimeOptions(entrypointFile=str(path.resolve()), validate=True,
@@ -82,6 +82,15 @@ def validate(path, source, args, result):
     if source in ("ESEF", "Suite"):
         options.plugins = "validate/ESEF"
         options.disclosureSystemName = args.profile
+    if suite_index:
+        with ZipFile(path) as archive:
+            archive.getinfo(suite_index)
+        options.entrypointFile = f"{path.resolve()}/{suite_index}"
+        options.baseTaxonomyValidationMode = "none"
+        options.testcaseResultOptions = "match-any"
+        options.testcaseResultsCaptureWarnings = True
+    if cache:
+        options.cacheDirectory = str(cache)
     with Session() as session:
         success = session.run(options)
         log = json.loads(session.get_logs("json"))
@@ -139,6 +148,11 @@ def management(result):
                    findings=count if rows is not None else None, detail=key)
 
 
+def empty_result(date):
+    return dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
+                dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None, suite=None)
+
+
 def analyze(args, date):
     base = args.output / date
     target = base / "assurance"
@@ -148,8 +162,7 @@ def analyze(args, date):
     if inputs.get("synthetic"):
         target = target / "synthetic"
     target.mkdir(parents=True, exist_ok=True)
-    result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
-                  dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None, suite=None)
+    result = empty_result(date)
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
     if args.esef:
