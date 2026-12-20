@@ -4,6 +4,7 @@ from decimal import Decimal
 from collections import Counter, defaultdict
 
 from arelle.ModelValue import QName
+from arelle.ValidateDuplicateFacts import getDuplicateFactSets
 from arelle.XmlValidateConst import VALID
 
 
@@ -81,6 +82,14 @@ def extract(model, source, result):
     facts.sort(key=lambda f: f.objectIndex)
     rows = [fact_row(f, source, n) for n, f in enumerate(facts, 1)]
     result["facts"].extend(rows)
+    by_id = {f.objectIndex: r for f, r in zip(facts, rows, strict=True)}
+    for group in getDuplicateFactSets(facts, includeSingles=False):
+        items = [by_id[f.objectIndex] for f in group.facts]
+        status = "Identisch" if group.areAllComplete else "Konsistent" if group.areAllConsistent else "Konflikt"
+        result["duplicates"].append(dict(status=status, source=source, concept=items[0]["concept"],
+                                         count=len(items), values=[r["value"] for r in items],
+                                         lines=[r["line"] for r in items], contexts=[r["context"] for r in items],
+                                         decimals=[r["decimals"] for r in items]))
     result["documents"].extend(dict(source=source, uri=uri, namespace=doc.targetNamespace,
                                     references=len(doc.referencesDocument))
                                for uri, doc in sorted(model.urlDocs.items()))
