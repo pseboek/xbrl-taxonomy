@@ -16,452 +16,665 @@ Fuer eine schnelle visuelle Einordnung:
 
 Die Ansicht `taxonomy-visualization-external-schemas.html` ist eine tabellarische Analyse der referenzierten externen XBRL-Schemata. Die Substitution-Group-Tabelle zeigt Element, Zielgruppe, Typ, Namespace und Abstrakt-Status und kann nach Gruppe, Text und jeder Spalte gefiltert bzw. sortiert werden.
 
-## Java-Seiten
+## Alphabetisches Verzeichnis
 
-1. Tree
-2. Graph
-3. Layer
-4. Matrix
-5. Flow
-6. Hypercube
-7. Hypercube 3D
-8. Coverage
-9. Enumeration
-10. Reference
-11. Calculation
-12. Intersection
-13. Validation
-14. Allocation
-15. Stats
-16. Complexity
-17. Impact Heatmap
-18. Hypercube Dimension Inventar
-19. Mapping Flow
-20. Concept Backlog
-21. Scope & Period
-22. Rule Coverage Matrix
-23. Intersection Risk
-24. Traceability Matrix
-25. Dimension Co-Occurrence
-26. Default Member Quality
-27. Enum Domain Validity
-28. Master Dashboard
-29. External Schema References
-30. Übersicht
+Nach einem Pipeline-Lauf liegen die Java-Seiten nach Spezifikationsdatum getrennt unter
+`output/<datum>/`, zum Beispiel `output/2023-12-22/` und `output/2026-08-30/`. Die
+optionalen Offline-Seiten werden zusätzlich aus den Python-Ausgaben eingebunden. Wenn
+alle optionalen Ziele vorhanden sind, zeigen Übersicht und Dashboard insgesamt 43
+Karten. Die zwei Einstiegsseiten (Übersicht und Dashboard) sind selbst keine
+Fachkarten.
 
-Sie dient als Leseanleitung mit Beispielen, damit du schneller von der Ansicht zur fachlichen Aussage kommst.
+### Java-Seiten (30 Dateien)
 
-## Wo finde ich die Dateien?
+Die 28 Fachansichten und zwei Einstiegsseiten sind nach dem angezeigten Titel sortiert.
 
-Nach einem Pipeline-Lauf liegen die Artefakte nach Spezifikationsdatum getrennt unter `output/<datum>/`, zum Beispiel `output/2023-12-22/` und `output/2026-08-30/`.
+| Titel | Kategorie | Datei im Datumsordner |
+| --- | --- | --- |
+| Allocation | Coverage | `taxonomy-visualization-allocation.html` |
+| Calculation | Quality | `taxonomy-visualization-calculation.html` |
+| Complexity | Quality | `taxonomy-visualization-complexity.html` |
+| Concept Backlog | Quality | `taxonomy-visualization-concept-backlog.html` |
+| Coverage | Coverage | `taxonomy-visualization-coverage.html` |
+| Default Member Quality | Quality | `taxonomy-visualization-default-member-quality.html` |
+| Dimension Co-Occurrence | Struktur | `taxonomy-visualization-dimension-cooccurrence.html` |
+| Enum Domain Validity | Quality | `taxonomy-visualization-enum-domain-validity.html` |
+| Enumeration | Quality | `taxonomy-visualization-enumeration.html` |
+| External Schema References | Quality | `taxonomy-visualization-external-schemas.html` |
+| Flow | Struktur | `taxonomy-visualization-flow.html` |
+| Graph | Struktur | `taxonomy-visualization-graph.html` |
+| Hypercube | Struktur | `taxonomy-visualization-hypercube.html` |
+| Hypercube 3D | Struktur | `taxonomy-visualization-hypercube-3d.html` |
+| Hypercube Dimension Inventar | Quality | `taxonomy-visualization-hypercube-dimension-inventory.html` |
+| Impact Heatmap | Coverage | `taxonomy-visualization-impact-heatmap.html` |
+| Intersection | Struktur | `taxonomy-visualization-intersection.html` |
+| Intersection Risk | Quality | `taxonomy-visualization-intersection-risk.html` |
+| Layer | Struktur | `taxonomy-visualization-layer.html` |
+| Mapping Flow | Coverage | `taxonomy-visualization-mapping-flow.html` |
+| Master Dashboard | Einstieg | `taxonomy-visualization-dashboard.html` |
+| Matrix | Coverage | `taxonomy-visualization-matrix.html` |
+| Reference | Coverage | `taxonomy-visualization-reference.html` |
+| Rule Coverage Matrix | Coverage | `taxonomy-visualization-rule-coverage-matrix.html` |
+| Scope & Period | Coverage | `taxonomy-visualization-scope-period-analysis.html` |
+| Stats | Struktur | `taxonomy-visualization-stats.html` |
+| Traceability Matrix | Coverage | `taxonomy-visualization-traceability-matrix.html` |
+| Tree | Struktur | `taxonomy-visualization-tree.html` |
+| Übersicht | Einstieg | `taxonomy-visualization.html` |
+| Validation | Quality | `taxonomy-visualization-validation.html` |
 
-- taxonomy-visualization.html (Startseite)
-- taxonomy-visualization-tree.html
-- taxonomy-visualization-graph.html
-- taxonomy-visualization-layer.html
-- taxonomy-visualization-matrix.html
-- taxonomy-visualization-flow.html
-- taxonomy-visualization-hypercube.html
-- taxonomy-visualization-hypercube-3d.html
-- taxonomy-visualization-coverage.html
-- taxonomy-visualization-enumeration.html
-- taxonomy-visualization-reference.html
-- taxonomy-visualization-calculation.html
-- taxonomy-visualization-intersection.html
-- taxonomy-visualization-validation.html
-- taxonomy-visualization-allocation.html
-- taxonomy-visualization-stats.html
-- taxonomy-visualization-complexity.html
-- taxonomy-visualization-impact-heatmap.html
-- taxonomy-visualization-hypercube-dimension-inventory.html
-- taxonomy-visualization-mapping-flow.html
-- taxonomy-visualization-concept-backlog.html
-- taxonomy-visualization-scope-period-analysis.html
-- taxonomy-visualization-rule-coverage-matrix.html
-- taxonomy-visualization-intersection-risk.html
-- taxonomy-visualization-traceability-matrix.html
-- taxonomy-visualization-dimension-cooccurrence.html
-- taxonomy-visualization-default-member-quality.html
-- taxonomy-visualization-enum-domain-validity.html
-- taxonomy-visualization-external-schemas.html
-- taxonomy-visualization-dashboard.html
+### Optionale Offline-Seiten (15 Ziele)
+
+Die optionalen Ziele sind ebenfalls alphabetisch sortiert. Die
+`../comparison/`-Pfade sind relativ zu den Datumsordnern `2023-12-22/` und
+`2026-08-30/`.
+
+| Titel | Kategorie | Datei |
+| --- | --- | --- |
+| Arelle Results | Quality | `../comparison/taxonomy-arelle-results.html` |
+| Breaking Changes | Quality | `../comparison/taxonomy-breaking-changes.html` |
+| Concept 360° | Struktur | `../comparison/taxonomy-concept-explorer.html` |
+| Datatype & Unit Explorer | Struktur | `../comparison/taxonomy-datatype-explorer.html` |
+| Dimension Chord | Struktur | `../comparison/taxonomy-dimension-chord.html` |
+| Disclosure Navigator | Coverage | `../comparison/taxonomy-disclosure-navigator.html` |
+| ESRS Taxonomy Explorer | Struktur | `../comparison/index.html` |
+| Evolution Dashboard | Struktur | `../comparison/taxonomy-evolution-dashboard.html` |
+| Fact Builder | Quality | `../comparison/taxonomy-fact-builder.html` |
+| Migration Sankey | Coverage | `../comparison/taxonomy-migration-sankey.html` |
+| Referenznetz | Struktur | `taxonomy-reference-network.html` |
+| Report Coverage | Coverage | `../comparison/taxonomy-report-coverage.html` |
+| Sunburst Explorer | Struktur | `../comparison/taxonomy-sunburst.html` |
+| Treemap | Struktur | `../comparison/taxonomy-treemap.html` |
+| Validation & Assurance Center | Quality | `assurance/index.html` |
+
+Diese Verzeichnisse bilden die Karten in Übersicht und Dashboard vollständig ab.
+Die nachfolgenden Abschnitte dienen als Leseanleitung für die Fachansichten.
 
 ## Lesestrategie (allgemein)
 
-Wenn du eine Ansicht oeffnest, gehe immer in dieser Reihenfolge vor:
+Für jede Ansicht gilt: erst Scope und Datenquelle prüfen, dann Struktur oder Kennzahlen lesen und zuletzt die fachliche Aussage ableiten. Zahlen aus Samples, Vergleichen und Offline-Seiten sind technische Analysewerte, keine regulatorische Vollständigkeits- oder Konformitätsfeststellung.
 
-1. Scope klaeren: Welche Konzepte/Layer/Dimensionen sind ueberhaupt im Sample enthalten?
-2. Struktur lesen: Welche Beziehungen bestehen (parent-child, referenziert, dimensioniert)?
-3. Aussage ableiten: Was bedeutet das fachlich fuer Disclosure, Kontext und Vollstaendigkeit?
+## 1) Allocation
 
----
+**Was die Ansicht zeigt:**
 
-## 1) Tree View lesen
+- Die Zuordnung von Section zu Placeholder, Feld und Taxonomiekonzept.
+- Eine Section-Zusammenfassung mit der Anzahl zugehöriger Placeholders.
 
-Was die Ansicht zeigt:
+**Wie man sie liest:**
 
-- Presentation-Hierarchie (Parent-Child) der Taxonomie.
-- Drilldown in Unterknoten.
+1. Mit der Section-Zusammenfassung die fachlichen Schwerpunkte bestimmen.
+2. In der Tabelle nach Placeholders ohne Feld oder Konzept filtern.
 
-Wie man sie liest:
+**Beispiel:** Eine Section mit vielen Placeholders, aber mehreren Zeilen ohne Konzeptbezug weist auf eine unvollständige Template-Integration hin.
 
-1. Eine Rolle aufklappen und mit ihrem Root-Knoten beginnen. Der Browser baut den Zweig erst beim Öffnen auf. Suche, Filter und „Alles öffnen“ berücksichtigen auch noch geschlossene Rollen. Alle Daten sind lokal in der HTML-Datei enthalten.
-2. Pro Ebene auf semantische Gruppierung achten (z. B. Topic -> Subtopic -> Kennzahl).
-3. Leaf-Knoten als konkrete reportbare Positionen interpretieren.
+## 2) Arelle Results
 
-Beispiel:
+**Was die Ansicht zeigt:**
 
-- Wenn ein Knoten zu Emissionen mehrere Unterknoten fuer Scope 1/2/3 zeigt, ist die fachliche Struktur in der Taxonomie bereits getrennt angelegt.
-- Fehlt ein erwarteter Unterknoten im Sample, kann das an Filterung/Sample-Grenzen liegen, nicht zwingend an einem Modellfehler.
+- Optionales Vergleichsziel für lokale `arelle-xbrl.log`- und `arelle-ixbrl.log`-Ergebnisse.
 
----
+**Wie man sie liest:**
 
-## 2) Graph View lesen
+1. Prüfe Meldungstext, Code und Profil direkt; die Seite startet keinen neuen Arelle-Lauf.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Was die Ansicht zeigt:
+**Beispiel:** Ein neuer Fehlercode im iXBRL-Lauf muss nicht derselbe Fehler wie ein XBRL-Fehler sein und sollte getrennt bewertet werden.
 
-- Interaktiver Abhaengigkeitsgraph aus Linkbase-Kanten.
-- Knotenbeziehungen quer zur Baumstruktur.
+## 3) Breaking Changes
 
-Wie man sie liest:
+**Was die Ansicht zeigt:**
 
-1. Startknoten waehlen (z. B. gesuchtes Konzept).
-2. Direkte Nachbarn lesen (ein- und ausgehende Kanten).
-3. Layer ein-/ausblenden, um nur relevante Kanten zu sehen.
-4. Ueber Suche einen Knoten fokussieren und automatisch zentrieren.
+- Optionaler Vergleich technischer Eigenschaften, lokaler Members, Typen und Mappings.
 
-Zusatzfunktionen:
+**Wie man sie liest:**
 
-- Themenbasierte Knotengruppierung aus Mapping-Domaenen.
-- Distinkte Gruppenfarben.
-- Adaptive Label-Dichte je Zoomstufe.
-- Klick auf Knoten zeigt Thema, Layer, Grad und Nachbarn.
+1. Als Migrations-Checkliste verwenden; externe Members und komplexe Bedingungen weiterhin mit Arelle prüfen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Beispiel:
+**Beispiel:** Ein geänderter Datentyp bei gleichem lokaler Namen kann einen Mapping-Anpassungsbedarf anzeigen, ist aber noch kein Nachweis einer geänderten Berichtspflicht.
 
-- Ein Konzept mit hoher Knotengrad-Zahl ist oft ein Drehscheibenbegriff (stark vernetzt) und sollte bei Mapping-Aenderungen besonders vorsichtig behandelt werden.
+## 4) Calculation
 
----
+**Was die Ansicht zeigt:**
 
-## 3) Layer View lesen
+- Zeigt Calculation-Kanten, Formel-Fundstellen und Auswirkungen je Konzept.
 
-Was die Ansicht zeigt:
+**Wie man sie liest:**
 
-- Linkbase-Layer (Dateien/Kanten) als technische Schichten.
-- Aufklappbare Unterelemente pro Layer.
+1. Konzepte mit hohem Grad und vielen Formula-Mentions sind bevorzugte Regressionstest-Kandidaten.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Wie man sie liest:
+**Beispiel:** Ein Konzept mit mehreren Summation- und Formula-Beziehungen sollte bei einer Typ- oder Mapping-Änderung zuerst regressionsgetestet werden.
 
-1. Erst Layer-Namen pruefen (welche Quelle/Datei repraesentiert ist).
-2. Unterelemente nur fuer den aktuell interessierenden Layer aufklappen.
-3. Bei unerwarteten Beziehungen zuerst den Layer-Kontext validieren.
+## 5) Complexity
 
-Beispiel:
+**Was die Ansicht zeigt:**
 
-- Wenn eine Kante fachlich unplausibel wirkt, hilft der Layer-Blick oft sofort: Die Beziehung stammt dann haeufig aus einer anderen Linkbase-Datei als erwartet.
+- Bewertet Konzepte anhand von Dimensionen, Enumeration, Calculation-Grad und Formula-Mentions.
 
----
+**Wie man sie liest:**
 
-## 4) Matrix View lesen
+1. Vergleiche den Gesamtscore mit seinen Bestandteilen, statt nur den höchsten Score zu übernehmen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Was die Ansicht zeigt:
+**Beispiel:** Ein hoher Score kann durch viele Formeln oder durch komplexe Dimensionierung entstehen; beide Fälle brauchen unterschiedliche Tests.
 
-- Analytische Matrix aus Konzeptindex und Layout-/Mapping-Zuordnung.
+## 6) Concept 360°
 
-Wie man sie liest:
+**Was die Ansicht zeigt:**
 
-1. Konzeptzeile identifizieren.
-2. Zuordnung zu Layout-Elementen und Mapping-Feldern pruefen.
-3. Luecken (ohne Zuordnung) und Mehrfachzuordnungen markieren.
+- Optionaler Vergleich von Schemaelement, Label, Beziehungen, Referenzen, Projektfeldern und Facts.
 
-Beispiel:
+**Wie man sie liest:**
 
-- Ein Konzept ohne Layout-Zuordnung ist in der Regel ein Integrationshinweis: Taxonomiebegriff existiert, wird aber im Report-Template noch nicht ausgespielt.
+1. Vorhandene Berichtsinstanzen werden eingebettet; fehlende Instanzen werden gekennzeichnet.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
----
+**Beispiel:** Ein Konzept mit Label und Referenz, aber ohne Projektfeld, ist technisch vorhanden, jedoch im Reporting-Setup noch nicht abgebildet.
 
-## 5) Flow View lesen
+## 7) Concept Backlog
 
-Was die Ansicht zeigt:
+**Was die Ansicht zeigt:**
 
-- Prozesssicht des Reporting-Flows von Datensammlung bis Disclosure.
+- Priorisiert Mapping-, Layout- und Dimensionslücken pro Konzept.
 
-Wie man sie liest:
+**Wie man sie liest:**
 
-1. Von links nach rechts lesen (Input -> Verarbeitung -> Output).
-2. Uebergaenge mit hoher Verdichtung markieren (Bottlenecks).
-3. Pruefen, wo Validierung/Transformation stattfindet.
+1. Nutze die Reihenfolge als Arbeitsliste und prüfe bei jedem Eintrag den konkreten Lückentyp.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Beispiel:
+**Beispiel:** Ein vollständig gemapptes Konzept kann trotzdem im Backlog erscheinen, wenn sein Layout- oder Dimensionsbezug fehlt.
 
-- Wenn viele Inputs auf einen einzelnen Transformationsschritt laufen, ist das ein kritischer Punkt fuer Datenqualitaet und Fehlerdiagnose.
+## 8) Coverage
 
----
+**Was die Ansicht zeigt:**
 
-## 6) Hypercube View lesen und verstehen
+- Stellt Mapping, Layout, Enumeration und Dimensionen je Konzept gegenüber.
 
-Was die Ansicht zeigt:
+**Wie man sie liest:**
 
-- Fuer welche Primary Items eine dimensionale Struktur gilt.
-- Aus welchen Achsen, Domains und Members diese Struktur besteht.
-- Ob Beziehungen als all oder notAll gebunden sind.
+1. Beginne bei fehlender Layout-Zuordnung und unterscheide Integrationslücken von Sample-Grenzen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Lesereihenfolge (empfohlen):
+**Beispiel:** Ein gemapptes Konzept ohne Layout ist technisch vorbereitet, aber im aktuellen Berichtstemplate noch nicht sichtbar.
 
-1. Hypercube-Kopf lesen: Name und Anzahl gebundener Dimensionen.
-2. PRIMARY (ALL) und PRIMARY (NOTALL) pruefen.
-3. Pro Dimension Facet-Karte lesen: Domains, Default Member, Domain-Members.
-4. Bei vielen Members zuerst Domain- und Default-Logik verstehen, dann Details.
+## 9) Datatype & Unit Explorer
 
-Semantik:
+**Was die Ansicht zeigt:**
 
-- all: Das Primary Item wird in diesem Hypercube-Kontext erwartet.
-- notAll: Ausschluss-/Negativbindung fuer spezielle Kontexte.
+- Optionaler Vergleich nicht abstrakter Items nach Datentyp, Kategorie, Periode und Einheit.
 
-### Mermaid-Beispiel: Hypercube-Struktur
+**Wie man sie liest:**
 
-Das folgende Diagramm entspricht dem bereits erstellten Beispiel und zeigt die Leselogik von Primary Item ueber Hypercube zu Dimensionen, Domains und Members.
+1. Einheitssummen beziehen sich auf Instanz-Facts, nicht auf alle Taxonomiekonzepte.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-```mermaid
-flowchart LR
-    PI["Primary Item: GHGEmission"] -->|all| HC["Hypercube: EmissionsCube"]
+**Beispiel:** Viele monetäre Konzepte bedeuten nicht automatisch viele Berichtsfacts; die Einheitenansicht zählt nur tatsächlich vorhandene Werte.
 
-    HC -->|hypercube-dimension| D1["Dimension: ScopeAxis"]
-    HC -->|hypercube-dimension| D2["Dimension: GeographyAxis"]
+## 10) Default Member Quality
 
-    D1 -->|dimension-domain| Dom1["Domain: ScopeDomain"]
-    D2 -->|dimension-domain| Dom2["Domain: GeographyDomain"]
+**Was die Ansicht zeigt:**
 
-    Dom1 -->|domain-member| S1["Scope1Member"]
-    Dom1 -->|domain-member| S2["Scope2Member"]
-    Dom1 -->|domain-member| S3["Scope3Member"]
+- Prüft Default-Member je Dimension auf Vollständigkeit und Konsistenz.
 
-    Dom2 -->|domain-member| EU["EUMember"]
-    Dom2 -->|domain-member| NonEU["NonEUMember"]
-```
+**Wie man sie liest:**
 
-Wie man dieses Beispiel liest:
+1. Fehlende oder unerwartete Defaults vor Kontext- und Aggregationslogik untersuchen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-1. GHGEmission ist ueber all an EmissionsCube gebunden.
-2. Der Hypercube hat zwei Achsen: ScopeAxis und GeographyAxis.
-3. ScopeAxis verweist auf ScopeDomain mit den Members Scope1/2/3.
-4. GeographyAxis verweist auf GeographyDomain mit EUMember und NonEUMember.
-5. Eine fachliche Aussage entsteht erst aus der Kombination beider Achsen, z. B. Scope2 in EU.
+**Beispiel:** Ein NA-Default kann ohne expliziten Member in einen Aggregatkontext fallen; dies ist in abhängigen Auswertungen zu berücksichtigen.
 
-Beispiel 1: Country-Achse mit leerer Country-Domain
+## 11) Dimension Chord
 
-- Hypercube: esrs_AdequateWagesByCountryTable
-- Dimension: esrs_CountryAxis
-- Beobachtung: Domain country_CountryDomain hat 0 Member im Sample.
-- Interpretation: Achse vorhanden, aber in der gerenderten Teilmenge ohne referenzierte Country-Members.
+**Was die Ansicht zeigt:**
 
-Beispiel 2: Employee-/NonEmployee-Achse mit aktivem Default
+- Optionales Netz gemeinsamer lokaler Achsen in Hypercube-Rollen.
 
-- Hypercube: esrs_AdequateWagesByCountryTable
-- Dimension: esrs_EmployeesAndNonemployeesAxis
-- Default Member: esrs_EmployeesAndNonemployeesNAMember
-- Domain-Members (Sample): z. B. esrs_EmployeesMember, esrs_NonemployeesMember
-- Interpretation: Ohne expliziten Member greift Default; fuer differenzierte Angaben muss ein expliziter Member gesetzt werden.
+**Wie man sie liest:**
 
----
+1. Knoten- oder Linienauswahl zeigen die zugehörigen Dimensionsnetze und Kombinationen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-## Typische Fehlinterpretationen (Kurzcheck)
+**Beispiel:** Eine breite Verbindung zwischen ScopeAxis und GeographyAxis zeigt viele gemeinsame Rollen und damit einen Bedarf an kombinierten Kontexttests.
 
-1. Leere Domain bedeutet nicht automatisch Modellfehler, oft nur Sample-Grenze.
-2. Viele Kanten im Graph bedeuten nicht automatisch fachliche Wichtigkeit; erst Layer-Kontext pruefen.
-3. Matrix-Luecke ist kein Runtime-Fehler, sondern meist ein Integrations-/Template-Hinweis.
-4. Hypercube-Achsen nie isoliert lesen; fachliche Aussage entsteht aus Achsenkombination.
+## 12) Dimension Co-Occurrence
 
-## Wann welche Ansicht?
+**Was die Ansicht zeigt:**
 
-- Tree: Wenn du fachliche Hierarchie und Platzierung verstehen willst.
-- Graph: Wenn du Abhaengigkeiten und Nachbarschaften analysieren willst.
-- Layer: Wenn du technische Herkunft einer Beziehung pruefen willst.
-- Matrix: Wenn du Mapping- und Layout-Abdeckung bewerten willst.
-- Flow: Wenn du Prozess- und Uebergabepunkte analysieren willst.
-- Hypercube: Wenn du Dimensionen, Domains, Members und Kontexte verstehen willst.
-- Hypercube 3D: Wenn du Hypercubes und Dimensionen raeumlich erkunden und interaktiv zoomen willst.
-- Coverage: Wenn du Vollstaendigkeit und Luecken im Mapping/Layout schnell sehen willst.
-- Enumeration: Wenn du erlaubte Werte, Domains und enum2-Hinweise pro Konzept pruefen willst.
-- Reference: Wenn du Normnachweise je Konzept (ESRS/Regulation) nachvollziehen willst.
-- Calculation: Wenn du Auswirkungen auf Rollups/Formeln bei Konzeptaenderungen abschaetzen willst.
-- Intersection: Wenn du sinnvolle Dimensionskombinationen je Hypercube abschaetzen willst.
-- Validation: Wenn du Regeldateien und ihre Konzeptabhaengigkeiten gezielt analysieren willst.
-- Allocation: Wenn du Template-Zuordnung und Mapping-Abdeckung je Section analysieren willst.
-- Stats: Wenn du die strukturelle Verteilung von Kanten und Knotenhubs pruefen willst.
-- Complexity: Wenn du Testpriorisierung nach technischem/fachlichem Risiko steuern willst.
+- Zählt Dimensionspaare über alle Hypercubes hinweg.
 
----
+**Wie man sie liest:**
 
-## 7) Hypercube 3D View lesen
+1. Häufige Paare eignen sich für übergreifende Kontext- und Regressionstests.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Was die Ansicht zeigt:
+**Beispiel:** Ein häufiges Dimensionspaar sollte über mehrere Hypercubes hinweg mit denselben Kontexttests abgesichert werden.
 
-- Interaktive 3D-Szene aus Hypercube-Kernen und Dimension-Punkten.
-- Dimensionen werden je Hypercube als umliegende Knoten mit Domain-/Member-Gewichtung dargestellt.
+## 13) Disclosure Navigator
 
-Wie man sie liest:
+**Was die Ansicht zeigt:**
 
-1. Zuerst Hypercube anklicken und in der Info-Box Dimensionen, Domains und Members vergleichen.
-2. Dann einzelne Dimensionsknoten anklicken, um Details zu Domains/Defaults zu sehen.
-3. Mit Suche auf Hypercube oder Dimensionsnamen filtern, dann Kamera auf Auswahl fokussieren.
+- Optionale, nach Quelle und Angabe gruppierte Sicht auf Paragraphen, Projektfelder und Instanzwerte.
 
-Beispiel:
+**Wie man sie liest:**
 
-- Ein Hypercube mit vielen Dimensionsknoten und hoher Member-Zahl ist meist modellseitig komplexer und sollte bei Release-Tests priorisiert geprueft werden.
+1. Referenzspalten beider Taxonomien werden gemäß ihrer ursprünglichen Reihenfolge ausgewertet.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-## 8) Coverage View lesen
+**Beispiel:** Ein ESRS-Paragraph kann auf mehrere Projektfelder zeigen, während nur einige davon bereits einen Fact in der lokalen Instanz besitzen.
 
-Was die Ansicht zeigt:
+## 14) Enum Domain Validity
 
-- Abdeckung je Konzept ueber vier Achsen: Mapping, Layout, Enumeration, Dimensionen.
+**Was die Ansicht zeigt:**
 
-Wie man sie liest:
+- Bündelt Enumeration-Domains mit Nutzungs- und Allowed-Value-Signalen.
 
-1. Zuerst Summary-Karten betrachten (gesamt vs. ohne Layout).
-2. Dann in der Tabelle auf Konzepte mit Layout = nein fokussieren.
-3. Bei kritischen Konzepten Felder/Placeholders gegenpruefen.
+**Wie man sie liest:**
 
-Beispiel:
+1. Domains und Werte gegen Mapping, Konzeptdefinition und Typisierung abgleichen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-- Ein Konzept mit Mapping = ja, Layout = nein ist fachlich vorbereitet, aber im Berichtstemplate noch nicht sichtbar.
+**Beispiel:** Eine Domain, die gemappt ist, aber keine Allowed Values liefert, sollte vor der Eingabevalidierung bereinigt werden.
 
-## 9) Enumeration View lesen
+## 15) Enumeration
 
-Was die Ansicht zeigt:
+**Was die Ansicht zeigt:**
 
-- Enumeration-relevante Konzepte mit Mapping-Domain, Allowed Values und Taxonomie-Hinweisen (enum2:item/set, domain, linkrole).
+- Zeigt Concepts mit Mapping-Domain, Allowed Values und enum2-Hinweisen.
 
-Wie man sie liest:
+**Wie man sie liest:**
 
-1. Nach Konzept oder Domain suchen.
-2. Mapping-Domain mit Taxonomie-Domain vergleichen.
-3. Allowed Values als Eingabekontrakt fuer Datenquelle/Validierung nutzen.
+1. Eine gepflegte Domain ohne Allowed Values ist ein Hinweis auf eine fehlende Eingabevalidierung.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Beispiel:
+**Beispiel:** Eine Enumeration-Domain mit einem neuen Mapping-Wert muss bei Begriff, Allowed Values und Linkrole konsistent ergänzt werden.
 
-- Wenn Mapping-Domain gesetzt ist, aber keine Allowed Values gepflegt sind, sollte die Feldvalidierung ergaenzt werden.
+## 16) ESRS Taxonomy Explorer
 
-## 10) Reference View lesen
+**Was die Ansicht zeigt:**
 
-Was die Ansicht zeigt:
+- Optionales Portal für alle zwölf Vergleichsansichten von Set 1 und Revised Draft.
 
-- Konzept-zu-Referenz-Nachweise aus output/2023-12-22/arelle-concept-reference.csv.
-- Verknuepfung zu Mapping-Feldern und Placeholders (falls vorhanden).
+**Wie man sie liest:**
 
-Wie man sie liest:
+1. Hier beginnen, wenn die Fragestellung profilübergreifend ist.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-1. Konzept oder ESRS-Referenz im Suchfeld eingeben.
-2. Referenzliste pro Konzept pruefen (z. B. ESRS E1-6, S1-1 AR 12).
-3. Bei gemappten Konzepten Feld/Placeholder als Implementierungsanker nutzen.
+**Beispiel:** Für Typänderungen wird der Datatype & Unit Explorer, für konkrete Konzeptmigration der Migration Sankey gewählt.
 
-Beispiel:
+## 17) Evolution Dashboard
 
-- Wenn ein Konzept mehrere Referenzen traegt, ist es fachlich in mehreren Offenlegungskontexten relevant und sollte bei Scope-Aenderungen priorisiert getestet werden.
+**Was die Ansicht zeigt:**
 
-## 11) Calculation View lesen
+- Optionaler Kennzahlenvergleich der beiden Taxonomiepakete.
 
-Was die Ansicht zeigt:
+**Wie man sie liest:**
 
-- Sample der Calculation-Kanten (Konzept -> Konzept).
-- Formula-Mentions je Konzept aus den Formula-XML-Dateien.
-- Impact-Tabelle mit Calc-Degree und Formula-Mentions.
+1. Mehrfachzuordnungen und technische Elementzahlen sind keine Maße für entfallene Berichtspflichten.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Wie man sie liest:
+**Beispiel:** Ein Rückgang abstrakter XSD-Elemente kann eine technische Umstrukturierung sein und keinen direkten Rückgang an Disclosure-Pflichten bedeuten.
 
-1. In der Impact-Tabelle Konzepte mit hohem Calc-Degree identifizieren.
-2. Danach Formula-Mentions pruefen, um Validierungsfolgen abzuschaetzen.
-3. Bei gemappten Feldern gezielt Regressionstests fuer diese Felder ausfuehren.
+## 18) External Schema References
 
-Beispiel:
+**Was die Ansicht zeigt:**
 
-- Ein Konzept mit hoher Degree-Zahl und vielen Formula-Mentions ist ein Hotspot. Aenderungen dort koennen sowohl Aggregationen als auch Formellogik beeinflussen.
+- Listet externe XBRL-Schemata, Typen, Substitution Groups und Beziehungen.
 
-## 12) Intersection View lesen
+**Wie man sie liest:**
 
-Was die Ansicht zeigt:
+1. Tabellenfilter nach Namespace, Gruppe oder Element für die Abhängigkeitsanalyse verwenden.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-- Paarweise Dimension-Kombinationen je Hypercube.
-- Member-Anzahlen pro Dimension und daraus abgeleitete A x B Kombinationen.
+**Beispiel:** xbrldt:hypercubeItem lässt sich als externe abstrakte Grundlage eines Hypercubes nachweisen, auch wenn es nicht im ESRS-Hauptschema deklariert ist.
 
-Wie man sie liest:
+## 19) Fact Builder
 
-1. Nach Hypercube filtern und die wichtigsten Dimensionspaare identifizieren.
-2. Auf hohe A x B Werte achten: diese Kontexte sind fachlich und technisch komplexer.
-3. Kombinationen fuer Testfall-Design und Priorisierung der Validierung nutzen.
+**Was die Ansicht zeigt:**
 
-Beispiel:
+- Optionale XML-Vorschau für einzelne XBRL-Facts mit lokalen Achsen, Members und Einheiten.
 
-- Wenn ein Hypercube bei ScopeAxis x GeographyAxis eine hohe Kombinationszahl zeigt, sollte fuer jede relevante Region/Scope-Kombination mindestens ein Plausibilitaetstest vorgesehen werden.
+**Wie man sie liest:**
 
-## 13) Validation View lesen
+1. Die Vorschau ersetzt keine vollständige Arelle-DTS- oder Formularprüfung.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Was die Ansicht zeigt:
+**Beispiel:** Ein dimensionaler Fact für eine Country-Achse braucht sowohl den passenden Member als auch eine kompatible Fact-Einheit und Periode.
 
-- Formula-Dateien und die darin gefundenen ESRS-Konzeptverwendungen.
-- Konzept-Hotspots nach Mention-Haeufigkeit.
+## 20) Flow
 
-Wie man sie liest:
+**Was die Ansicht zeigt:**
 
-1. In "Formula-Datei -> Konzepte" die wichtigsten Regeldateien identifizieren.
-2. In "Konzept-Hotspots" auf hohe Mention-Zahlen achten.
-3. Bei Aenderungen an diesen Konzepten gezielt Validierungs-Regressionstests planen.
+- Zeigt den Reporting-Weg von Eingabe über Mapping und Semantik bis Disclosure.
 
-Beispiel:
+**Wie man sie liest:**
 
-- Wenn ein Konzept in vielen Formula-Dateien auftaucht, ist es ein starker Validierungs-Hotspot. Aenderungen sollten mit erweiterten Tests gegen mehrere Disclosure-Kontexte abgesichert werden.
+1. Hohe Verdichtung an Übergängen kann auf Validierungs- oder Datenqualitäts-Engpässe hinweisen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-## 14) Allocation View lesen
+**Beispiel:** Viele Input-Felder, die auf wenige Konzepte laufen, bilden einen möglichen Engpass für Datenqualität und Fehlersuche.
 
-Was die Ansicht zeigt:
+## 21) Graph
 
-- Zuordnung von Section -> Placeholder -> Feld -> Konzept.
-- Section-Summary mit Anzahl der Placeholders je Bereich.
+**Was die Ansicht zeigt:**
 
-Wie man sie liest:
+- Interaktiver Dependency-Graph aus Linkbase-Kanten mit Layer-Filtern.
 
-1. Ueber Section-Summary schnell Schwerpunkte erkennen.
-2. In der Detailtabelle nach fehlendem Konzeptbezug suchen.
-3. Placeholder ohne sinnvolle Feldzuordnung priorisiert bereinigen.
+**Wie man sie liest:**
 
-Beispiel:
+1. Knoten fokussieren, direkte Nachbarn lesen und Knotengrad nicht automatisch als fachliche Wichtigkeit interpretieren.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-- Wenn eine Section viele Placeholders hat, aber mehrere Zeilen ohne Konzept zeigt, ist die Template-Integration dort unvollstaendig und sollte vor dem naechsten Reporting-Lauf nachgezogen werden.
+**Beispiel:** Ein Konzept mit hohem Knotengrad ist ein technischer Hub; fachlich relevant wird es erst nach Prüfung von Layer, Richtung und Nachbarn.
 
-## 15) Stats View lesen
+## 22) Hypercube
 
-Was die Ansicht zeigt:
+**Was die Ansicht zeigt:**
 
-- Layer-Verteilung (Dateien, Kanten, Anteil je Layer).
-- Top-Knoten nach Grad (in/out/gesamt) aus dem Edge-Sample.
-- Source-only und Target-only Knoten als Strukturhinweis.
+- Zeigt Primary Items, Hypercubes, Achsen, Domains, Members, Defaults und `all`/`notAll`-Beziehungen.
 
-Wie man sie liest:
+**Wie man sie liest:**
 
-1. Kantenanteile je Layer gegen Erwartung pruefen (z. B. Definition/Presentation-Balance).
-2. Top-Knoten mit hohem Grad als zentrale Hubs betrachten.
-3. Source-only/Target-only als Hinweise fuer Randbereiche interpretieren (Sample-basiert).
+1. Erst Hypercube und Primary Binding lesen, danach Domain und Default, zuletzt die Members.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-Beispiel:
+**Beispiel:** AdequateWagesByCountryTable kann eine Country-Achse mit leerer Domain und zugleich eine Mitarbeiterachse mit aktivem NA-Default enthalten.
 
-- Ein sehr hoher Degree bei wenigen Knoten weist auf zentrale Drehscheiben hin. Mapping-Aenderungen an diesen Konzepten sollten priorisiert mit End-to-End-Tests abgesichert werden.
+## 23) Hypercube 3D
 
-## 16) Complexity View lesen
+**Was die Ansicht zeigt:**
 
-Was die Ansicht zeigt:
+- Räumliche Navigation durch Hypercube-, Dimensions- und Memberstrukturen.
 
-- Risiko-Score pro Konzept aus vier Signalen:
-    - Dimensionsanzahl,
-    - Enumeration-Signale,
-    - Calculation-Grad,
-    - Formula-Mentions.
+**Wie man sie liest:**
 
-Wie man sie liest:
+1. Hypercube oder Dimension anklicken, Details vergleichen und die Suche zum Kamerafokus verwenden.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
-1. Konzepte mit hohem Score als erste Kandidaten fuer Regressionstests waehlen.
-2. Score-Bestandteile vergleichen, um den Treiber zu verstehen (z. B. viele Dimensionen vs. viele Formeln).
-3. Bei Mapping-Aenderungen zuerst High-Risk-Konzepte absichern.
+**Beispiel:** Ein Hypercube mit vielen umliegenden Dimensionspunkten ist meist komplexer und sollte bei Kontexttests priorisiert werden.
 
-Beispiel:
+## 24) Hypercube Dimension Inventar
 
-- Hat ein Konzept Score >= 20 und gleichzeitig hohen Calculation-Grad, sollte es vor Release mindestens durch Unit-, Integrations- und Strict-Gate-Lauf verifiziert werden.
+**Was die Ansicht zeigt:**
+
+- Filterbare Inventarliste der Cube-Achsen mit Domain-, Member- und Default-Zahlen.
+
+**Wie man sie liest:**
+
+1. Geeignet, um Dimensionslücken und asymmetrisch modellierte Cubes schnell zu finden.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Eine Cube-Achse ohne Default oder Members sollte gegenüber einer vergleichbaren, vollständig gepflegten Achse untersucht werden.
+
+## 25) Impact Heatmap
+
+**Was die Ansicht zeigt:**
+
+- Filterbare Konzept-zu-Section-Heatmap mit Impact-Signalen.
+
+**Wie man sie liest:**
+
+1. Hohe Zellwerte als Priorisierungsimpuls nutzen, anschließend den konkreten Mapping- und Dimensionskontext prüfen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Eine hohe Zelle zeigt Priorität; anschließend sind Mapping, Placeholder und Dimensionen der betroffenen Konzept-Section-Kombination zu prüfen.
+
+## 26) Intersection
+
+**Was die Ansicht zeigt:**
+
+- Berechnet paarweise Dimensionskombinationen und Member-Anzahlen je Hypercube.
+
+**Wie man sie liest:**
+
+1. Große Produkte aus A × B kennzeichnen komplexere Kontext- und Testfälle.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Eine Kombination aus acht Scope-Members und fünf Geography-Members erzeugt 40 theoretische Kontextkombinationen.
+
+## 27) Intersection Risk
+
+**Was die Ansicht zeigt:**
+
+- Priorisiert Dimensionspaare anhand abgeleiteter Risikowerte.
+
+**Wie man sie liest:**
+
+1. Kombinationen mit hohem Risiko bei Release- und Regressionstests zuerst absichern.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Dimensionspaar mit sehr vielen Kombinationen und unvollständigen Defaults erhält höhere Priorität für Release-Tests.
+
+## 28) Layer
+
+**Was die Ansicht zeigt:**
+
+- Gruppiert Dateien und Kanten nach technischen Linkbase-Layern.
+
+**Wie man sie liest:**
+
+1. Bei unerwarteten Beziehungen zuerst die Herkunft und den Layer-Kontext prüfen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Eine fachlich unplausible Kante kann aus der Definition-Linkbase statt der erwarteten Presentation-Linkbase stammen.
+
+## 29) Mapping Flow
+
+**Was die Ansicht zeigt:**
+
+- Verfolgt Datenfeld → Konzept → Hypercube in einer filterbaren Tabelle.
+
+**Wie man sie liest:**
+
+1. Brüche in dieser Kette markieren fehlende oder problematische Zuordnungen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Fehlt zwischen Feld und Konzept das Hypercube, kann ein dimensionales Feld ohne ausreichende Kontextzuordnung vorliegen.
+
+## 30) Master Dashboard
+
+**Was die Ansicht zeigt:**
+
+- Zentraler Sucheinstieg mit kombinierbaren Themenfiltern und lokal gespeicherten Filtern.
+
+**Wie man sie liest:**
+
+1. Die Karten werden nach vorhandenem Ziel, Suchtext und ausgewählten Themen ein- oder ausgeblendet.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Mit Suche nach offline und gleichzeitiger Auswahl von Quality werden nur vorhandene optionale Quality-Ziele angezeigt.
+
+## 31) Matrix
+
+**Was die Ansicht zeigt:**
+
+- Stellt Konzeptindex, Mapping-Felder und Layout-Zuordnung gegenüber.
+
+**Wie man sie liest:**
+
+1. Fehlende und mehrfache Zuordnungen als Integrationshinweise prüfen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Konzept ohne Layout-Zuordnung ist ein Integrationshinweis; ein Konzept mit mehreren Feldern kann eine bewusste Mehrfachabbildung sein.
+
+## 32) Migration Sankey
+
+**Was die Ansicht zeigt:**
+
+- Optionaler Vergleich der Zuordnungen zwischen Set 1 und Revised Draft.
+
+**Wie man sie liest:**
+
+1. Bänder zählen Kandidaten und Projektfeld-Zuordnungen, keine bestätigten regulatorischen Änderungen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein gemeinsames Projektfeld erzeugt eine stärkere Zuordnung als ein Kandidat, der nur zufällig denselben lokalen Namen trägt.
+
+## 33) Reference
+
+**Was die Ansicht zeigt:**
+
+- Verknüpft Taxonomiekonzepte mit ESRS-Referenzen, Mapping-Feldern und Placeholders.
+
+**Wie man sie liest:**
+
+1. Referenzlisten pro Konzept für Nachweis, Scope-Änderung und Implementierung nutzen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Konzept mit ESRS-Referenzen in E1-6 und einer weiteren Disclosure ist bei Scope-Änderungen besonders zu testen.
+
+## 34) Referenznetz
+
+**Was die Ansicht zeigt:**
+
+- Optionales Offline-Netz aller XML-, XSD- und externen Verweise eines Pakets.
+
+**Wie man sie liest:**
+
+1. Suche und Domainfilter zeigen Treffer mit direkten Nachbarn; externe URLs werden erst beim Öffnen abgerufen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Vom XML-Katalog aus können Eingangsdatei, lokales XSD, externe URL und Fragmentziel als zusammenhängender Pfad nachvollzogen werden.
+
+## 35) Report Coverage
+
+**Was die Ansicht zeigt:**
+
+- Optionaler Trichter von Mapping und Scope zu Beispiel-Input und lokaler Instanz.
+
+**Wie man sie liest:**
+
+1. Technische Abdeckung ersetzt keine Bewertung regulatorischer Vollständigkeit.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Field kann im Scope und Mapping vorhanden sein, aber im lokalen Faktbestand fehlen; dann liegt ein technischer Coverage-, nicht zwingend ein Steuerungsfehler vor.
+
+## 36) Rule Coverage Matrix
+
+**Was die Ansicht zeigt:**
+
+- Zeigt die Matrix aus Formula-Datei × Konzept mit Mapping-Hinweisen.
+
+**Wie man sie liest:**
+
+1. Nutze leere und stark belegte Zeilen für gezielte Regel- und Regressionstests.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Eine stark belegte Formeldatei-Konzept-Zeile markiert einen möglichen Validierungs-Hotspot; eine leere Zelle ist nur im Kontext der Regeldatei zu bewerten.
+
+## 37) Scope & Period
+
+**Was die Ansicht zeigt:**
+
+- Analysiert Reporting-Section, Periodentyp und Einheit.
+
+**Wie man sie liest:**
+
+1. Prüfe, ob Scope, Zeitraum und Datentyp zum vorgesehenen Berichtsfeld passen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein instant-Konzept darf nicht mit einem duration-Kontext kombiniert werden, nur weil dasselbe Feld im Mapping vorhanden ist.
+
+## 38) Stats
+
+**Was die Ansicht zeigt:**
+
+- Zeigt Layer-Verteilung, Kantenanteile und Knoten-Hubs.
+
+**Wie man sie liest:**
+
+1. Source-only und Target-only Knoten als sampleabhängige Randbereiche interpretieren.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Knoten mit sehr hohem Degree verdient End-to-End-Tests, besitzt aber nicht automatisch eine höhere fachliche Priorität.
+
+## 39) Sunburst Explorer
+
+**Was die Ansicht zeigt:**
+
+- Optionaler synchroner Drill-down nach Thema, Standard, Angabe, Typ und Element.
+
+**Wie man sie liest:**
+
+1. Die Gewichtung kann zwischen Datenpunkten, Dimensionen, Mapping, Facts und Referenzen wechseln.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Wechsel der Gewichtung von Referenzen auf Facts verändert die Flächengröße, nicht die zugrunde liegende Themenhierarchie.
+
+## 40) Traceability Matrix
+
+**Was die Ansicht zeigt:**
+
+- Verbindet Konzept, Referenz, Mapping-Feld und Placeholder.
+
+**Wie man sie liest:**
+
+1. Filter nach fehlenden Gliedern nutzen, um Nachweis- oder Integrationslücken zu lokalisieren.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Eine Zeile mit Konzept und Referenz, aber ohne Feld und Placeholder, weist auf eine fachlich belegte, im Template noch nicht umgesetzte Kette hin.
+
+## 41) Tree
+
+**Was die Ansicht zeigt:**
+
+- Zeigt die Presentation-Hierarchie mit rollenweise geöffnetem Drill-down.
+
+**Wie man sie liest:**
+
+1. Suche berücksichtigt geschlossene Rollen; Leaf-Knoten als konkrete reportbare Positionen lesen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Emissionszweig mit getrennten Scope-1-, Scope-2- und Scope-3-Knoten zeigt die fachliche Untergliederung in der Präsentationshierarchie.
+
+## 42) Treemap
+
+**Was die Ansicht zeigt:**
+
+- Optionaler Flächenvergleich derselben Themenhierarchie in beiden Taxonomien.
+
+**Wie man sie liest:**
+
+1. Flächengrößen proportional lesen und absolute Zahlen in Kacheln und Ergebnisliste kontrollieren.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Eine große Fläche zeigt die gewählte Gewichtung; die absolute Zahl daneben ist für den Vergleich entscheidend.
+
+## 43) Übersicht
+
+**Was die Ansicht zeigt:**
+
+- Gruppierter Einstieg zu Struktur, Quality und Coverage mit 17, 14 beziehungsweise 12 Karten, sofern alle optionalen Ziele vorhanden sind.
+
+**Wie man sie liest:**
+
+1. Die Zahlen zählen verfügbare Ansichten; sie sind weder Befunde noch Taxonomieelemente.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Struktur · 17, Quality · 14 und Coverage · 12 sind Kartenzahlen nach verfügbaren Zielen, nicht 43 Prüf- oder Fehlerbefunde.
+
+## 44) Validation
+
+**Was die Ansicht zeigt:**
+
+- Zeigt Formula-Dateien, darin verwendete Konzepte und Konzept-Hotspots.
+
+**Wie man sie liest:**
+
+1. Änderungen an häufig referenzierten Konzepten gegen mehrere Disclosure-Kontexte testen.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein Konzept, das in mehreren Formula-Dateien erwähnt wird, sollte bei einer Änderung gegen alle betroffenen Disclosure-Kontexte regressionsgetestet werden.
+
+## 45) Validation & Assurance Center
+
+**Was die Ansicht zeigt:**
+
+- Optionale Ergebnis- und Prüfoberfläche für Arelle, Modelle, Facts und DTS.
+
+**Wie man sie liest:**
+
+1. Meldungen und Berichtsdaten können vertraulich sein; Ergebnisse sind zusätzliche Analysen, kein Freigabegate.
+2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
+
+**Beispiel:** Ein fehlerfreies synthetisches Modell belegt nur den geprüften Testfall; die Managementansicht darf nicht mit einer vollständigen regulatorischen Freigabe verwechselt werden.
