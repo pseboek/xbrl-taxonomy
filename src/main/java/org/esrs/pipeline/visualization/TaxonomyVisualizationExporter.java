@@ -5116,6 +5116,7 @@ public class TaxonomyVisualizationExporter {
 
     private String offlineCards(Path page, boolean dashboard) {
         List<OfflineView> views = List.of(
+            new OfflineView("Validation & Assurance Center", "assurance/index.html", "Arelle, Prüfmeldungen und Berichtsanalyse", "Quality"),
             new OfflineView("Referenznetz", "taxonomy-reference-network.html", "Netzwerk der XML-, XSD- und externen Verweise dieser Version", "Struktur"),
             new OfflineView("ESRS Taxonomy Explorer", "../comparison/index.html", "Portal für den Vergleich von Set 1 und Revised Draft", "Struktur"),
             new OfflineView("Evolution Dashboard", "../comparison/taxonomy-evolution-dashboard.html", "Paketstruktur und Kennzahlen beider Versionen", "Struktur"),

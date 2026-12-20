@@ -10,6 +10,30 @@ from model import extract
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
+PANELS = {
+    "levels": ("Validierungsstufen", "Arelle-Meldungen nach Quelle und Regelgruppe. Keine Prozentwerte ohne Prüfumfang."),
+    "findings": ("Meldungen", "Regelcode, Schweregrad und Originalfundstellen."),
+    "models": ("Modelle", "Tatsächlich von Arelle geladene Daten."),
+    "facts": ("Fact Explorer", "Normalisierte Werte. Zeitintervalle verwenden das exklusive Ende gemäß XBRL."),
+    "documents": ("DTS Explorer", "Geladene Dokumente und ihre direkten Referenzen."),
+}
+
+
+def summarize(result):
+    counts = {}
+    for row in result["findings"]:
+        code = row["code"].split(":")[0]
+        key = row["source"], code, row["level"]
+        counts[key] = counts.get(key, 0) + 1
+    result["levels"] = [dict(source=s, category=c, level=l, count=n) for (s, c, l), n in counts.items()]
+
+
+def render(target, result):
+    template = (ROOT / "templates" / "assurance" / "center.html").read_text("utf8")
+    panels = [dict(id=k, title=t, description=desc, rows=result[k]) for k, (t, desc) in PANELS.items()]
+    data = json.dumps(panels, separators=(",", ":")).replace("<", "\\u003c")
+    html = template.replace("{{date}}", result["date"]).replace("{{data}}", data)
+    (target / "index.html").write_text(html, "utf8")
 
 
 def findings(log, source):
@@ -48,6 +72,8 @@ def analyze(args, date):
     result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[])
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
+    summarize(result)
+    render(target, result)
     (target / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf8")
     print(date, target, len(result["findings"]), "Meldungen")
 

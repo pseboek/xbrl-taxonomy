@@ -86,6 +86,8 @@ Arelle Results liest beim Generieren `arelle-xbrl.log` und `arelle-ixbrl.log` au
 
 Nach Erzeugung beider Beispielberichte: `python -B scripts/assurance/run.py` mit Python 3.12 und `arelle-release==2.48.1`. Optional `--date 2026-08-30`, `--output <Ausgabewurzel>` und wiederholt `--package <lokales Taxonomiepaket>`. Arelle arbeitet offline; die erforderlichen Taxonomien müssen im Cache oder als Pakete vorliegen. Strukturierte Meldungen samt Original-Logs stehen unter `output/<datum>/assurance/results.json`. Nur vertrauenswürdige lokale Eingaben verwenden. Ergebnisse können vertrauliche Berichts- und Pfaddaten enthalten.
 
+Die Offline-Ansicht `output/<datum>/assurance/index.html` enthält Filter, Suche, JSON-Export, Modell-, Fact- und DTS-Explorer. Der nächste Java-Visualisierungsexport nimmt das Center in Übersicht und Dashboard auf. Die Prüfung ist eine zusätzliche Analyse, kein Ersatz für den Produktions-Gate oder eine regulatorische Freigabe.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
