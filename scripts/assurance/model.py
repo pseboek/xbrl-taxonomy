@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 
 from arelle.ModelValue import QName
 from arelle.ValidateDuplicateFacts import getDuplicateFactSets
+from arelle.ValidateXbrlDimensions import isFactDimensionallyValid
 from arelle.XmlValidateConst import VALID
 
 
@@ -82,6 +83,13 @@ def extract(model, source, result):
     facts.sort(key=lambda f: f.objectIndex)
     rows = [fact_row(f, source, n) for n, f in enumerate(facts, 1)]
     result["facts"].extend(rows)
+    for fact, row in zip(facts, rows, strict=True):
+        state = "Nicht geprüft"
+        if model.hasXDT and fact.context is not None and fact.concept is not None and fact.isItem:
+            state = "Zulässig" if isFactDimensionallyValid(model, fact) else "ERROR · unzulässig"
+        result["dimensions"].append(dict(status=state, source=source, concept=row["concept"],
+                                         context=row["context"], dimensions=row["dimensions"],
+                                         count=len(row["dimensions"]), line=row["line"]))
     by_id = {f.objectIndex: r for f, r in zip(facts, rows, strict=True)}
     for group in getDuplicateFactSets(facts, includeSingles=False):
         items = [by_id[f.objectIndex] for f in group.facts]
