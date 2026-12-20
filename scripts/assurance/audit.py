@@ -1,7 +1,7 @@
 """Persist comparable local run summaries separately from synthetic checks."""
 
 from datetime import datetime, timezone
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from importlib.metadata import version
 from pathlib import Path
 import subprocess
@@ -11,6 +11,35 @@ import json
 def digest(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
+
+
+def issues(result):
+    groups = {}
+    for section, accepted in {
+        "findings": {"INFO", "DEBUG"},
+        "reconciliation": {"Identisch"},
+        "duplicates": {"Konsistent", "Identisch"},
+        "dimensions": {"Zulässig"},
+        "calculations": {"Intervalle überlappen", "Keine Summe berichtet"},
+        "business": {"OK"},
+        "article8": {"Rechnerisch konsistent"},
+        "crossReport": {"Innerhalb Toleranz"},
+        "disclosures": {"Wert vorhanden", "nicht wesentlich", "nicht anwendbar", "freiwillig", "Übergang"},
+        "suite": {"pass"},
+        "esef": {"Lauf abgeschlossen"},
+        "anchors": {"Verknüpft"},
+    }.items():
+        for row in result.get(section) or []:
+            state = row.get("status", row.get("level"))
+            if state in accepted:
+                continue
+            key = json.dumps([result["date"], section, row], sort_keys=True)
+            code = sha256(key.encode()).hexdigest()[:20]
+            if code not in groups:
+                groups[code] = dict(id=code, status="Offen", category=section, finding=state,
+                                    source=row.get("source"), details=row, count=0)
+            groups[code]["count"] += 1
+    return list(groups.values())
 
 
 def evidence(args, result, base):
