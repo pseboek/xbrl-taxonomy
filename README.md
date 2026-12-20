@@ -74,6 +74,8 @@ Fact Builder erstellt eine XML-Vorschau für einen einzelnen Datenpunkt. Lokale 
 
 Datatype & Unit Explorer: Vergleich der nicht abstrakten Items nach Typ, Kategorie oder Periodentyp. Die Einheitenansicht zählt dagegen einzelne Instanz-Facts.
 
+Dimension Chord zählt für jedes Paar lokaler Achsen die gemeinsamen Hypercube-Rollen-Kombinationen. Klicks auf Knoten und Linien filtern die zugehörigen Netze.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
