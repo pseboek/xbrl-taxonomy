@@ -8,11 +8,12 @@ from pathlib import Path
 from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
-from business import business_rules, disclosures
+from business import business_rules, disclosures, materiality
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "materiality": ("Doppelte Wesentlichkeit", "Importierte Bewertungen 0–5, keine automatische Festlegung. Punkt anklicken, um nach Standard zu filtern."),
     "disclosures": ("Disclosure-Matrix", "Nur Angaben des importierten Prüfplans. Vorhandene Werte belegen keine vollständige Erfüllung."),
     "business": ("CSRD-Plausibilität", "Interne Beispielregeln an XBRL-Facts. Keine verbindlichen gesetzlichen Regeln."),
     "suite": ("ESEF Conformance", "Ergebnisse einer separat ausgeführten lokalen Testsuite. Kein Nachweis für ein einzelnes Filing."),
@@ -129,6 +130,8 @@ def analyze(args, date):
     result["business"] = list(business_rules(config, result["facts"], date))
     result["synthetic"] = inputs.get("synthetic", False)
     result["disclosures"] = list(disclosures(inputs["disclosures"], result["facts"], date)) if inputs.get("disclosures") else None
+    result["materiality"] = (list(materiality(inputs["topics"], result["disclosures"] or []))
+                             if inputs.get("topics") else None)
     summarize(result)
     render(target, result)
     (target / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf8")

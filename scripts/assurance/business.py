@@ -22,6 +22,16 @@ def aspects(r):
     return r["entity"], r["period"], r["dimensions"], r["unit"]
 
 
+def materiality(topics, matrix):
+    for item in topics:
+        if not all(0 <= item[k] <= 5 for k in ("impact", "financial")):
+            raise ValueError("Wesentlichkeitswerte müssen zwischen 0 und 5 liegen")
+        linked = [r for r in matrix if r["standard"] == item["standard"]]
+        yield dict(status=item["standard"], topic=item["topic"], impact=item["impact"], financial=item["financial"],
+                   owner=item["owner"], iro=item["iro"], count=len(linked),
+                   disclosures=[(r["requirement"], r["concept"], r["status"]) for r in linked])
+
+
 def disclosures(plan, facts, date):
     index = by_concept(facts)
     for item in plan:

@@ -98,6 +98,8 @@ Interne Plausibilität: `--rules <JSON>` ersetzt die versionierten Beispiele in 
 
 Optionaler Prüfplan: `--date 2026-08-30 --inputs scripts/assurance/synthetic.json` zeigt ausdrücklich synthetische Beispieldaten. Eigene JSON-Dateien müssen zum Datum passen. `disclosures` enthält Standard, Angabe, Paragraph, lokales Konzept und dokumentierte Anwendbarkeit (`anwendbar`, `nicht anwendbar`, `nicht wesentlich`, `Übergang`, `freiwillig`, `offen`). Keine automatische Ableitung einer Berichtspflicht.
 
+`topics` im Prüfplan liefert IRO, Verantwortliche und beide Wesentlichkeitswerte von 0 bis 5. Die interaktive Matrix verknüpft diese mit Planzeilen desselben Standards.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
