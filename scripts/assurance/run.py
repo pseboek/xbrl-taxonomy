@@ -9,11 +9,12 @@ from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
 from model import extract, reconcile
 from business import article8, business_rules, cross_report, disclosures, materiality
-from audit import evidence, history
+from audit import evidence, history, issues
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "issues": ("Issue Workbench", "Lokale Bearbeitungsnotizen pro Befund. Vor dem Schließen JSON exportieren. Kein automatischer Prüfnachweis."),
     "evidence": ("Prüfnachweise", "SHA-256 lokaler Eingaben und verfügbarer DTS-Dateien. Remote-URIs ohne Dateipfad sind nicht gehasht."),
     "history": ("Verlauf", "UTC-Läufe derselben ESRS-Version, neueste zuerst. Count = Fact-Vorkommen aller Quellen."),
     "crossReport": ("IFRS ↔ ESRS", "Nur konfigurierte Vergleichspaare mit gleicher Entity, Periode, Einheit und Dimensionen. Differenz = ESRS minus IFRS."),
@@ -143,6 +144,7 @@ def analyze(args, date):
     result["materiality"] = (list(materiality(inputs["topics"], result["disclosures"] or []))
                              if inputs.get("topics") else None)
     summarize(result)
+    result["issues"] = issues(result)
     archive = history(target, result, args.profile or "XBRL")
     result["evidence"] = list(evidence(args, result, base))
     result["rules"] = config

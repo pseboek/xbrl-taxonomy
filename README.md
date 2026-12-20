@@ -108,6 +108,8 @@ Jeder abgeschlossene Lauf ergänzt `assurance/history/` um eine UTC-Zusammenfass
 
 `assurance/evidence/<Run-ID>.json` archiviert je Lauf Ergebnisse, Regelkonfiguration, Git-Revision, Arelle-Version und Prüfsummen lokaler Eingaben. Es handelt sich nicht um ein revisionssicheres Archiv. Remote-URIs ohne lokalen Dateipfad sind nicht gehasht; Originaldateien und vollständige Suite separat sichern.
 
+Issue Workbench: Status, Zuständigkeit und Kommentare im Browser bearbeiten, Filter aufheben und JSON exportieren. Beim nächsten Öffnen über den Dateiimport wieder einlesen. Die Zuordnung nutzt eine ID aus Datum, Kategorie und vollständigem Befund; geänderte Befunde erhalten neue IDs. Bearbeitung verändert die Prüfnachweise nicht.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

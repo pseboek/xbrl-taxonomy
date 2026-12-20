@@ -38,12 +38,33 @@ function node(tag,text){const el=document.createElement(tag);el.textContent=text
 const statusOf=r=>r.status||r.level||r.source||'';
 const text=x=>x==null?'–':typeof x==='object'?JSON.stringify(x):String(x);
 let panel,filtered;
+const states=['Offen','In Prüfung','Korrigiert','Verifiziert'];
+function editIssues(){
+  const file=node('input','');file.type='file';file.accept='.json';file.setAttribute('aria-label','Bearbeitungsstand importieren');
+  file.onchange=async()=>{
+    if(!file.files.length)return;
+    const target=panel;
+    try{
+      const incoming=JSON.parse(await file.files[0].text());
+      if(panel!==target)return;
+      if(!Array.isArray(incoming)||incoming.some(r=>!states.includes(r.status)||typeof r.id!=='string'))throw Error('Ungültige Befundliste');
+      let n=0;
+      for(const r of panel.rows){
+        const found=incoming.find(x=>x.id===r.id);
+        if(found){r.status=found.status;r.owner=String(found.owner||'');r.comment=String(found.comment||'');n++}
+      }
+      openPanel();$('empty').textContent=n+' Bearbeitungsstände importiert.';
+    }catch(error){$('empty').textContent='Importfehler: '+error.message}
+  };
+  $('extra').append(node('p','Exportierte Befundliste importieren:'),file);
+}
 function draw(){
   const rows=panel.rows||[];
   const q=$('search').value.trim().toLowerCase();
   filtered=rows.filter(r=>(!$('filter').value||statusOf(r)===$('filter').value)&&Object.values(r).some(v=>text(v).toLowerCase().includes(q)));
   const keys=[...new Set(filtered.flatMap(Object.keys))];
   $('head').replaceChildren();$('body').replaceChildren();$('extra').replaceChildren();
+  if(panel.id==='issues')editIssues();
   if(panel.id==='article8')for(const r of filtered){
     const bar=node('div','');bar.style.cssText='display:flex;overflow:hidden;border-radius:8px;margin-bottom:12px';
     for(const [key,percent] of Object.entries(r.shares)){
@@ -73,6 +94,14 @@ function draw(){
     const tr=node('tr','');
     for(const k of keys){
       const td=node('td',text(row[k]));
+      if(panel.id==='issues'&&['status','owner','comment'].includes(k)){
+        const control=node(k==='status'?'select':'input','');
+        control.setAttribute('aria-label',k+' '+row.id);
+        if(k==='status')for(const state of states)control.add(new Option(state,state));
+        control.value=row[k];control.oninput=()=>{row[k]=control.value};
+        if(k==='status')control.onchange=openPanel;
+        td.replaceChildren(control);
+      }
       if(k==='count'&&typeof row[k]==='number'){
         const meter=node('meter','');meter.max=max;meter.value=row[k];td.append(meter);
       }
@@ -93,6 +122,7 @@ function openPanel(){
   panel=panels.find(p=>p.id===location.hash.slice(1))||panels[0];
   $('title').textContent=panel.title;$('description').textContent=panel.description;
   $('search').value='';$('filter').replaceChildren(new Option('Alle',''));
+  if(panel.id==='issues')for(const r of panel.rows){r.owner??='';r.comment??=''}
   for(const s of new Set((panel.rows||[]).map(statusOf)))if(s)$('filter').add(new Option(s,s));
   for(const b of $('nav').children)b.classList.toggle('active',b.dataset.id===panel.id);
   draw();
