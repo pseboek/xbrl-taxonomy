@@ -4,6 +4,8 @@ from decimal import Decimal
 from collections import Counter, defaultdict
 
 from arelle.ModelValue import QName
+from arelle import XbrlConst
+from arelle.ValidateXbrlCalcs import rangeValue
 from arelle.ValidateDuplicateFacts import getDuplicateFactSets
 from arelle.ValidateXbrlDimensions import isFactDimensionallyValid
 from arelle.XmlValidateConst import VALID
@@ -78,11 +80,49 @@ def fact_row(fact, source, number):
                 value=None if fact.isNil else value_text(fact.xValue) if valid else fact.textValue)
 
 
+def calculations(model, source, facts):
+    groups = defaultdict(list)
+    for arcrole in XbrlConst.summationItems:
+        for arc in model.relationshipSet(arcrole).modelRelationships:
+            groups[arcrole, arc.linkrole, arc.fromModelObject.qname].append(arc)
+    usable = defaultdict(list)
+    for f in facts:
+        if f.isNumeric and not f.isNil and f.xValid >= VALID and f.unit is not None and f.context is not None:
+            usable[f.qname].append(f)
+    for (arcrole, role, total), arcs in groups.items():
+        for fact in usable.get(total) or [None]:
+            parts, missing = [], []
+            low = high = Decimal(0)
+            if fact is not None:
+                for arc in arcs:
+                    child = arc.toModelObject.qname
+                    matches = [f for f in usable[child] if f.context.isEqualTo(fact.context) and f.unit.isEqualTo(fact.unit)]
+                    bounds = {rangeValue(f)[:2] for f in matches}
+                    if len(bounds) != 1:
+                        missing.append(child.clarkNotation)
+                        continue
+                    weight = Decimal(str(arc.weight))
+                    minimum, maximum = sorted(x * weight for x in bounds.pop())
+                    low += minimum
+                    high += maximum
+                    parts.append(dict(name=child.clarkNotation, weight=str(weight), value=str(matches[0].xValue)))
+            status = "Keine Summe berichtet" if fact is None else "Prüfen · fehlend/mehrdeutig"
+            if fact is not None and not missing:
+                a, b = rangeValue(fact)[:2]
+                status = "Intervalle überlappen" if low <= b and high >= a else "Abweichung"
+            yield dict(source=source, status=status, concept=total.clarkNotation,
+                       context=fact.contextID if fact is not None else None,
+                       value=str(fact.xValue) if fact is not None else None,
+                       interval=[str(low), str(high)] if parts and not missing else None,
+                       components=parts, missing=missing, role=role, arcrole=arcrole)
+
+
 def extract(model, source, result):
     facts = list(model.factsInInstance)
     facts.sort(key=lambda f: f.objectIndex)
     rows = [fact_row(f, source, n) for n, f in enumerate(facts, 1)]
     result["facts"].extend(rows)
+    result["calculations"].extend(calculations(model, source, facts))
     for fact, row in zip(facts, rows, strict=True):
         state = "Nicht geprüft"
         if model.hasXDT and fact.context is not None and fact.concept is not None and fact.isItem:
