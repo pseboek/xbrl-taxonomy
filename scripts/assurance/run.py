@@ -6,6 +6,7 @@ from pathlib import Path
 
 from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
+from model import extract
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
@@ -36,13 +37,15 @@ def validate(path, source, args, result):
         result["findings"].extend(findings(log, source))
         if not success or not models or models[0].modelDocument is None or not log["log"]:
             raise RuntimeError(f"{source}: Arelle-Lauf unvollständig: {log['log'][:3]}")
+        for model in models:
+            extract(model, source, result)
 
 
 def analyze(args, date):
     base = args.output / date
     target = base / "assurance"
     target.mkdir(parents=True, exist_ok=True)
-    result = dict(date=date, logs={}, findings=[])
+    result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[])
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
     (target / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf8")
