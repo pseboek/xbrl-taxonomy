@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} | Referenznetz</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none}
+body{margin:0;background:#f6f8fb;color:#152b43;font:14px/1.45 system-ui,sans-serif}
+header,nav,.row,button{display:flex;align-items:center;gap:10px}
+header{padding:18px 24px;justify-content:space-between;background:white;border-bottom:1px solid #dae2eb}
+h1{font-size:clamp(17px,2vw,24px);letter-spacing:-.04em;margin:2px 0}
+small,h2{font-size:11px;letter-spacing:.12em;font-weight:750;text-transform:uppercase;color:#50718d;margin:0}
+button,input,select{font:inherit;border:1px solid #d7e1eb;background:white;color:inherit;padding:8px 11px;border-radius:9px;min-width:0}
+button,select{cursor:pointer}
+button:hover,button:focus-visible{background:#e5effa}
+button:disabled{opacity:.45;cursor:default}
+nav{padding:12px 24px;flex-wrap:wrap;gap:7px}
+nav button{font-size:13px;gap:7px}
+nav [aria-pressed=false]{opacity:.55;text-decoration:line-through}
+i{background:var(--c);width:10px;height:10px;border-radius:50%;flex:none}
+#stats{margin-left:auto;color:#47627a;font-size:13px}
+body{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100dvh}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:0 20px 18px}
+section,aside{background:white;border:1px solid #dce5ed;border-radius:16px;min-height:0;min-width:0}
+section{position:relative;background:radial-gradient(#264663 0.7px,transparent 1px) 0 0/21px 21px,#0d2036;color:white;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#tip,.tools,footer{position:absolute;left:16px}
+.tools{top:16px}
+.tools button{background:#193751;border-color:#35516b;font-size:16px;padding:6px 12px}
+.tools button:hover{background:#305579}
+footer{bottom:13px;font-size:12px;color:#b6cce1;pointer-events:none;background:#0d2036db;padding:3px}
+#tip{pointer-events:none;max-width:min(340px,90%);background:#fff;color:#152b43;border-radius:8px;padding:9px;overflow-wrap:anywhere;box-shadow:0 6px 20px #071a3355}
+aside{display:flex;flex-direction:column;padding:16px;gap:12px}
+aside input,aside select{width:100%}
+#detail{overflow-wrap:anywhere;overflow:auto;max-height:38%;background:#edf4fb;padding:12px;border-radius:9px;font-size:13px;flex-shrink:0}
+#detail strong{display:block;font-size:16px;margin:6px 0}
+#detail a{color:#005fa8}
+#list{overflow:auto;flex:1}
+#list button{text-align:left;width:100%;border:0;border-radius:7px;border-bottom:1px solid #eff3f7;padding:10px 6px;font-size:13px}
+#list span{overflow-wrap:anywhere}
+#list em{display:block;color:#536d85;font:12px/1.5 system-ui}
+#list b{margin-left:auto;font-size:12px;color:#506b83}
+.row{justify-content:space-between}
+#empty{position:absolute;top:45%;text-align:center;width:100%;pointer-events:none}
+@media(max-width:820px){
+ body{display:block}main{grid-template-columns:1fr;padding:0 10px 12px}section{height:54dvh;min-height:320px}aside{height:480px}
+ header{flex-wrap:wrap}header div{min-width:0;overflow-wrap:anywhere}
+ header,nav{padding:10px}nav button{padding:5px 7px}#stats{width:100%}footer{font-size:10px}
+}
+</style>
+<header>
+ <div><small>ESRS &nbsp; / &nbsp; Referenznetz &nbsp; · &nbsp; {{date}}</small><h1>{{title}}</h1></div>
+ <button id="reset">Zurücksetzen</button>
+</header>
+<nav aria-label="Knotentypen"><span id="stats" aria-live="polite"></span></nav>
+<main>
+ <section>
+  <canvas aria-label="Referenznetz. Alle Knoten sind auch über die Ergebnisliste auswählbar."></canvas>
+  <div class="tools row"><button id="plus" aria-label="Vergrößern">+</button><button id="minus" aria-label="Verkleinern">−</button><button id="fit">Einpassen</button></div>
+  <div id="empty" hidden>Keine Treffer – Suche oder Filter ändern</div>
+  <div id="tip" hidden></div>
+  <footer>Mausrad: Zoom &nbsp; · &nbsp; Ziehen: Verschieben &nbsp; · &nbsp; Klick: Nachbarn &nbsp; · &nbsp; Esc: Zurück</footer>
+ </section>
+ <aside>
+  <input id="search" type="search" aria-label="Knoten suchen" placeholder="Datei, Pfad, URL oder Fragment suchen …">
+  <select id="domain" aria-label="Domain filtern"><option value="">Alle Domains und Paketdateien</option></select>
+  <div id="detail" hidden></div>
+  <div class="row"><h2 id="heading"></h2><button id="back" hidden>← Übersicht</button></div>
+  <div id="list"></div>
+ </aside>
+</main>
+<script type="application/json" id="graph">{{data}}</script>
+<script>
+const $ = id => document.getElementById(id);
+const {nodes,edges} = JSON.parse($('graph').textContent);
+const groups = {
+  xsd:['XSD','#49d6ee',-140,-50,55],
+  xml:['XML','#42d6a0',-390,-30,185],
+  external:['Externe XSD/XML','#ffb756',55,-212,137],
+  web:['Weblinks','#a692ff',383,0,231],
+  uri:['URI-Kennungen','#6da4ff',-40,184,163],
+  missing:['Fehlt im Paket','#ff7381',-315,220,30]
+};
+const active = new Set(Object.keys(groups));
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+let visible=[], links=[], selected=null, hover=null, drag=null, scale=1, ox=0, oy=0, w=0, h=0;
+const format = n => n.toLocaleString('de-DE');
+function element(tag,text){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  return el;
+}
+function dot(kind){
+  const el=document.createElement('i');
+  el.style.setProperty('--c',groups[kind][1]);
+  return el;
+}
+for(const [id,n] of nodes.entries()){
+  const url=n.url || (n.path.startsWith('http') ? n.path : '');
+  n.host=url ? new URL(url).hostname : '';
+  n.name=n.path.split('/').filter(Boolean).pop();
+  n.search=(n.path+' '+url).toLowerCase();
+  n.id=id;
+  n.degree=0;
+}
+for(const [a,b] of edges){nodes[a].degree++;nodes[b].degree++}
+const ranked=[...nodes].sort((a,b)=>b.degree-a.degree || a.path.localeCompare(b.path));
+for(const host of [...new Set(nodes.map(n=>n.host).filter(Boolean))].sort()){
+  $('domain').add(new Option(host,host));
+}
+for(const [key,[label]] of Object.entries(groups)){
+  const count=nodes.filter(n=>n.kind===key).length;
+  if(!count)continue;
+  const btn=element('button',label+' '+format(count));
+  btn.prepend(dot(key));
+  btn.setAttribute('aria-pressed','true');
+  btn.onclick=()=>{
+    if(active.has(key))active.delete(key);else active.add(key);
+    btn.setAttribute('aria-pressed',String(active.has(key)));
+    update();
+  };
+  $('stats').before(btn);
+}
+function update(focus=null){
+  selected=focus;
+  hover=null;
+  $('tip').hidden=true;
+  const query=$('search').value.trim().toLowerCase(), domain=$('domain').value;
+  const matches=ranked.filter(n=>active.has(n.kind) && (!domain || n.host===domain) && n.search.includes(query));
+  const hits=new Set(matches.map(n=>n.id));
+  const ids=focus ? new Set([focus.id]) : new Set(hits);
+  links=edges.filter(([a,b])=>{
+    if(focus ? a!==focus.id && b!==focus.id :
+       !active.has(nodes[a].kind) || !active.has(nodes[b].kind) || (!hits.has(a) && !hits.has(b))) return false;
+    ids.add(a);ids.add(b);
+    return true;
+  });
+  visible=ranked.filter(n=>ids.has(n.id));
+  $('stats').textContent=`${format(visible.length)} Knoten · ${format(links.length)} Verbindungen`;
+  $('empty').hidden=!!visible.length;
+  $('detail').hidden=$('back').hidden=!focus;
+  $('list').replaceChildren();
+  $('list').scrollTop=0;
+  function row(n,caption,count){
+    const btn=element('button',''), text=element('span',n.name);
+    text.append(element('em',caption));
+    btn.append(dot(n.kind),text,element('b',format(count)));
+    btn.title=n.path;
+    btn.onclick=()=>update(n);
+    btn.onmouseenter=()=>{hover=n;draw()};
+    btn.onmouseleave=()=>{hover=null;draw()};
+    $('list').append(btn);
+  }
+  if(focus){
+    $('detail').replaceChildren(element('small',groups[focus.kind][0]),element('strong',focus.name),element('div',focus.path));
+    if(focus.host){
+      const a=element('a','Original-URL öffnen ↗');
+      a.href=focus.url || focus.path;
+      a.target='_blank';a.rel='noopener noreferrer';
+      $('detail').append(a);
+    }
+    $('heading').textContent=`Alle Verweise (${links.length})`;
+    for(const [a,b,counts] of links){
+      const out=a===focus.id;
+      const labels=Object.entries(counts).map(([k,v])=>`${k} × ${format(v)}`).join(', ');
+      row(nodes[out?b:a],(out?'→ Ziel · ':'← Quelle · ')+labels,Object.values(counts).reduce((x,y)=>x+y,0));
+    }
+  }else{
+    $('heading').textContent=`${format(matches.length)} Treffer · nach Verbindungen`;
+    for(const n of matches)row(n,n.host || groups[n.kind][0],n.degree);
+  }
+  for(const key in groups){
+    const members=visible.filter(n=>n.kind===key && n!==focus);
+    const [,,x,y,r]=groups[key];
+    members.forEach((n,i)=>{
+      const radius=r*Math.sqrt(i/members.length);
+      n.x=x+radius*Math.cos(i*2.4);
+      n.y=y+radius*Math.sin(i*2.4);
+      n.hit=hits.has(n.id);
+    });
+  }
+  if(focus){focus.x=0;focus.y=-22;focus.hit=true}
+  fit();
+}
+function fit(){
+  if(!w || !h)return;
+  if(!visible.length){ctx.clearRect(0,0,w,h);return}
+  const xs=visible.map(n=>n.x),ys=visible.map(n=>n.y);
+  const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
+  scale=Math.min(3,(w-88)/(right-left+48),(h-124)/(bottom-top+48));
+  ox=w/2-(left+right)*scale/2;oy=h/2+10-(top+bottom)*scale/2;
+  draw();
+}
+const X=n=>n.x*scale+ox, Y=n=>n.y*scale+oy;
+function size(n){
+  const big=n===selected || n.kind==='missing' || n.kind==='xsd';
+  return Math.max(2,Math.min(big?14:9,(big?10:2.6+Math.log2(n.degree+1)*.48)*Math.sqrt(scale)));
+}
+function draw(){
+  ctx.clearRect(0,0,w,h);
+  if(!visible.length)return;
+  const near=new Set([hover]);
+  for(const [a,b] of links){
+    const s=nodes[a],t=nodes[b],hot=s===hover || t===hover;
+    if(hot){near.add(s);near.add(t)}
+    ctx.globalAlpha=hot ? .85 : hover ? .025 : links.length>1500 ? .055 : links.length>100 ? .18 : .55;
+    ctx.strokeStyle=hot?'#fff':groups[t.kind][1];
+    ctx.lineWidth=hot?1.6:.8;
+    ctx.beginPath();ctx.moveTo(X(s),Y(s));ctx.lineTo(X(t),Y(t));ctx.stroke();
+  }
+  for(const n of visible){
+    ctx.globalAlpha=hover && !near.has(n) ? .2 : !selected && !n.hit ? .45 : 1;
+    ctx.fillStyle=groups[n.kind][1];
+    ctx.beginPath();ctx.arc(X(n),Y(n),size(n),0,2*Math.PI);ctx.fill();
+    if(n===hover || n===selected || n.kind==='xsd'){
+      ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1;
+  ctx.font='600 12px system-ui';
+  const boxes=[];
+  const labels=[hover,selected,...visible.filter(n=>n.kind==='missing'||n.kind==='xsd'),...visible.filter(n=>n.hit || selected)];
+  for(const n of new Set(labels)){
+    if(!n || boxes.length>=Math.max(7,scale*6))continue;
+    const label=n.name.length>30?'…'+n.name.slice(-29):n.name;
+    const width=ctx.measureText(label).width+14;
+    const x=Math.max(4,Math.min(w-width-4,X(n)-width/2)),y=Y(n)+size(n)+4;
+    if(X(n)<0 || X(n)>w || y<0 || y>h-27 || boxes.some(b=>x<b.x+b.width+4 && x+width+4>b.x && Math.abs(y-b.y)<26))continue;
+    boxes.push({x,y,width});
+    ctx.fillStyle='#091b30ed';ctx.fillRect(x,y,width,22);
+    ctx.fillStyle='#f0f7ff';ctx.fillText(label,x+7,y+15);
+  }
+}
+function zoom(factor,x=w/2,y=h/2){
+  const next=Math.min(25,Math.max(.08,scale*factor));
+  ox=x-(x-ox)*next/scale;oy=y-(y-oy)*next/scale;scale=next;draw();
+}
+function pick(e){
+  let best=null,dist=Infinity;
+  for(const n of visible){
+    const d=Math.hypot(X(n)-e.offsetX,Y(n)-e.offsetY);
+    if(d<dist && d<size(n)+5){best=n;dist=d}
+  }
+  return best;
+}
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)};
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.offsetX,y:e.offsetY,ox,oy};
+  $('tip').hidden=true;
+};
+canvas.onpointermove=e=>{
+  if(drag){
+    ox=drag.ox+e.offsetX-drag.x;oy=drag.oy+e.offsetY-drag.y;draw();return;
+  }
+  const n=pick(e);
+  canvas.style.cursor=n?'pointer':'grab';
+  const tip=$('tip');
+  tip.hidden=!n;
+  if(n){
+    tip.textContent=n.path;
+    tip.style.left=Math.min(w-tip.offsetWidth-6,e.offsetX+14)+'px';
+    tip.style.top=Math.min(h-tip.offsetHeight-6,e.offsetY+14)+'px';
+  }
+  if(n!==hover){hover=n;draw()}
+};
+canvas.onpointerup=e=>{
+  if(drag && Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<4)update(pick(e));
+  drag=null;
+};
+canvas.onpointercancel=()=>{drag=null};
+canvas.onpointerleave=()=>{hover=null;$('tip').hidden=true;draw()};
+$('search').oninput=$('domain').onchange=$('back').onclick=()=>update();
+$('plus').onclick=()=>zoom(1.4);
+$('minus').onclick=()=>zoom(1/1.4);
+$('fit').onclick=fit;
+$('reset').onclick=()=>{
+  $('search').value=$('domain').value='';
+  Object.keys(groups).forEach(key=>active.add(key));
+  document.querySelectorAll('nav button').forEach(btn=>btn.setAttribute('aria-pressed','true'));
+  update();
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')update()});
+new ResizeObserver(()=>{
+  w=canvas.clientWidth;h=canvas.clientHeight;
+  const ratio=devicePixelRatio;
+  canvas.width=w*ratio;canvas.height=h*ratio;
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  fit();
+}).observe(canvas);
+update();
+</script>
+</html>

@@ -41,6 +41,17 @@ Beispiele für generierte Dateien unter `output/2023-12-22/` und `output/2026-08
 - `taxonomy-visualization.html` als zentrale Startseite
 - die einzelnen Visualisierungsansichten wie `taxonomy-visualization-tree.html`, `graph`, `layer`, `matrix`, `flow`, `hypercube`, `dashboard` und weitere Analyseviews.
 
+## Offline-Referenznetze
+
+`python scripts/reference_network.py` (Python 3.10+, nur Standardbibliothek) erzeugt unabhängig vom Maven-Lauf zwei eigenständige HTML-Seiten:
+
+- `output/2023-12-22/taxonomy-reference-network.html` – ESRS Set 1
+- `output/2026-08-30/taxonomy-reference-network.html` – Revised ESRS Draft
+
+Die Seiten lassen sich direkt im Browser öffnen. Grundlage sind alle XML- und XSD-Dateien unter `META-INF/` und `xbrl.efrag.org/` der offiziellen Pakete, ohne Download-Caches. Interne Verweise werden über relative Pfade und den XML-Katalog auf Dateien aufgelöst, externe HTTP(S)-URLs inklusive Fragmenten bleiben einzeln sichtbar. URI-Kennungen (z. B. Rollen und Namensräume) sind separat filterbar. Eine Verbindung bündelt alle Vorkommen je Quelle und Ziel.
+
+Die Suche und der Domainfilter zeigen Treffer mit ihren direkten Nachbarn innerhalb der aktiven Knotentypen. Ein Klick auf einen Knoten oder Listeneintrag zeigt alle eingehenden und ausgehenden Verweise unabhängig von den Filtern, inklusive Häufigkeiten. Mit „Übersicht“ geht es zur gefilterten Ansicht zurück. Erst das Öffnen einer externen URL benötigt eine Netzwerkverbindung.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
