@@ -158,6 +158,9 @@ function hierarchy(chart){
     for(const b of app.querySelectorAll('[data-depth]'))b.onclick=()=>{path.length=+b.dataset.depth;draw()};
   };
 }
+function numeric(c){
+  return /:(percent|monetary|integer|decimal|mass|energy|volume|area|ghgEmissions)(PerMonetary)?ItemType$/.test(c.type);
+}
 {{view}}
 render();
 </script>

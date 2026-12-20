@@ -70,6 +70,8 @@ Disclosure Navigator: nach Quelle und Angabe gruppierte Paragraphen mit Original
 
 Breaking Changes vergleicht technische Eigenschaften und lokal auflösbare Dimensions- und Enumeration-Members für Migrationspaare. Das ist eine Prüfliste, keine vollständige DTS-Validierung; externe Members und kombinierte Dimensionsbedingungen erfordern Arelle.
 
+Fact Builder erstellt eine XML-Vorschau für einen einzelnen Datenpunkt. Lokale Achsen, typisierte Werte und Enumeration-Members dienen der Eingabehilfe. Die angebotenen Einheiten sind Beispiele, externe Domains werden nicht nachgeladen. Die Vorschau ersetzt keine Arelle-Prüfung.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
