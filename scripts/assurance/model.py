@@ -117,9 +117,27 @@ def calculations(model, source, facts):
                        components=parts, missing=missing, role=role, arcrole=arcrole)
 
 
-def extract(model, source, result):
+def anchors(model, namespaces, facts):
+    used = Counter(f.qname for f in facts)
+    links = defaultdict(list)
+    for rel in model.relationshipSet(XbrlConst.widerNarrower).modelRelationships:
+        wider, narrower = rel.fromModelObject.qname, rel.toModelObject.qname
+        links[wider].append(("enger", narrower.clarkNotation, rel.linkrole))
+        links[narrower].append(("weiter", wider.clarkNotation, rel.linkrole))
+    for name, concept in model.qnameConcepts.items():
+        if name.namespaceURI in namespaces and concept.isItem:
+            yield dict(status="Verknüpft" if links[name] else "Prüfen · ohne direkten Anchor",
+                       concept=name.clarkNotation, count=used[name], abstract=concept.isAbstract,
+                       anchors=links[name])
+
+
+def extract(model, source, result, extensions):
     facts = list(model.factsInInstance)
     facts.sort(key=lambda f: f.objectIndex)
+    if source == "ESEF" and extensions:
+        if result["anchors"] is None:
+            result["anchors"] = []
+        result["anchors"].extend(anchors(model, extensions, facts))
     rows = [fact_row(f, source, n) for n, f in enumerate(facts, 1)]
     result["facts"].extend(rows)
     result["calculations"].extend(calculations(model, source, facts))

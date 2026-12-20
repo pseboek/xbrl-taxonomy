@@ -12,6 +12,7 @@ from model import extract, reconcile
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "anchors": ("ESEF Anchoring", "Direkte wider-narrower-Beziehungen der angegebenen Extension-Namespaces. Fehlende Anchors sind Prüfhinweise."),
     "esef": ("ESEF-Paket", "Lokales Filing und explizites ESMA-Profil. Laufstatus ist keine Freigabe. Details unter Meldungen → ESEF."),
     "contexts": ("Kontexte", "Entity, Zeitintervalle, Dimensionen und Anzahl der Facts pro Kontext."),
     "units": ("Einheiten", "Einheiten einschließlich Zähler und Nenner und ihre Verwendung im Bericht."),
@@ -85,7 +86,7 @@ def validate(path, source, args, result):
         if not success or not models or models[0].modelDocument is None or not log["log"]:
             raise RuntimeError(f"{source}: Arelle-Lauf unvollständig: {log['log'][:3]}")
         for model in models:
-            extract(model, source, result)
+            extract(model, source, result, args.extension)
 
 
 def analyze(args, date):
@@ -93,7 +94,7 @@ def analyze(args, date):
     target = base / "assurance"
     target.mkdir(parents=True, exist_ok=True)
     result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
-                  dimensions=[], calculations=[], contexts=[], units=[])
+                  dimensions=[], calculations=[], contexts=[], units=[], anchors=None)
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
     if args.esef:
@@ -111,6 +112,7 @@ def main():
     parser.add_argument("--date", choices=DATES)
     parser.add_argument("--package", action="append", type=Path, default=[])
     parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")
+    parser.add_argument("--extension", action="append", default=[], help="Extension-Namespace des Emittenten")
     parser.add_argument("--profile", help="Arelle Disclosure System, z. B. esef-2024")
     args = parser.parse_args()
     if args.esef and (not args.date or not args.profile or not args.profile.startswith("esef")):
