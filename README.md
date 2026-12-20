@@ -90,6 +90,8 @@ Die Offline-Ansicht `output/<datum>/assurance/index.html` enthält Filter, Suche
 
 ESEF: zusätzlich `tinycss2` installieren. Mit `--date <ESRS-Datum> --esef <lokales Paket> --profile esef-2024` wird ein separates Filing durch `validate/ESEF` geprüft. Das Datum wählt den ESRS-Vergleichsbericht, **nicht** das regulatorische Jahr. Zulässige Profile über `arelleCmdLine --plugins validate/ESEF --disclosureSystem help --disablePersistentConfig` bestimmen. Keine Übertragung der IFRS-Regeln auf ESRS. Leere Berechnungslisten bedeuten keine auswertbaren Beziehungen im geladenen DTS, nicht bestandene Prüfungen.
 
+`--extension <Namespace-URI>` je Emittentenschema ergänzen, um direkte wider-narrower-Beziehungen in beiden Richtungen und die Verwendung der Erweiterungen zu prüfen. Ohne Namespace wird keine Extension-Klassifikation geraten.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
