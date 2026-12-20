@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} · ESRS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f8;color:#193351;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1440px;margin:auto;padding:24px clamp(14px,4vw,60px) 60px}
+header{display:flex;align-items:center;justify-content:space-between;color:#167368}
+header a,small{font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.045em;margin:24px 0 0}
+h2{font-size:19px;margin:6px 0 14px}h3{font-size:15px}
+p{margin:6px 0 16px;color:#506882}
+a{color:#08685f;text-decoration:none}a:hover{text-decoration:underline}
+.grid,.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:16px}
+.split{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card,article{display:block;min-width:0;padding:20px;background:white;border:1px solid #dce5ec;border-radius:16px;overflow-wrap:anywhere;box-shadow:0 4px 14px #183d5906}
+a.card{color:inherit;border-top:4px solid #09867b}a.card:hover{background:#e4f7f4;text-decoration:none}
+article{margin-bottom:16px}article>small,small{color:#50718b}
+#controls,.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
+input,select,button,textarea{font:inherit;max-width:100%;min-width:0;border:1px solid #c7d5e2;padding:9px 12px;border-radius:9px;background:white;color:inherit}
+input[type=search]{flex:1;min-width:min(250px,100%)}button,select,summary,[data-click]{cursor:pointer}
+button:hover,button.active{background:#143b59;color:white}
+button{overflow-wrap:anywhere;text-align:left}
+.pill{display:inline-block;padding:3px 9px;border-radius:12px;background:#e0f2f0;color:#05655c;font-size:13px;margin:2px}
+.bar{display:block;background:#ecf1f6;border-radius:6px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:12px;background:#087f77}
+.scroll{overflow:auto;max-height:65vh}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px;vertical-align:top;border-bottom:1px solid #e6ecf3;overflow-wrap:anywhere;min-width:90px}
+th{position:sticky;top:0;background:#edf3f8;z-index:1}
+tr:hover td{background:#f3faf9}
+details{margin:8px 0}summary{font-weight:650}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#122c47;color:#d1faf3;padding:16px;border-radius:12px}
+svg{width:100%;height:auto;display:block}svg [data-click]:hover{opacity:.65}
+.note{border-left:4px solid #dd9237;padding:10px 14px;background:#fff6e6;color:#794909}
+@media(max-width:760px){.split{grid-template-columns:1fr}article{padding:12px}header{flex-wrap:wrap}}
+</style>
+<main>
+<header><a href="index.html">◆ ESRS &nbsp; / &nbsp; Alle Ansichten</a><small>Set 1 · 2023-12-22 &nbsp; / &nbsp; Draft · 2026-08-30</small></header>
+<h1>{{title}}</h1><p>{{description}}</p>
+<div id="controls"></div>
+<div id="app"></div>
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), app=$('app'), data=JSON.parse($('data').textContent);
+const titles=['Set 1','Revised Draft'], colors=['#087f77','#6556bf'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('de-DE');
+const unique=items=>[...new Set(items)].sort();
+const standards=unique(data.flatMap(d=>(d.concepts||[]).flatMap(c=>c.standards)));
+const pill=s=>`<span class="pill">${esc(s)}</span>`;
+const bar=(value,max,color=colors[0])=>`<span class="bar"><i style="width:${100*value/(max||1)}%;background:${color}"></i></span>`;
+function select(id,label,items){
+  return `<select id="${id}" aria-label="${esc(label)}">${items.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`;
+}
+function controls(extra='',version=true,search=true){
+  $('controls').innerHTML=(version?select('version','Taxonomie',titles):'')+extra+
+    (search?'<input type="search" id="q" aria-label="Suchen" placeholder="Suchen …">':'');
+  $('controls').oninput=render;
+}
+const current=()=>data[$('version').selectedIndex];
+const matches=(...values)=>values.join(' ').toLowerCase().includes($('q').value.trim().toLowerCase());
+function table(headers,rows){
+  return `<div class="scroll"><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`+
+    rows.map(row=>`<tr>${row.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')+
+    `</tbody></table>${rows.length?'':'<p>Keine Treffer</p>'}</div>`;
+}
+function countBy(items,key){
+  const map=new Map();
+  for(const item of items){const k=key(item);map.set(k,(map.get(k)||0)+1)}
+  return map;
+}
+function indexBy(d,key){
+  const index=new Map();
+  for(const c of d.concepts)for(const value of c[key]){
+    if(!index.has(value))index.set(value,[]);
+    index.get(value).push(c);
+  }
+  return index;
+}
+function reference(ref){
+  const url=ref.URI;
+  const text=Object.entries(ref).filter(([k])=>k!=='URI').map(([k,v])=>`${esc(k)}: ${esc(v)}`).join(' · ');
+  return /^https?:\/\//i.test(url)?`<a href="${esc(url)}" target="_blank" rel="noreferrer">${text} ↗</a>`:text;
+}
+function migration(){
+  const [old,draft]=data.map(d=>d.concepts);
+  const byField=indexBy(data[1],'fields');
+  const names=new Map(draft.map(c=>[c.name,c]));
+  const labels=new Map();
+  for(const c of draft){
+    const k=c.label.toLowerCase();
+    labels.set(k,labels.has(k)?null:c);
+  }
+  const rows=[],used=new Set();
+  for(const a of old){
+    const targets=new Set(a.fields.flatMap(f=>byField.get(f)||[]));
+    let proof='Projektfeld';
+    if(!targets.size){
+      const b=names.get(a.name)||labels.get(a.label.toLowerCase());
+      if(b&&a.kind===b.kind){
+        proof=a.name===b.name?'Name · Kandidat':'Label · Kandidat';
+        targets.add(b);
+      }
+    }
+    if(!targets.size)rows.push({a,proof:'Ohne Draft-Treffer'});
+    for(const b of targets){rows.push({a,b,proof});used.add(b)}
+  }
+  for(const b of draft)if(!used.has(b))rows.push({b,proof:'Ohne Set-1-Treffer'});
+  return rows;
+}
+const paletteESRS=['#00877b','#6556bf','#2875b3','#c07722','#b14770','#527235','#397a91','#834c95'];
+function hierarchy(chart){
+  const path=[];
+  controls(select('metric','Gewichtung',['Elemente','Datenpunkte','Dimensionen','Mit Mapping','Facts','Referenzen']),false);
+  $('controls').oninput=()=>{path.length=0;render()};
+  return function draw(){
+    const metric=$('metric').selectedIndex;
+    app.innerHTML=`<div class="tools">${['Alle',...path].map((k,i)=>`<button data-depth="${i}">${esc(k)}</button>`).join(' › ')}</div>
+      <p>Beide Versionen zoomen gemeinsam. Pro Element zählt der alphabetisch erste Standard und dessen erste passende Angabereferenz, sonst eine Restgruppe.</p><div class="split" id="charts"></div>`;
+    data.forEach((d,i)=>{
+      const root={key:'ESRS',weight:0,children:new Map()},rows=[];
+      for(const c of d.concepts){
+        const s=c.standards[0]||'Ohne Standard';
+        const ref=c.refs.find(r=>r.Name==='ESRS'&&(i?r.Section:r.Number)?.replace(/^ESRS (?=[ESG])/,'')===s);
+        const area=({E:'Umwelt',S:'Soziales',G:'Governance'})[s.startsWith('ESRS')?'':s[0]]||'Allgemein / Sonstige';
+        const keys=[area,s,(i?ref?.Number:ref?.Section)||'Ohne Angabe',c.type,c.name];
+        const weight=[1,Number(c.kind==='Datenpunkt'),Number(c.kind==='Dimension'),Number(!!c.fields.length),c.facts.length,c.refs.length][metric];
+        if(!weight||!matches(c.label,...keys)||!path.every((k,j)=>keys[j]===k))continue;
+        rows.push([esc(c.name),esc(s),fmt(weight)]);
+        let node=root;
+        node.weight+=weight;
+        for(const k of keys.slice(path.length)){
+          if(!node.children.has(k))node.children.set(k,{key:k,weight:0,children:new Map()});
+          node=node.children.get(k);
+          node.weight+=weight;
+        }
+      }
+      const pane=document.createElement('article');
+      $('charts').append(pane);
+      pane.innerHTML=`<h2>${titles[i]} · ${fmt(root.weight)}</h2>`+
+        (metric===4&&!d.report?'Keine Instanz':root.children.size?chart(root):'')+
+        `<div class="scroll tools">${[...root.children.values()].map((n,j)=>`<button data-click="${j}" style="border-left:5px solid ${paletteESRS[j%8]}">${esc(n.key)} · ${n.weight}</button>`).join('')}</div>`+
+        table(['Element','Standard','Anzahl'],rows);
+      for(const b of pane.querySelectorAll('[data-click]'))b.onclick=()=>{
+        let node=root;
+        for(const index of b.dataset.click.split(',')){
+          node=[...node.children.values()][+index];
+          path.push(node.key);
+        }
+        draw();
+      };
+    });
+    for(const b of app.querySelectorAll('[data-depth]'))b.onclick=()=>{path.length=+b.dataset.depth;draw()};
+  };
+}
+function numeric(c){
+  return /:(percent|monetary|integer|decimal|mass|energy|volume|area|ghgEmissions)(PerMonetary)?ItemType$/.test(c.type);
+}
+{{view}}
+render();
+</script>
+</html>

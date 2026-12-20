@@ -52,6 +52,34 @@ Die Seiten lassen sich direkt im Browser öffnen. Grundlage sind alle XML- und X
 
 Die Suche und der Domainfilter zeigen Treffer mit ihren direkten Nachbarn innerhalb der aktiven Knotentypen. Ein Klick auf einen Knoten oder Listeneintrag zeigt alle eingehenden und ausgehenden Verweise unabhängig von den Filtern, inklusive Häufigkeiten. Mit „Übersicht“ geht es zur gefilterten Ansicht zurück. Erst das Öffnen einer externen URL benötigt eine Netzwerkverbindung.
 
+## ESRS-Vergleichsportal
+
+`python scripts/esrs_views.py` (Python 3.10+, Standardbibliothek) erzeugt `output/comparison/index.html` und eigenständige Offline-Seiten für beide Taxonomien. Der Einstieg verlinkt alle verfügbaren Ansichten. Die nummerierten Skripte unter `templates/esrs/` teilen eine HTML-Vorlage; ihre erste Zeile enthält Titel, Beschreibung und zusätzlich benötigte Datenfelder.
+
+Das Evolution Dashboard vergleicht Paketkennzahlen und gruppiert XSD-Elemente nach Art, Typ, Periode oder Standard. Standardzuordnungen aus Rollen und Referenzen können mehrfach vorkommen; ein Rückgang technischer Elemente ist kein Maß für entfallene Berichtspflichten.
+
+Concept 360° verbindet XSD-Deklarationen, Labels, direkte Beziehungen, Referenzen, Formula-Fundstellen und Projektfelder. Vorhandene `output/<datum>/report-instance.xml` werden beim Generieren eingebettet; die Seiten können also Berichtsdaten enthalten. Fehlende Instanzen werden gekennzeichnet.
+
+Migration Sankey: gemeinsame Projektfelder haben Vorrang vor Kandidaten mit gleichem lokalem Namen oder eindeutigem Draft-Label derselben Elementart. Die Bänder zählen Zuordnungen, keine bestätigten Änderungen der Berichtspflicht. Ohne Treffer bleibt die Migration offen.
+
+Sunburst: synchroner Drill-down nach Themenbereich, erstem Standard, Angabe, Typ und Element. Die Gewichtung kann auf Datenpunkte, Dimensionen, Mapping, Facts oder Referenzen umgestellt werden. Mehrfachzuordnungen werden für die Flächen nur einmal gezählt.
+
+Die Treemap zeigt dieselbe Hierarchie als proportional geteilte Flächen je Taxonomie. Die absoluten Zahlen stehen an den Kacheln und in der Ergebnisliste.
+
+Disclosure Navigator: nach Quelle und Angabe gruppierte Paragraphen mit Original-URLs, Projektfeldern und Instanzwerten. Set 1 und Draft verwenden `Number` und `Section` für ESRS-Referenzen in unterschiedlicher Reihenfolge.
+
+Breaking Changes vergleicht technische Eigenschaften und lokal auflösbare Dimensions- und Enumeration-Members für Migrationspaare. Das ist eine Prüfliste, keine vollständige DTS-Validierung; externe Members und kombinierte Dimensionsbedingungen erfordern Arelle.
+
+Fact Builder erstellt eine XML-Vorschau für einen einzelnen Datenpunkt. Lokale Achsen, typisierte Werte und Enumeration-Members dienen der Eingabehilfe. Die angebotenen Einheiten sind Beispiele, externe Domains werden nicht nachgeladen. Die Vorschau ersetzt keine Arelle-Prüfung.
+
+Datatype & Unit Explorer: Vergleich der nicht abstrakten Items nach Typ, Kategorie oder Periodentyp. Die Einheitenansicht zählt dagegen einzelne Instanz-Facts.
+
+Dimension Chord zählt für jedes Paar lokaler Achsen die gemeinsamen Hypercube-Rollen-Kombinationen. Klicks auf Knoten und Linien filtern die zugehörigen Netze.
+
+Report Coverage: Der Trichter verknüpft Mapping, `requiredFields` der Projekt-Scopes, `fictive-esrs-input.json` bzw. `fictive-esrs-input-draft.json` und die lokale Instanz. Die Instanz wird zusätzlich unabhängig vom Beispiel-Scope gezählt. Die Werte belegen keine regulatorische Vollständigkeit.
+
+Arelle Results liest beim Generieren `arelle-xbrl.log` und `arelle-ixbrl.log` aus beiden Ausgabeordnern. Laufzeiten und Meldungen stammen aus diesen lokalen Dateien, nicht aus einem neuen Validierungslauf. Unbekannte Codes bleiben unklassifiziert. Vor Weitergabe auf vertrauliche Log- und Berichtsdaten prüfen.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
