@@ -66,6 +66,8 @@ Sunburst: synchroner Drill-down nach Themenbereich, erstem Standard, Angabe, Typ
 
 Die Treemap zeigt dieselbe Hierarchie als proportional geteilte Flächen je Taxonomie. Die absoluten Zahlen stehen an den Kacheln und in der Ergebnisliste.
 
+Disclosure Navigator: nach Quelle und Angabe gruppierte Paragraphen mit Original-URLs, Projektfeldern und Instanzwerten. Set 1 und Draft verwenden `Number` und `Section` für ESRS-Referenzen in unterschiedlicher Reihenfolge.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
