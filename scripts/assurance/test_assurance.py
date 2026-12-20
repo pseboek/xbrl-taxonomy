@@ -6,9 +6,15 @@ from tempfile import TemporaryDirectory
 from run import findings, validate
 from model import reconcile
 from business import article8, business_rules, cross_report, esrs
+from audit import compare
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_regression_detects_frequency_and_identity_changes(self):
+        issue = dict(id="a", count=1, category="test", finding="WARN")
+        rows = compare([issue, dict(issue, id="b")], [dict(issue, count=2), dict(issue, id="c")])
+        self.assertEqual(["Häufiger", "Nicht mehr beobachtet", "Neu"], [r["status"] for r in rows])
+
     def test_synthetic_cross_report_respects_entity(self):
         pair = {"esrs": "Revenue", "ifrs": "{demo}Sales"}
         row = dict(source="XBRL", concept=esrs("d", "Revenue"), unit="EUR", entity=["A"], dimensions={},

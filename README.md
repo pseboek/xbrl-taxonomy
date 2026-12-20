@@ -110,6 +110,8 @@ Jeder abgeschlossene Lauf ergänzt `assurance/history/` um eine UTC-Zusammenfass
 
 Issue Workbench: Status, Zuständigkeit und Kommentare im Browser bearbeiten, Filter aufheben und JSON exportieren. Beim nächsten Öffnen über den Dateiimport wieder einlesen. Die Zuordnung nutzt eine ID aus Datum, Kategorie und vollständigem Befund; geänderte Befunde erhalten neue IDs. Bearbeitung verändert die Prüfnachweise nicht.
 
+Regression vergleicht Befund-IDs und Anzahlen mit dem letzten archivierten Lauf desselben Profils und Modulumfangs. `--fail-on-new` liefert bei fehlender Baseline oder neuen/häufigeren Befunden Exit 2. Auch ein fehlgeschlagener Vergleich wird archiviert; das ist kein Freigabe-Gate für unverändert bestehende Fehler. Tests: `python -B -m unittest discover -s scripts/assurance`.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:
