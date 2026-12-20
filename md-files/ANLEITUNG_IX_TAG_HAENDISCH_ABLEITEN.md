@@ -35,7 +35,7 @@ Die Ableitung erfolgt immer von außen nach innen:
 
 Der normale Einstiegspunkt ist:
 
-* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
+* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
 
 Dieses Schema ist wichtig, weil es:
 
@@ -45,13 +45,13 @@ Dieses Schema ist wichtig, weil es:
 
 Wichtige Stelle:
 
-* Import des Concepts-Schemas in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd#L264)
+* Import des Concepts-Schemas in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd#L264)
 
 ### 3.2 Concepts-Schema
 
 Die eigentlichen Konzeptdefinitionen stehen in:
 
-* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
+* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
 
 Hier stehen die entscheidenden Informationen für die Tag-Ableitung:
 
@@ -177,7 +177,7 @@ Ohne den exakten Namen ist keine saubere Herleitung möglich.
 
 ## 5.2 Die Elementdefinition im Concepts-Schema suchen
 
-Suche in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) nach:
+Suche in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) nach:
 
 ```xml
 <xsd:element name="..."
@@ -352,9 +352,9 @@ Dann muss die passende Enumeration-Linkbase geöffnet werden.
 
 Beispiel:
 
-* `TargetCoverage` in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd#L7657)
-* Domain-Head `TargetCoverageMember` in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd#L7659)
-* zugehörige Linkbase [xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/enumerations/def_esrs_999141.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/enumerations/def_esrs_999141.xml#L7)
+* `TargetCoverage` in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd#L7657)
+* Domain-Head `TargetCoverageMember` in [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd#L7659)
+* zugehörige Linkbase [xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/enumerations/def_esrs_999141.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/enumerations/def_esrs_999141.xml#L7)
 
 ---
 
@@ -394,7 +394,7 @@ Das beeinflusst die Wertdarstellung im Fact.
 
 Im nächsten Schritt sollte die Reference-Linkbase geprüft werden:
 
-* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
+* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
 
 Dort stehen typischerweise:
 

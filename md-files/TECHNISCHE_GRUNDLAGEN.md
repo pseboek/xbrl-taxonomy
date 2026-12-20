@@ -235,10 +235,10 @@ Mehrsprachigkeit ist in der XBRL-Technik grundsätzlich vorgesehen, und dieses P
 
 Das sieht man an mehreren Stellen:
 
-- [META-INF/taxonomyPackage.xml](META-INF/taxonomyPackage.xml) setzt `xml:lang="en"` auf Paketebene.
-- [common/labels/lab_esrs-en.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/labels/lab_esrs-en.xml) enthält XBRL-Labels mit `xml:lang="en"`.
-- [common/labels/doc_esrs-en.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/labels/doc_esrs-en.xml) enthält die Dokumentationslabels ebenfalls mit `xml:lang="en"`.
-- [common/labels/gla_esrs-en.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/labels/gla_esrs-en.xml) liefert zusätzliche englische Rollenlabels für die allgemeine Gliederung.
+- [META-INF/taxonomyPackage.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/taxonomyPackage.xml) setzt `xml:lang="en"` auf Paketebene.
+- [common/labels/lab_esrs-en.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/labels/lab_esrs-en.xml) enthält XBRL-Labels mit `xml:lang="en"`.
+- [common/labels/doc_esrs-en.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/labels/doc_esrs-en.xml) enthält die Dokumentationslabels ebenfalls mit `xml:lang="en"`.
+- [common/labels/gla_esrs-en.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/labels/gla_esrs-en.xml) liefert zusätzliche englische Rollenlabels für die allgemeine Gliederung.
 
 ### Wie sie technisch umgesetzt ist
 
@@ -247,7 +247,7 @@ Die Implementierung folgt dem XBRL-Standardmodell für sprachabhängige Beschrif
 - Ein Konzept kann mehrere Label- oder Dokumentationsressourcen haben.
 - Jede Ressource trägt ein `xml:lang`, damit der Konsument die Sprache kennt.
 - Die sprachspezifischen Ressourcen liegen in separaten Dateien, hier sichtbar als Dateien mit dem Suffix `-en`.
-- Die Labels werden über die Core-XSD [common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) eingebunden.
+- Die Labels werden über die Core-XSD [common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) eingebunden.
 
 ### Was in diesem Paket nicht sichtbar ist
 

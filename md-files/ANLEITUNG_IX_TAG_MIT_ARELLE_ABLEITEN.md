@@ -46,11 +46,11 @@ Das ist der wichtigste Einstieg für die CLI-basierte Ableitung.
 
 Der geeignete ESRS-Einstiegspunkt ist:
 
-* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
+* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
 
 Alternativ kann man auch direkt das Concepts-Schema laden:
 
-* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
+* [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
 
 Praktisch ist `esrs_all.xsd` der sauberere Einstieg, weil dort weitere Linkbases und Validierungsregeln zusammengeführt werden.
 

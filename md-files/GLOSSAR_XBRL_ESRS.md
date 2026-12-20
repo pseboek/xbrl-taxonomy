@@ -12,9 +12,9 @@ XML ist das Grundformat fast aller Dateien in diesem Projekt. XML beschreibt ver
 
 Beispiele im Repository:
 
-- [META-INF/taxonomyPackage.xml](META-INF/taxonomyPackage.xml)
-- [META-INF/catalog.xml](META-INF/catalog.xml)
-- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
+- [META-INF/taxonomyPackage.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/taxonomyPackage.xml)
+- [META-INF/catalog.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/catalog.xml)
+- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
 
 ## XSD
 
@@ -22,8 +22,8 @@ XSD ist die XML-Schemadefinition. Eine XSD-Datei beschreibt, welche XML-Struktur
 
 Im Projekt sind die wichtigsten XSD-Dateien die Entry Points:
 
-- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
-- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
+- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
+- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
 
 ## Namespace
 
@@ -41,7 +41,7 @@ Wichtige Beispiele:
 
 Ein Taxonomy Package ist der äußere Container einer XBRL-Taxonomie. Es beschreibt Version, Publisher, Entry Points und Metadaten.
 
-Im Projekt wird das Paket in [META-INF/taxonomyPackage.xml](META-INF/taxonomyPackage.xml) beschrieben.
+Im Projekt wird das Paket in [META-INF/taxonomyPackage.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/taxonomyPackage.xml) beschrieben.
 
 ## Entry Point
 
@@ -49,38 +49,38 @@ Ein Entry Point ist eine Startdatei, über die die Taxonomie geladen wird. Er en
 
 In diesem Projekt gibt es zwei Entry Points:
 
-- den vollständigen Einstieg über [esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
-- den reduzierten Core-Einstieg über [common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
+- den vollständigen Einstieg über [esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
+- den reduzierten Core-Einstieg über [common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
 
 ## Linkbase
 
 Eine Linkbase ist eine XML-Datei mit Beziehungen zwischen fachlichen XBRL-Konzepten. Linkbases sind der Ort, an dem die Taxonomie ihre innere Struktur ausdrückt.
 
-Im Repository liegen die wichtigsten Linkbases unter [xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
+Im Repository liegen die wichtigsten Linkbases unter [xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
 
 ### Presentation Linkbase
 
 Presentation Linkbases definieren die Anzeigehierarchie. Sie beantworten die Frage, wie Konzepte im Baum angeordnet werden.
 
-Beispiel: Dateien mit dem Präfix `pre_esrs_` in [all/linkbases/](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
+Beispiel: Dateien mit dem Präfix `pre_esrs_` in [all/linkbases/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
 
 ### Calculation Linkbase
 
 Calculation Linkbases definieren Summen- und Roll-up-Beziehungen.
 
-Beispiel: Dateien mit dem Präfix `cal_esrs_` in [all/linkbases/](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
+Beispiel: Dateien mit dem Präfix `cal_esrs_` in [all/linkbases/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
 
 ### Definition Linkbase
 
 Definition Linkbases beschreiben semantische Beziehungen, insbesondere Domänen, Members und Dimensionen.
 
-Beispiel: Dateien mit dem Präfix `def_esrs_` in [all/linkbases/](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
+Beispiel: Dateien mit dem Präfix `def_esrs_` in [all/linkbases/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/).
 
 ## link:linkbaseRef
 
 `link:linkbaseRef` ist die technische Verlinkung von einer XSD-Datei zu einer Linkbase.
 
-In [esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) sieht man damit, wie die Taxonomie aus vielen einzelnen Ressourcen zusammengesetzt wird.
+In [esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) sieht man damit, wie die Taxonomie aus vielen einzelnen Ressourcen zusammengesetzt wird.
 
 ## xlink:href
 
@@ -88,7 +88,7 @@ In [esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) sieht ma
 
 Beispiel:
 
-- [esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) verweist auf Linkbases und das Core-Schema.
+- [esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) verweist auf Linkbases und das Core-Schema.
 
 ## xlink:role
 
@@ -96,8 +96,8 @@ Beispiel:
 
 Beispiele im Projekt:
 
-- `http://www.xbrl.org/2003/role/reference` in [ref_esrs.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
-- `http://www.xbrl.org/2003/role/presentationLinkbaseRef` in [esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
+- `http://www.xbrl.org/2003/role/reference` in [ref_esrs.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
+- `http://www.xbrl.org/2003/role/presentationLinkbaseRef` in [esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
 
 ## xlink:arcrole
 
@@ -112,22 +112,22 @@ Typische Werte im Repository:
 
 `roleType` ist eine benutzerdefinierte fachliche Rolle, die festlegt, wie ein Abschnitt der Taxonomie logisch gegliedert ist.
 
-Im Core-Schema [common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) sind viele `roleType`-Einträge definiert, zum Beispiel für ESRS2-Basisangaben, Governance oder Strategie.
+Im Core-Schema [common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) sind viele `roleType`-Einträge definiert, zum Beispiel für ESRS2-Basisangaben, Governance oder Strategie.
 
 ## Berichtsvorlage (Template-Basis)
 
 Die Berichtsvorlage ist die technische Grundlage fuer die XHTML- und HTML-Generierung. Sie wird vom Coding-Agenten selbst erstellt und versioniert und umfasst mindestens:
 
-- [templates/report-base.xhtml](templates/report-base.xhtml)
-- [templates/assets/report.css](templates/assets/report.css)
-- [templates/assets/report.js](templates/assets/report.js)
-- [mapping/report-layout-map.json](mapping/report-layout-map.json)
+- [templates/report-base.xhtml](../templates/report-base.xhtml)
+- [templates/assets/report.css](../templates/assets/report.css)
+- [templates/assets/report.js](../templates/assets/report.js)
+- [mapping/report-layout-map.json](../mapping/report-layout-map.json)
 
 ## Dimensions
 
 Dimensionen sind zusätzliche fachliche Achsen. Sie erlauben, dieselbe Information nach Kontexten wie Scope, Land, Segment oder Member zu differenzieren.
 
-Im Projekt sind die Dimensionen in [all/dimensions/](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/dimensions/) organisiert.
+Im Projekt sind die Dimensionen in [all/dimensions/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/dimensions/) organisiert.
 
 ## Typed Dimension
 
@@ -139,25 +139,25 @@ Die Taxonomie nutzt solche Strukturen, wenn ein Wert technisch kontrolliert, abe
 
 Eine Enumeration ist eine kontrollierte Werteliste. Sie begrenzt die erlaubten Ausprägungen.
 
-Im Projekt liegen die Enumerationsdefinitionen unter [all/enumerations/](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/enumerations/).
+Im Projekt liegen die Enumerationsdefinitionen unter [all/enumerations/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/enumerations/).
 
 ## Label
 
 Ein Label ist die lesbare Bezeichnung eines Konzepts. Labels machen technische Konzepte für Menschen verständlich.
 
-Im Core-Teil werden Labels über [common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) eingebunden.
+Im Core-Teil werden Labels über [common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) eingebunden.
 
 ## Reference
 
 References verbinden ein technisches Konzept mit der fachlichen Quelle.
 
-Die Hauptquelle ist [common/references/ref_esrs.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml). Dort zeigen viele Referenzen auf die ESRS-Quelle bei EFRAG.
+Die Hauptquelle ist [common/references/ref_esrs.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml). Dort zeigen viele Referenzen auf die ESRS-Quelle bei EFRAG.
 
 ## catalog / rewriteURI
 
 Der XML-Katalog lenkt externe URIs auf lokale Dateien um. Das macht die Taxonomie offline nutzbar.
 
-In [META-INF/catalog.xml](META-INF/catalog.xml) wird der Online-Pfad `https://xbrl.efrag.org/taxonomy/esrs/2023-12-22/` lokal auf den Repository-Baum umgeleitet.
+In [META-INF/catalog.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/catalog.xml) wird der Online-Pfad `https://xbrl.efrag.org/taxonomy/esrs/2023-12-22/` lokal auf den Repository-Baum umgeleitet.
 
 ## Interne Beziehung
 
@@ -165,8 +165,8 @@ Eine interne Beziehung verbindet Ressourcen innerhalb dieses Repositories.
 
 Beispiele:
 
-- [esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) bindet Linkbases ein.
-- [common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) bindet Labels, References, Dimensionen und Enumerationen ein.
+- [esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) bindet Linkbases ein.
+- [common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd) bindet Labels, References, Dimensionen und Enumerationen ein.
 - Linkbases verweisen auf Rollen und Strukturen.
 
 ## Externe Beziehung
@@ -189,7 +189,7 @@ Die Taxonomie ist also nicht nur eine Sammlung von Dateien, sondern ein graphart
 
 Wenn du die Taxonomie verstehen willst, denke in vier Ebenen:
 
-1. Paket und Entry Points in [META-INF/](META-INF/)
-2. Fachschema in [esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) und [common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
-3. Beziehungsnetz in [all/linkbases/](xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/)
-4. Fachliche Rückverfolgung über [common/references/ref_esrs.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
+1. Paket und Entry Points in [META-INF/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/)
+2. Fachschema in [esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd) und [common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
+3. Beziehungsnetz in [all/linkbases/](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/all/linkbases/)
+4. Fachliche Rückverfolgung über [common/references/ref_esrs.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
