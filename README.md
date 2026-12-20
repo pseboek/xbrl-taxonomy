@@ -23,7 +23,7 @@ Start-Process .\output\2026-08-30\taxonomy-visualization.html
 Start-Process .\output\2026-08-30\taxonomy-visualization-dashboard.html
 ```
 
-Für Set 1 `draft` durch `set1` und das Ausgabedatum durch `2023-12-22` ersetzen. Die Set-1-Ansichten benötigen lokal rund 1 GB. Nur Berichte nötig? Vor dem Lauf `SKIP_TAXONOMY_VISUALIZATION` auf `"true"` setzen.
+Für Set 1 `draft` durch `set1` und das Ausgabedatum durch `2023-12-22` ersetzen. Die 30 Java-Ansichten für Set 1 belegen im Beispiel zusammen rund 934 MB. Nur Berichte nötig? Vor dem Lauf `$env:SKIP_TAXONOMY_VISUALIZATION = "true"` setzen.
 
 **Ohne Arelle** entstehen `report-instance.xml` und `report-ixbrl.xhtml`, aber die Logs enthalten nur „Arelle skipped.“ und `report-interaktiv.html` ist kein Plugin-Export. Für geprüfte Beispielberichte den [Strict-Lauf](#strict-production-gate) verwenden.
 
@@ -170,7 +170,7 @@ Das Draft-Profil waehlt Eingabedaten, Mapping, Mapping-Scope, Taxonomie und Outp
 werden Mischkonfigurationen aus Set-1-Mapping und Draft-Taxonomie verhindert. Einzelne Pfade koennen weiterhin
 ueber `PIPELINE_*`-Umgebungsvariablen ueberschrieben werden.
 
-Nur die Draft-Taxonomie validieren: Das [Paketmanifest](specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/META-INF/taxonomyPackage.xml) nennt auch `esrs-core.xsd`. Diese Datei fehlt im gelieferten Paket. Der folgende Aufruf prüft den vorhandenen Einstieg `esrs.xsd`, nicht den fehlenden Core-Einstieg.
+Nur die Draft-Taxonomie validieren: Der folgende Aufruf prüft `esrs.xsd`, den einzigen aktiven Einstiegspunkt im [Paketmanifest](specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/META-INF/taxonomyPackage.xml#L15). Der alternative Eintrag für `esrs-core.xsd` ist in den Zeilen 17–20 vollständig auskommentiert. Die Datei wird daher für diesen Einstieg nicht benötigt. Ihr Fehlen ist kein Paketfehler.
 
 ```powershell
 ./scripts/validate-taxonomy.ps1 `
