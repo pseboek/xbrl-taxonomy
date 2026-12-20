@@ -88,6 +88,8 @@ Nach Erzeugung beider Beispielberichte: `python -B scripts/assurance/run.py` mit
 
 Die Offline-Ansicht `output/<datum>/assurance/index.html` enthält Filter, Suche, JSON-Export, Modell-, Fact- und DTS-Explorer. Der nächste Java-Visualisierungsexport nimmt das Center in Übersicht und Dashboard auf. Die Prüfung ist eine zusätzliche Analyse, kein Ersatz für den Produktions-Gate oder eine regulatorische Freigabe.
 
+ESEF: zusätzlich `tinycss2` installieren. Mit `--date <ESRS-Datum> --esef <lokales Paket> --profile esef-2024` wird ein separates Filing durch `validate/ESEF` geprüft. Das Datum wählt den ESRS-Vergleichsbericht, **nicht** das regulatorische Jahr. Zulässige Profile über `arelleCmdLine --plugins validate/ESEF --disclosureSystem help --disablePersistentConfig` bestimmen. Keine Übertragung der IFRS-Regeln auf ESRS. Leere Berechnungslisten bedeuten keine auswertbaren Beziehungen im geladenen DTS, nicht bestandene Prüfungen.
+
 ## Ziele des Projekts
 
 Die Pipeline erzeugt aus strukturierten Eingabedaten:

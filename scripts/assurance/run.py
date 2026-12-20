@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from zipfile import ZipFile, is_zipfile
 from pathlib import Path
 
 from arelle.api.Session import Session
@@ -11,6 +12,7 @@ from model import extract, reconcile
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
 PANELS = {
+    "esef": ("ESEF-Paket", "Lokales Filing und explizites ESMA-Profil. Laufstatus ist keine Freigabe. Details unter Meldungen → ESEF."),
     "contexts": ("Kontexte", "Entity, Zeitintervalle, Dimensionen und Anzahl der Facts pro Kontext."),
     "units": ("Einheiten", "Einheiten einschließlich Zähler und Nenner und ihre Verwendung im Bericht."),
     "calculations": ("Berechnungen", "Gewichtete Rundungsintervalle je Rolle bei identischem Kontext und Einheit. Ergänzung zur Arelle-Prüfung c11r."),
@@ -59,12 +61,27 @@ def validate(path, source, args, result):
                              disablePersistentConfig=True, internetConnectivity="offline",
                              keepOpen=True, logFile="logToBuffer", calcs="c11r",
                              packages=[str(p.resolve()) for p in args.package])
+    if source == "ESEF":
+        options.plugins = "validate/ESEF"
+        options.disclosureSystemName = args.profile
     with Session() as session:
         success = session.run(options)
         log = json.loads(session.get_logs("json"))
         models = session.get_models()
         result["logs"][source] = log
         result["findings"].extend(findings(log, source))
+        if source == "ESEF":
+            active = bool(models) and all(m.modelManager.validateDisclosureSystem and
+                                          args.profile in (m.modelManager.disclosureSystem.names or []) for m in models)
+            members = []
+            if is_zipfile(path):
+                with ZipFile(path) as package:
+                    members = package.namelist()
+            status = "Lauf abgeschlossen" if active and success else "ERROR · Lauf unvollständig"
+            result["esef"] = [dict(status=status, profile=args.profile, report=path.name, files=members,
+                                   count=len(log["log"]), activated=active)]
+            if not active or not success:
+                return
         if not success or not models or models[0].modelDocument is None or not log["log"]:
             raise RuntimeError(f"{source}: Arelle-Lauf unvollständig: {log['log'][:3]}")
         for model in models:
@@ -75,10 +92,12 @@ def analyze(args, date):
     base = args.output / date
     target = base / "assurance"
     target.mkdir(parents=True, exist_ok=True)
-    result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[],
+    result = dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
                   dimensions=[], calculations=[], contexts=[], units=[])
     for source, name in [("XBRL", "report-instance.xml"), ("iXBRL", "report-ixbrl.xhtml")]:
         validate(base / name, source, args, result)
+    if args.esef:
+        validate(args.esef, "ESEF", args, result)
     result["reconciliation"] = reconcile(result["facts"])
     summarize(result)
     render(target, result)
@@ -91,7 +110,11 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "output")
     parser.add_argument("--date", choices=DATES)
     parser.add_argument("--package", action="append", type=Path, default=[])
+    parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")
+    parser.add_argument("--profile", help="Arelle Disclosure System, z. B. esef-2024")
     args = parser.parse_args()
+    if args.esef and (not args.date or not args.profile or not args.profile.startswith("esef")):
+        parser.error("--esef benötigt --date und ein explizites --profile esef…")
     for date in [args.date] if args.date else DATES:
         analyze(args, date)
 
