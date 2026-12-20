@@ -1,8 +1,11 @@
 # Projektstruktur-Analyse
 
-Stand: 2026-12-11
+Stand: 2026-12-20
 
-Diese Analyse beschreibt die ESRS Set 1. Deren Paketroot ist heute `specifications/ESRS Set 1 XBRL Taxonomy/`; relative Angaben wie `META-INF/` und `xbrl.efrag.org/` in diesem Dokument beziehen sich auf diesen Paketroot. Weitere Spezifikationen liegen parallel unter `specifications/<paketname>/`.
+Diese Analyse beschreibt das historische und technische Set-1-Inventar. Deren Paketroot
+ist `specifications/ESRS Set 1 XBRL Taxonomy/`; relative Angaben wie `META-INF/` und
+`xbrl.efrag.org/` beziehen sich auf diesen Paketroot. Weitere Spezifikationen liegen
+parallel unter `specifications/<paketname>/`, insbesondere der Revised Draft.
 
 ## Kurzfazit
 
@@ -25,14 +28,34 @@ Für eine schnelle Orientierung über die vorhandenen Markdown-Dokumente:
 - `GLOSSAR_XBRL_ESRS.md`: kompaktes Nachschlagewerk zentraler XBRL-/ESRS-Begriffe.
 - `IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md`: technischer Bauplan für Java-Implementierung inklusive XBRL, iXBRL, XHTML und Viewer.
 - `KI_INSTRUKTIONEN_XBRL_JAVA25.md`: konkrete Umsetzungsinstruktionen für eine Coding-KI (Java 25, Arelle, iXBRL).
-- `CHECKLISTE_STATUS_XBRL_IXBRL_JAVA.md`: laufender Statusbericht (Soll/Ist) über Dokuabdeckung, Implementierungsstand und nächste Schritte.
+- `CHECKLISTE_STATUS_XBRL_IXBRL_JAVA.md`: aktueller Statusbericht und verbleibende fachliche Ausbauschritte.
+- `ANLEITUNG_START_MAVEN_TESTS_TEMPLATE.md`: lokaler Betrieb, Maven, Tests und Template-Konsistenz.
+- `ANLEITUNG_IX_TAG_HAENDISCH_ABLEITEN.md`: manuelle iXBRL-Ableitung für Set 1.
+- `ANLEITUNG_IX_TAG_MIT_ARELLE_ABLEITEN.md`: Arelle-gestützte iXBRL-Ableitung für Set 1.
+- `README_VISUALISIERUNGEN.md`: vollständiges Verzeichnis der Java- und Offline-Visualisierungen.
+- `EXTERNE_SCHEMA_ANALYSEN.md`: Analyse externer XBRL-/XSD-Schemata.
+- `REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md`: konsolidiertes Draft-Paket und aktiver Parallelbetrieb.
+- `XHTML_STRUKTUR.md`: tatsächlich vorhandenes Template und erzeugte iXBRL-Struktur.
 
-Verbindlich fuer die Umsetzung: Die Coding-KI erstellt und pflegt die Berichtsvorlagen selbst und nutzt sie als Basis fuer die Generierung. Erwartete Mindestartefakte sind:
+Die vorhandene Berichtsvorlage wird als versionierte Basis fuer beide Profile verwendet.
+Folgende Artefakte muessen konsistent gepflegt werden:
 
 - `templates/report-base.xhtml`
 - `templates/assets/report.css`
 - `templates/assets/report.js`
 - `mapping/report-layout-map.json`
+
+## Aktueller Repository-Rahmen außerhalb des Set-1-Pakets
+
+- `src/main/java/`: Java-25-Pipeline, Mapping, Faktbildung, Arelle-Adapter, Viewer und Visualisierungsexporter.
+- `mapping/`: profilbezogene Mappings, Domain-Imports, Layout-Mapping und Scopes.
+- `templates/`: Berichtsvorlage, Visualisierungstemplates und gemeinsame Assets.
+- `scripts/`: Taxonomievalidierung, Strict-Gate, Referenznetz, Vergleichsportal und Assurance.
+- `output/2023-12-22/`: Set-1-Artefakte.
+- `output/2026-08-30/`: Draft-Artefakte.
+- `output/comparison/`: zwölf profilübergreifende Offline-Ansichten.
+- `output/<datum>/assurance/`: Assurance Center, Verlauf und Nachweise.
+- `.github/workflows/ci-xbrl-ixbrl-java.yml`: Java-, Python-, Taxonomie-, Arelle- und Viewer-Gates.
 
 ## Beobachtete Struktur
 
@@ -283,12 +306,12 @@ Diese Datei ist das laufende Protokoll für weitere Struktur- und Inhaltsbeobach
 - [2026-07-21] Vollständige Inventur und Begriffsglossar ergänzt.
 - [2026-07-21] Verteilung der Linkbase-Typen und Lesereihenfolge ergänzt.
 
-## Nächste sinnvolle Prüfungen
+## Historisch ursprüngliche Prüfungen
 
-- Welche Konzepte und Labels im Core-Schema definiert sind.
-- Wie die Linkbases die einzelnen ESRS-Topics verbinden.
-- Welche Enumerationen und Dimensionen die Taxonomie konkret bereitstellt.
-- Welche fachlichen Datapoint-Gruppen sich hinter den 251 Linkbase-Dateien verbergen.
+- Welche Konzepte und Labels im Core-Schema definiert sind: heute über Arelle-Exports und Taxonomievisualisierungen auswertbar.
+- Wie die Linkbases die einzelnen ESRS-Topics verbinden: heute in Tree, Graph, Layer und Hypercube analysierbar.
+- Welche Enumerationen und Dimensionen die Taxonomie bereitstellt: heute in Enumeration, Hypercube und Inventory Views verfügbar.
+- Welche fachlichen Datapoint-Gruppen hinter den 251 Linkbase-Dateien stehen: weiterhin eine fachliche Analysefrage, nicht nur eine technische Inventur.
 
 ## Empfohlene Arbeitsmodi je Ziel
 

@@ -1,391 +1,166 @@
-# ESRS XHTML Vergleichsanalyse
+# XHTML- und iXBRL-Struktur des Projekt-Templates
 
-## 1. Überblick
+Stand: 2026-12-20
 
-Es wurden folgende XHTML-Dateien analysiert:
+Dieses Dokument beschreibt die im Repository tatsächlich vorhandene XHTML-/iXBRL-Basis:
 
-* ESRS2
-* E1 – E5 (Umwelt)
-* S1 – S4 (Soziales)
-* G1 (Governance)
+- `templates/report-base.xhtml`
+- `src/main/java/.../ixbrl/template/`
+- `src/main/java/.../ixbrl/embedding/`
+- erzeugte Datei `output/<datum>/report-ixbrl.xhtml`
 
-Ziel:
-Vergleich der Struktur, Tags, Attribute und Unterschiede zwischen den Taxonomie-Themen.
+Es behauptet keinen Vergleich separater ESRS2-, E-, S- oder G-XHTML-Dateien. Solche
+Themenberichte sind nicht als versionierte XHTML-Dateien im Repository hinterlegt.
 
----
+## 1. Zwei XHTML-Zustände
 
-# 2. Gemeinsame Struktur (alle Dateien)
+### Vorlage
 
-## 2.1 XHTML Grundaufbau
+`templates/report-base.xhtml` ist die lesbare Berichtsvorlage. Sie enthält:
 
-Alle Dateien folgen derselben HTML-Struktur:
+- XHTML-Root und UTF-8-Metadaten,
+- Tabellen und Präsentationsbereiche,
+- globale Platzhalter wie `{{entityName}}`,
+- Fact-Platzhalter wie `{{fact:fieldName}}`,
+- den dynamischen Platzhalter `{{facts:all}}`,
+- Links auf die versionierten CSS- und JavaScript-Assets.
 
-```xml
-<html>
-  <head>
-    <meta />
-    <title />
-    <style />
-  </head>
-  <body>
-    <div>, <span>, <p>
-    <table>, <tr>, <td>
-  </body>
-</html>
-```
+### Erzeugtes iXBRL
 
-### Gemeinsame HTML-Elemente
+`report-ixbrl.xhtml` entsteht, indem die Vorlage gerendert und anschließend die
+Taxonomiefacts eingebettet werden. Dabei werden Platzhalter durch `ix:nonFraction` oder
+`ix:nonNumeric` ersetzt oder durch die dynamische Faktentabelle ergänzt.
 
-* Layout: `div`, `span`, `p`
-* Tabellen: `table`, `tr`, `td`
-* Formatierung: `br`, `hr`, `small`, `i`
-* Struktur: `header`
-
-👉 Diese dienen ausschließlich der Darstellung.
-
----
-
-## 2.2 XBRL / iXBRL Kernstruktur
-
-Alle Dateien enthalten dieselben XBRL-Elemente:
-
-### Kontext
-
-* `context`
-* `entity`
-* `identifier`
-* `period`
-* `startDate`, `endDate`
-* `scenario`
-
-### Dimensionen
-
-* `explicitMember`
-* `typedMember`
-
-### Fakten
-
-* `nonFraction` → numerische Werte
-* `nonNumeric` → Textwerte
-
-### Einheiten
-
-* `unit`
-* `measure`
-
----
-
-## 2.3 Linking & Referenzen
-
-* `schemaRef`
-* `resources`
-* `references`
-
----
-
-## 2.4 Inline XBRL Features
-
-* `continuation`
-* `hidden`
-
----
-
-## 2.5 Gemeinsame Attribute
-
-### Identifikation
-
-* `id`
-* `name`
-* `contextRef`
-* `unitRef`
-
-### Werteformatierung
-
-* `decimals`
-* `scale`
-* `format`
-
-### Dimensionen
-
-* `dimension`
-
-### Linking
-
-* `xlink:href`
-* `xlink:type`
-
----
-
-## 2.6 Namespaces (immer vorhanden)
-
-* `xmlns`
-* `xmlns:ix`
-* `xmlns:xbrli`
-* `xmlns:xbrldi`
-* `xmlns:link`
-* `xmlns:esrs`
-* `xmlns:iso4217`
-
----
-
-# 3. Unterschiede zwischen den Themen
-
-## 3.1 Grundsatz
-
-👉 Die Struktur ist bei allen Dateien identisch.
-
-Unterschiede bestehen ausschließlich in:
-
-* verwendeten Namespaces
-* Taxonomie-Elementen (`esrs:*`)
-* Inhalten
-
----
-
-## 3.2 ESRS2 (General Disclosures)
-
-Besonderheit:
-
-* zusätzliches Namespace:
-
-  * `xmlns:ixt5`
-
-👉 Hinweis auf erweiterte Inline-XBRL-Transformation.
-
----
-
-## 3.3 E-Themen (E1–E5)
-
-Gemeinsam:
-
-* keine strukturellen Unterschiede
-
-Besonderheit:
-
-* **E3** enthält zusätzlich:
-
-  * `sign` Attribut
-
-👉 vermutlich für spezielle numerische Werte (z. B. Umweltmetriken)
-
----
-
-## 3.4 S-Themen (S1–S4)
-
-* keine strukturellen Unterschiede
-* identischer Aufbau wie E und G
-
----
-
-## 3.5 G1 (Governance)
-
-* ebenfalls keine strukturellen Besonderheiten
-
----
-
-# 4. Erweiterte Namespaces (entscheidender Unterschied)
-
-## 4.1 Country Namespace
-
-```xml
-xmlns:country="https://xbrl.org/2024/iso3166"
-```
-
-### Bedeutung:
-
-* ISO-3166 Ländercodes (DE, FR, etc.)
-
-### Verwendung:
-
-* geografische Dimensionen
-* Länderbasierte Auswertungen
-
-### Auftreten:
-
-* nur wenn geografische Daten vorhanden sind
-
----
-
-## 4.2 UTR Namespace
-
-```xml
-xmlns:utr="http://www.xbrl.org/2009/utr"
-```
-
-### Bedeutung:
-
-* Unit Type Registry
-
-### Verwendung:
-
-* Validierung von Maßeinheiten
-* komplexe Einheiten (z. B. tCO2e, m³)
-
-### Auftreten:
-
-* nur bei Bedarf für spezielle Units
-
----
-
-## 4.3 Wichtiges Prinzip
-
-👉 Namespaces werden **nur eingebunden, wenn sie benötigt werden**
-
----
-
-# 5. Typische Verteilung nach Themen
-
-## Umwelt (E1–E5)
-
-* `country` → häufig vorhanden
-* `utr` → häufig vorhanden
-
-👉 komplexe physische und geografische Daten
-
----
-
-## Soziales (S1–S4)
-
-* `country` → teilweise vorhanden
-* `utr` → selten
-
-👉 hauptsächlich personenbezogene Daten
-
----
-
-## Governance (G1)
-
-* meist keine zusätzlichen Namespaces
-
-👉 hauptsächlich Text und einfache Kennzahlen
-
----
-
-## ESRS2
-
-* gemischte Inhalte
-* kann alle Namespaces enthalten
-
----
-
-# 6. Technische Erkenntnisse
-
-## 6.1 Einheitliches Template
-
-Alle Dateien basieren auf derselben Struktur.
-
-👉 Vorteil:
-
-* ein Parser reicht für alle Themen
-
----
-
-## 6.2 Unterschiede sind semantisch
-
-Nicht unterschiedlich:
-
-* HTML
-* XBRL-Struktur
-
-Unterschiedlich:
-
-* Taxonomie-Inhalte (`esrs:*`)
-* Dimensionen
-* Fakten
-
----
-
-## 6.3 Tabellen sind sekundär
-
-* `<table>` dient nur Darstellung
-* echte Daten liegen in:
-
-  * `nonFraction`
-  * `nonNumeric`
-
----
-
-# 7. Parser-Implikationen
-
-## 7.1 Namespaces dynamisch behandeln
-
-Namespaces sind optional:
-
-* `country` → evtl. vorhanden
-* `utr` → evtl. vorhanden
-
-👉 Parser darf keine festen Annahmen treffen
-
----
-
-## 7.2 Keine festen Prefixe verwenden
-
-❌ falsch:
-
-```xpath
-//country:DE
-```
-
-✅ richtig:
-
-* Namespace URI nutzen
-* oder `local-name()`
-
----
-
-## 7.3 Optionalität berücksichtigen
-
-```pseudo
-if namespace vorhanden:
-    verwenden
-else:
-    ignorieren
-```
-
----
-
-# 8. Architekturmodell
+## 2. Gemeinsame technische Schichten
 
 ```text
-Core XBRL
-   + ESRS Taxonomy
-   + (optional) Country Taxonomy
-   + (optional) UTR
-   + (optional) weitere Erweiterungen
+XHTML-Darstellung
+  + Inline-XBRL-Facts (ix:*)
+  + versteckte XBRL-Ressourcen (ix:resources)
+  + Kontexte (xbrli:context)
+  + Einheiten (xbrli:unit)
+  + Taxonomie- und Profilbezug
 ```
 
----
+### XHTML-Darstellung
 
-# 9. Fazit
+Die Darstellung nutzt reguläre XHTML-Elemente wie `div`, `p`, `table`, `tr`, `td` und
+`span`. Diese Elemente tragen keine XBRL-Fachbedeutung; die Fakten werden durch die
+Inline-XBRL-Tags identifiziert.
 
-* Alle ESRS-XHTML-Dateien haben **identische technische Struktur**
-* Unterschiede entstehen durch:
+### Inline-XBRL-Facts
 
-  * Inhalte
-  * optionale Namespaces
-* Das System ist **modular aufgebaut**
+- `ix:nonFraction`: numerische Konzepte,
+- `ix:nonNumeric`: Text-, Boolean-, Date- und Enumeration-Konzepte,
+- `ix:continuation`: bei mehrteiliger textlicher Darstellung,
+- `ix:hidden`: technisch eingebettete, nicht sichtbar platzierte Inhalte.
 
----
+Die tatsächliche Tag-Klasse ergibt sich aus Mapping, Konzepttyp und Fact-Modell. Sie darf
+nicht aus dem Themenbereich E, S oder G geraten werden.
 
-# 10. Wichtigste Erkenntnis
+### XBRL-Ressourcen
 
-👉 Du brauchst:
+Der Einbettungsservice ergänzt unter anderem:
 
-* **einen generischen Parser**
-* keine getrennte Logik für E, S, G
+- `link:schemaRef`,
+- `xbrli:context`-Elemente mit Entity, Periode und gegebenenfalls Dimensionen,
+- `xbrli:unit`-Elemente bei numerischen Fakten.
 
----
+## 3. Wichtige Namespaces
 
-# 11. Nächste sinnvolle Schritte
+Der konkrete Satz hängt vom Profil und den verwendeten Fakten ab. Typische Präfixe sind:
 
-* Extraktion aller `nonFraction` und `nonNumeric`
+- `ix`: Inline XBRL,
+- `xbrli`: XBRL-Instanzmodell,
+- `xbrldi`: Dimensionen im Context,
+- `link`: Linkbase-/Schema-Namespace,
+- `xlink`: XLink-Attribute,
+- `esrs`: profilabhängiger ESRS-Namespace,
+- `iso4217`: Währungseinheiten,
+- `utr`: optionale Unit-Type-Registry-Verwendung.
 
-* Gruppierung nach:
+Das Präfix `country` ist kein fester Teil jedes Reports. Es tritt nur auf, wenn eine
+verwendete Dimension oder Instanzstruktur es benötigt. Parser müssen deshalb nach
+Namespace-URI beziehungsweise `QName` arbeiten und nicht nach fest verdrahteten Präfixen.
 
-  * Taxonomie (`esrs:*`)
-  * Kontext (`contextRef`)
-  * Dimensionen
+## 4. Fact-Attribute
 
-* Optional:
+Typische Attribute sind:
 
-  * Visualisierung (z. B. Graph / Cytoscape)
+- `name`: QName des Taxonomiekonzepts,
+- `contextRef`: Bezug auf den berechneten Context,
+- `unitRef`: nur bei Fakttypen mit Einheit,
+- `decimals` oder `precision`: Genauigkeit numerischer Facts,
+- `scale`: optionale Transformation numerischer Darstellung,
+- `format`: iXBRL-Transformation eines sichtbaren Werts,
+- `escape`: Behandlung eingebetteten Markups bei textlichen Facts,
+- `xml:lang`: Sprache textlicher Inhalte.
+
+Der Generator schreibt diese Attribute aus Fact- und Mappingdaten. Eine Anlage nach
+Thema allein ist nicht ausreichend.
+
+## 5. Kontext und Dimensionen
+
+Der Context enthält:
+
+- Entity-Scheme und Entity-Identifier,
+- `instant` oder `startDate`/`endDate`,
+- optional `scenario`,
+- optionale explizite oder typisierte Dimensionsangaben.
+
+`contextRef` verbindet den sichtbaren oder versteckten Fact mit diesem Kontext. Gleiche
+Kontexte werden durch den Context-Builder dedupliziert.
+
+## 6. Template-Konsistenz
+
+Die folgenden Dateien müssen zusammenpassen:
+
+1. `src/main/resources/testdata/fictive-esrs-input.json` oder das aktive Draft-Input,
+2. aktives Profil-Mapping,
+3. `mapping/report-layout-map.json`,
+4. Platzhalter in `templates/report-base.xhtml`,
+5. Mapping-Scope des Profils.
+
+`TemplateDataConsistencyTest` und die Mapping-/Scope-Validierung prüfen diese Kette.
+Nach der Erzeugung dürfen keine unverarbeiteten `{{fact:...}}`-Marker in
+`report-ixbrl.xhtml` verbleiben.
+
+## 7. Viewer-Ausgabe
+
+Aus dem erzeugten iXBRL-XHTML erstellt `IxbrlViewerExporter` die interaktive
+`report-interaktiv.html`. Der Viewer-Aufruf verwendet:
+
+```text
+--plugins <iXBRLViewerPlugin>
+--file <report-ixbrl.xhtml>
+--save-viewer <report-interaktiv.html>
+```
+
+Ein erfolgreicher Export muss Viewer-JSON enthalten und darf bei vorhandenen Inline-Facts
+keine leere Fact-Sammlung liefern. Im Strict-Modus ist ein Fallback ein Fehler; im
+lokalen nicht-strikten Lauf darf ein gekennzeichneter Fallback erzeugt werden.
+
+## 8. Parser-Hinweise
+
+- Präfixe nicht fest annehmen; Namespace-URIs und QNames verwenden.
+- Nicht erwartete XHTML-Elemente nicht als Ende der Faktensuche behandeln.
+- Inline-Fakten können sichtbar oder in `ix:hidden` liegen.
+- Continuations und Escape-Verhalten beachten.
+- Contexts, Units und Facts über ihre Referenzen zusammenführen.
+- Die in der aktuellen Pipeline erzeugte Datei statt hypothetischer Themen-XHTMLs als Referenz verwenden.
+
+## 9. Verifikation
+
+Die aktuelle Struktur wird durch diese Wege abgesichert:
+
+- `TemplateDataConsistencyTest`,
+- `ReportingPipelineOrchestratorTest`,
+- Arelle-Validierung der XBRL- und iXBRL-Dateien,
+- Viewer-Erzeugung und Nutzbarkeitsprüfung,
+- strikte CI-Läufe für Set 1 und Revised Draft.
+
+## 10. Grenzen
+
+Das Template ist ein technischer Referenzbericht mit fiktiven bzw. projektdefinierten
+Eingabedaten. Es belegt weder vollständige CSRD-/ESRS-Abdeckung noch die regulatorische
+Eignung für eine konkrete Berichtsabgabe.

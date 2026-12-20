@@ -1,8 +1,10 @@
 # Glossar der technischen XBRL- und ESRS-Begriffe
 
-Stand: 2026-12-11
+Stand: 2026-12-20
 
-Aktualisiert nach dem aktuellen Repository-Zustand. Die fachlichen und technischen Begriffe bleiben gültig; die Doku wurde auf den aktuelleren Projektstand und die vorhandenen Output-Artefakte abgestimmt.
+Dieses Glossar definiert dauerhafte XBRL-/ESRS-Begriffe. Die konkreten Beispiele und
+Pfade beziehen sich auf ESRS Set 1; die konsolidierte Revised-Draft-Struktur ist im
+separaten Projektüberblick dokumentiert.
 
 Diese Datei ergänzt die technische Gesamtdokumentation um ein kompaktes, praxisnahes Glossar. Die Beispiele beziehen sich auf Set 1; `META-INF/` und `xbrl.efrag.org/` sind relativ zu `specifications/ESRS Set 1 XBRL Taxonomy/` zu verstehen.
 
@@ -116,7 +118,8 @@ Im Core-Schema [common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20T
 
 ## Berichtsvorlage (Template-Basis)
 
-Die Berichtsvorlage ist die technische Grundlage fuer die XHTML- und HTML-Generierung. Sie wird vom Coding-Agenten selbst erstellt und versioniert und umfasst mindestens:
+Die vorhandene Berichtsvorlage ist die technische Grundlage fuer die XHTML- und
+HTML-Generierung. Bei Aenderungen muessen diese versionierten Dateien konsistent bleiben:
 
 - [templates/report-base.xhtml](../templates/report-base.xhtml)
 - [templates/assets/report.css](../templates/assets/report.css)

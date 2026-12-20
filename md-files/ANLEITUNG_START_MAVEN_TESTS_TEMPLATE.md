@@ -1,5 +1,7 @@
 # Anleitung: Start, Maven, Tests und Template-HTML
 
+Stand: 2026-12-20
+
 Für beide Profile, Python-Auswertungen und den aktuellen Gesamtaufruf siehe [Schnellstart](../README.md).
 
 ## 1. Ziel dieser Anleitung
@@ -158,9 +160,9 @@ Testarten im Projekt:
 
 Wichtige Regeln:
 
-- Ein Testlauf ist nur erfolgreich, wenn alle Tests gruene Ergebnisse liefern.
+- Ein Testlauf ist nur erfolgreich, wenn alle ausgeführten Tests gruene Ergebnisse liefern.
 - Bei Arelle-abhängigen Tests in lokalen Umgebungen ohne Plugin kann Fallback bewusst auftreten.
-- Bei produktiver Qualitaetssicherung REQUIRE_VIEWER_PLUGIN=true setzen.
+- Der strikte Produktions- und CI-Lauf setzt `REQUIRE_VIEWER_PLUGIN=true`; ein Fallback ist dort ein Fehler.
 
 ## 7. Wie ist die Pipeline aufgebaut
 
@@ -168,8 +170,10 @@ Eingang und Konfiguration:
 
 - Input JSON:
   - src/main/resources/testdata/fictive-esrs-input.json
+  - src/main/resources/testdata/fictive-esrs-input-draft.json
 - Mapping:
   - mapping/map-esrs-2023-12-22.json
+  - mapping/map-esrs-2026-08-30.json
 - Layout-Mapping:
   - mapping/report-layout-map.json
 - HTML-Template:
@@ -276,14 +280,17 @@ Minimalbeispiel:
 - src/main/java/org/esrs/pipeline/orchestration/ReportingPipelineOrchestrator.java
 - src/main/java/org/esrs/pipeline/xbrl/fact/FactBuilder.java
 - mapping/map-esrs-2023-12-22.json
+- mapping/map-esrs-2026-08-30.json
 - mapping/domains/environment.json
 - mapping/domains/social.json
 - mapping/domains/governance.json
 - mapping/domains/strategy.json
 - mapping/scopes/esrs-full-scope.json
+- mapping/scopes/esrs-draft-scope.json
 - mapping/report-layout-map.json
 - templates/report-base.xhtml
 - src/main/resources/testdata/fictive-esrs-input.json
+- src/main/resources/testdata/fictive-esrs-input-draft.json
 - src/test/java/org/esrs/pipeline/orchestration/ReportingPipelineOrchestratorTest.java
 - src/test/java/org/esrs/pipeline/ixbrl/template/TemplateDataConsistencyTest.java
 

@@ -1,5 +1,7 @@
 # README Visualisierungen: Taxonomy Explorer lesen
 
+Stand: 2026-12-20
+
 Der Java-Export erzeugt 28 Fachansichten und zwei Einstiegsseiten je Profil. [Anleitung zur Erzeugung](../README.md).
 
 - **Übersicht:** Die Themenlinks springen zu Struktur (blau), Quality (violett) und Coverage (türkis). Die Zahlen zählen vorhandene Ansichten, nicht Befunde. Die Nummern in diesem Leitfaden dienen nur der Orientierung.

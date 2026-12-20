@@ -1,5 +1,9 @@
 # Anleitung: iXBRL-Tags mit Arelle aus ESRS-Datenpunkten ableiten
 
+Stand: 2026-12-20
+
+Diese Anleitung und ihre Beispielpfade beziehen sich auf ESRS Set 1.
+
 ## 1. Ziel
 
 Diese Anleitung beschreibt, wie man mit Arelle die Ableitung von iXBRL-Tags für ESRS-Datenpunkte nachvollziehen und absichern kann.
@@ -36,9 +40,9 @@ Typischer Ablauf:
 
 ### 3.1 Arelle in diesem Projekt
 
-Im Repository liegt Arelle bereits bei:
+Im Repository liegt die Standardversion Arelle 2.48.1 bei:
 
-* `arelle/arelleCmdLine.exe`
+* `arelle/arelle-win-2.48.1/arelleCmdLine.exe`
 
 Das ist der wichtigste Einstieg für die CLI-basierte Ableitung.
 
@@ -89,7 +93,7 @@ Damit ist Arelle besonders hilfreich für:
 Für diese Anleitung wird angenommen:
 
 1. Du arbeitest im Wurzelverzeichnis des Repositories.
-2. Arelle CLI ist vorhanden unter `arelle/arelleCmdLine.exe`.
+2. Arelle CLI ist unter `arelle/arelle-win-2.48.1/arelleCmdLine.exe` vorhanden oder über `arelleCmdLine` im PATH verfügbar.
 3. Die ESRS-Taxonomie liegt lokal im Projekt.
 
 Hinweis zu Python:

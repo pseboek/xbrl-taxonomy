@@ -1,5 +1,7 @@
 # Revised ESRS Draft XBRL Taxonomy
 
+Stand: 2026-12-20
+
 ## Projektueberblick
 
 Dieses Dokument beschreibt die Revised ESRS Draft XBRL Taxonomy von EFRAG. Sie wird im Projekt parallel zur bisherigen ESRS Set 1 XBRL Taxonomy weitergefuehrt und ersetzt die alte Taxonomie nicht.
@@ -55,7 +57,7 @@ Die alte Spezifikation bleibt unter `specifications/ESRS Set 1 XBRL Taxonomy/` e
 
 ## Verwendung im Projekt
 
-Der geplante Parallelbetrieb verwendet fuer jede Taxonomie eine eigene Konfiguration:
+Der aktive Parallelbetrieb verwendet fuer jede Taxonomie eine eigene Konfiguration:
 
 - eigene Taxonomie- und Entry-Point-Auswahl
 - eigenes Mapping mit den passenden Konzept-QNames
@@ -94,14 +96,17 @@ $env:PIPELINE_PROFILE = "draft"
 ```
 
 Das Profil waehlt die Draft-Eingabedaten, `mapping/map-esrs-2026-08-30.json`, den Draft-Scope, die
-Draft-Taxonomie und `output/2026-08-30` gemeinsam aus. GitHub Actions fuehrt diesen Lauf als zusaetzliches
-striktes Gate aus.
+Draft-Taxonomie und `output/2026-08-30` gemeinsam aus. GitHub Actions fuehrt diesen Lauf als
+verpflichtenden strikten Gate-Lauf aus.
 
 ## Arelle
 
 Standardversion fuer die Projektvalidierung ist Arelle **2.48.1**. Die Version kann mit `ARELLE_VERSION` gewechselt werden; `ARELLE_CMD` ueberschreibt den konkreten Executable-Pfad. `scripts/validate-taxonomy.ps1` prueft dabei die tatsaechlich gestartete Version und bricht bei Versionsabweichungen ab.
 
-Die mitgelieferte Arelle-Version 2.48.1 validiert `esrs.xsd` des Draft-Pakets erfolgreich. Der CI-Workflow validiert diese Spezifikation separat und installiert dafuer `arelle-release==2.48.1`. Aeltere lokale Arelle-Versionen koennen weiterhin fuer gezielte Regressionstests per Schalter genutzt werden.
+Die mitgelieferte Arelle-Version 2.48.1 validiert `esrs.xsd` des Draft-Pakets erfolgreich.
+Der CI-Workflow validiert diese Spezifikation separat und installiert dafuer
+`arelle-release==2.48.1`. Aeltere lokale Versionen dienen nur gezielten Regressionstests;
+der Standard bleibt 2.48.1.
 
 - enum2 und DTR 2024-01-31
 - ISO-3166- und NACE-Aufloesung

@@ -1,12 +1,15 @@
 # KI-Instruktionen: Valide XBRL-Berichte mit Java 25 erstellen
 
-Stand: 2026-12-11
+Stand: 2026-12-20
 
 Aktualisiert nach dem aktuellen Mehr-Spezifikations-Stand. Paketpfade sind relativ zum jeweiligen Verzeichnis unter `specifications/<paketname>/` zu behandeln; Arelle 2.48.1 ist Standard und wird per `ARELLE_VERSION` beziehungsweise `ArelleVersion` gewählt.
 
 ## Zweck
 
-Diese Datei ist eine direkte Arbeitsanweisung fuer eine Coding-KI. Ziel ist die technische Umsetzung einer Java-25-Pipeline zur Erzeugung valider ESRS-XBRL-Berichte gemaess dem Implementierungsleitfaden in [IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md](IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md).
+Diese Datei ist eine Arbeitsanweisung fuer die Wartung und Erweiterung der vorhandenen
+Java-25-Pipeline gemaess [IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md](IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md).
+Die Kernpipeline, Profile, Viewer-Gates, Visualisierungen und Assurance-Auswertungen
+sind bereits implementiert; neue Arbeiten muessen auf diesen Bestand aufsetzen.
 
 ## Steuerung ueber Status-Checkliste
 
@@ -23,14 +26,15 @@ Dadurch bleibt die Umsetzung nachvollziehbar und fuer Fach- wie Technikseite tra
 
 ## Verbindliche Ziele
 
-Die KI soll ein System erzeugen, das:
+Das System soll weiterhin sicherstellen, dass:
 
-- ESRS-relevante API-Daten (Java-Objekte) in XBRL-Fakten ueberfuehrt,
+- lokale Profilinputs, und bei einer spaeteren Erweiterung API-Daten, in XBRL-Fakten ueberfuehrt werden,
 - valide XBRL-Instanzen erzeugt,
 - Enumerationen und Dimensionen taxonomiekonform behandelt,
 - Arelle als externes Validierungsgate nutzt,
 - aus den XBRL-Daten ein valides XHTML mit Inline XBRL (iXBRL) auf Basis eines Musterberichts erzeugt,
 - mit dem Arelle iXBRL-Viewer-Plugin eine interaktive HTML-Berichtssicht erzeugt,
+- beide Taxonomieprofile getrennt verarbeitet und deren Analyseartefakte aktualisiert,
 - reproduzierbare und testbare Ergebnisse liefert.
 
 ## Verbindliche Rahmenbedingungen
@@ -41,7 +45,7 @@ Die KI soll ein System erzeugen, das:
 - Validierung: Arelle CLI
 - Zielausgabe zusaetzlich: iXBRL-konformes XHTML fuer Datenannahmestellen
 - Fokus: Korrektheit vor Performance
-- Berichtsvorlagen und Assets muessen vom Coding-Agenten selbst erstellt und gepflegt werden
+- Vorhandene Berichtsvorlagen, Assets und Profilkonfigurationen muessen bei Aenderungen konsistent gepflegt werden
 
 ## Nicht-Ziele
 
@@ -52,7 +56,9 @@ Die KI soll ein System erzeugen, das:
 
 ## Verbindliche Startphase mit fiktiver JSON
 
-Bevor echte API-Daten verarbeitet werden, muss die KI zwingend mit einer **fiktiven JSON-Testdatei** starten. Diese Datei dient zur kontrollierten Erprobung der XBRL-Instanziierung und der Arelle-Validierung.
+Die vorhandenen fiktiven JSON-Testdateien sind verpflichtende Referenzinputs fuer die
+Regression. Eine neue oder externe Datenquelle muss zuerst dieselbe Profil-, Mapping-,
+Kontext- und Faktstruktur abdecken.
 
 Die fiktive JSON muss mindestens enthalten:
 
@@ -72,7 +78,9 @@ Ziel dieser Startphase:
 - iXBRL-Einbettung in ein Musterbericht-XHTML frueh testen
 - Viewer-Konvertierung in interaktive HTML frueh testen
 
-Erst wenn die fiktive JSON stabil und valide verarbeitet wird, darf auf echte API-Datenquellen erweitert werden.
+Erst wenn die neuen Eingaben die vorhandenen Tests, beide Profile und den strikten
+Arelle-/Viewer-Lauf bestehen, darf ein externer Datenadapter als eigenstaendiger Ausbau
+eingefuehrt werden.
 
 ## Pflicht-Referenzen im Repository
 
@@ -83,12 +91,14 @@ Die KI muss diese Ressourcen kennen und verwenden:
 - [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
 - [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
 - [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
+- [Draft taxonomyPackage.xml](../specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/META-INF/taxonomyPackage.xml)
+- [Draft esrs.xsd](../specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd)
 
 ## Zielarchitektur (Pflicht)
 
 ```mermaid
 flowchart LR
-    API[API Datenquelle] --> DTO[Java DTOs]
+    API[Profil-JSON oder optionaler Adapter] --> DTO[Java DTOs]
     DTO --> NORM[Normalisierung]
     NORM --> MAP[Taxonomie Mapping]
     MAP --> CTX[Kontext Builder]
@@ -104,7 +114,7 @@ flowchart LR
 
 ### Schichten
 
-- ingestion: API lesen und DTOs erstellen
+- ingestion: konfigurierte JSON-Eingabe lesen und DTOs erstellen; API-Adapter nur als bewusste Erweiterung
 - normalization: Werte standardisieren (Datum, Numerik, Codes)
 - mapping: Java-Feld auf XBRL-Konzept mappen
 - xbrl-model: Kontext, Einheit, Fakt-Strukturen
@@ -116,7 +126,7 @@ flowchart LR
 
 ## Verbindlicher iXBRL-Track fuer Datenannahmestellen
 
-Die KI muss neben der klassischen XBRL-Instanz einen zweiten Ausgabepfad implementieren:
+Der bestehende zweite Ausgabepfad neben der klassischen XBRL-Instanz umfasst:
 
 1. Musterbericht (XHTML-Template) laden.
 2. Gemappte Fakten als Inline-XBRL-Tags einbetten.
@@ -124,7 +134,9 @@ Die KI muss neben der klassischen XBRL-Instanz einen zweiten Ausgabepfad impleme
 4. Arelle-Validierung fuer das iXBRL-Dokument ausfuehren.
 5. Arelle iXBRL-Viewer-Plugin nutzen und interaktive HTML-Ausgabe erzeugen.
 
-Pflicht: Dieser iXBRL-Track ist kein optionales Add-on, sondern Bestandteil der Zielimplementierung.
+Dieser iXBRL-Track ist vorhanden und Bestandteil der Implementierung. Aenderungen
+muessen die erzeugte Datei weiterhin mit Arelle validieren und im Strict-Modus den
+Viewer-Test bestehen lassen.
 
 ## Aktuelle Paketempfehlungen fuer Java 25
 
@@ -220,27 +232,21 @@ Kontextschluessel mindestens aus:
 - Typed dimensions strikt validieren
 - Ungueltige Kombinationen frueh als Fehler melden
 
-## Umsetzungsaufgaben fuer die KI
+## Bestehende Umsetzungsaufgaben als Wartungsreihenfolge
 
-Die KI soll in dieser Reihenfolge arbeiten:
+Neue Arbeiten sind in dieser Reihenfolge zu pruefen:
 
-1. Projektgeruest und Pakete anlegen
-2. Fiktive JSON-Testdaten (Datenpunkt und Auspraegung) erstellen
-3. DTO- und Domain-Modelle anlegen
-4. Mapping-Registry (konfigurierbar) implementieren
-5. Template-Basis erstellen (`templates/report-base.xhtml`, `templates/assets/report.css`, `templates/assets/report.js`)
-6. Layout-Mapping erstellen (`mapping/report-layout-map.json`)
-7. Kontext-Builder mit Deduplizierung implementieren
-8. Fact-Builder implementieren
-9. XBRL-Writer mit StAX implementieren
-10. iXBRL-XHTML Builder auf Basis eines Musterberichts implementieren
-11. Arelle-Validator (CLI Adapter) implementieren
-12. Validation-Report Parser implementieren
-13. Arelle iXBRL-Viewer-Plugin Integration implementieren
-14. End-to-End Orchestrator implementieren
-15. Tests und Beispielpipeline bereitstellen
+1. Betroffenes Profil und Taxonomiepaket bestimmen.
+2. Vorhandene Input-, Mapping-, Scope- und Layout-Kette untersuchen.
+3. Modell, Mapping und Serializer nur im notwendigen Umfang anpassen.
+4. Kontext-Deduplizierung, Enumeration und Dimensionen regressionssicher pruefen.
+5. XBRL- und iXBRL-Ausgabe erzeugen.
+6. Java-Tests, statische Analyse und Coverage ausfuehren.
+7. Arelle-XBRL/iXBRL und Viewer-Export strikt pruefen.
+8. Taxonomie-, Vergleichs- und Assurance-Artefakte bei betroffenen Aenderungen aktualisieren.
+9. Statusdokumentation und Leseanleitungen synchronisieren.
 
-## Pflicht-Dateien, die die KI erzeugen soll
+## Pflicht-Dateien, die bei Aenderungen konsistent bleiben muessen
 
 Mindestens:
 
@@ -271,7 +277,8 @@ Ein Bericht gilt nur als erfolgreich, wenn:
 
 ## Arelle-Integration
 
-Die KI soll einen robusten Prozess zum Aufruf von Arelle implementieren.
+Der vorhandene Prozess zum Aufruf von Arelle darf bei Aenderungen nicht vereinfacht
+oder umgangen werden.
 
 Beispielkommando:
 
@@ -293,7 +300,7 @@ Pflichtverhalten:
 
 ### Arelle iXBRL-Viewer-Integration (Pflicht)
 
-Die KI muss zusaetzlich einen Viewer-Schritt fuer iXBRL umsetzen.
+Der vorhandene Viewer-Schritt fuer iXBRL muss erhalten bleiben.
 
 Beispielkommando (Arelle-Installation abhaengig):
 
@@ -321,17 +328,18 @@ Wichtiger Hinweis fuer die KI:
 - Regressionstest mit Referenzdaten
 - Fruehtest mit fiktiver JSON: Datenpunkt/Auspraegung -> XBRL-Instanz -> Arelle
 
-## Definition of Done
+## Definition of Done fuer Aenderungen
 
 Die Umsetzung ist fertig, wenn:
 
-- ein kompletter Pipeline-Lauf reproduzierbar funktioniert,
-- ein Beispielbericht erfolgreich validiert,
-- ein iXBRL-XHTML auf Basis des Musterberichts erfolgreich validiert,
-- eine interaktive HTML-Berichtssicht aus dem iXBRL erzeugt wurde,
+- der betroffene Pipeline-Lauf reproduzierbar funktioniert,
+- die betroffenen Beispielberichte technisch erfolgreich validiert wurden,
+- iXBRL-XHTML aus dem Musterbericht technisch validiert wurde,
+- im Strict-Modus eine interaktive HTML-Berichtssicht erzeugt wurde,
 - alle Pflichttests gruen sind,
 - technische Dokumentation zur Ausfuehrung vorliegt,
-- Konfigurationen fuer Taxonomieversion und Mappingversion trennbar sind.
+- Konfigurationen fuer Taxonomieversion und Mappingversion getrennt bleiben,
+- technische Validierung nicht als fachliche oder regulatorische Freigabe dargestellt wird.
 
 ## Output-Format fuer die KI
 
@@ -353,4 +361,7 @@ Die KI soll pro Iteration liefern:
 
 ## Kurzauftrag fuer eine Coding-KI
 
-Baue mit Java 25 eine produktionsnahe Pipeline zur Erzeugung valider ESRS-XBRL-Berichte aus API-Datenobjekten. Nutze aktuelle stabile XML/XSD-Bibliotheken, setze sichere Parser-Konfiguration, implementiere taxonomiekonformes Mapping fuer Konzepte, Kontexte, Dimensionen und Enumerationen, serialisiere XBRL per StAX und validiere jeden Lauf verpflichtend mit Arelle.
+Warte und erweitere die bestehende Java-25-Referenzpipeline. Nutze die vorhandenen
+Profil-, Mapping-, Kontext-, Serializer-, Arelle-, Viewer- und Assurance-Komponenten.
+Ergaenze nur nachvollziehbare und getestete Funktionen; trenne fachliche Abdeckung
+immer von technischer Validierung und regulatorischer Freigabe.

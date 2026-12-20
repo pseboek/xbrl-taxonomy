@@ -1,14 +1,18 @@
 # Implementierungsleitfaden: Strukturierte ESRS-Berichte mit Java und XBRL
 
-Stand: 2026-07-22
+Stand: 2026-12-20
 
 ## Ziel dieses Dokuments
+
+Dieser Leitfaden dokumentiert die vorhandene Referenzpipeline und kennzeichnet weitere
+Ausbauoptionen. Er ist kein Nachweis, dass die Beispielberichte regulatorisch vollständig
+oder produktiv freigegeben sind.
 
 Dieses Dokument skizziert eine umsetzbare, technische End-to-End-Strategie, um auf Basis der vorliegenden ESRS-XBRL-Taxonomie strukturierte Berichte zu erzeugen.
 
 Annahmen:
 
-- Die Fachdaten kommen aus einer Schnittstelle und liegen im Java-System bereits als Objekte vor.
+- Die mitgelieferte Referenzpipeline liest lokale JSON-Eingaben; eine externe API ist eine mögliche Erweiterung.
 - Die Berichterstellung erfolgt in Java.
 - Die technische und fachliche Validierung erfolgt mit Arelle.
 - Aus einem Musterbericht wird zusätzlich ein valides XHTML mit Inline XBRL (iXBRL) erzeugt.
@@ -17,23 +21,27 @@ Annahmen:
 
 Dieses Dokument ist bewusst ausführlich gehalten, damit es als Architektur- und Umsetzungsgrundlage für ein reales Projekt genutzt werden kann.
 
-## Ist-Stand vs. Zielbild
+## Ist-Stand und Ausbaurichtungen
 
-Dieser Leitfaden beschreibt primär das **Zielbild** einer Implementierung.
+Dieser Leitfaden trennt den vorhandenen technischen Ist-Stand von möglichen
+produktiven oder fachlichen Erweiterungen.
 
 Aktueller Ist-Stand im Repository:
 
 - vorhanden: Taxonomiepaket, Analyse- und Konzeptdokumentation, Struktur-Skript,
-- vorhanden: Maven-/Java-25-MVP-Pipeline fuer XBRL-Instanzierung und iXBRL-Erzeugung,
+- vorhanden: Maven-/Java-25-Pipeline mit den Profilen `set1` und `draft`,
 - vorhanden: Template-Basis (`templates/report-base.xhtml`, `templates/assets/report.css`, `templates/assets/report.js`) sowie Layout-Mapping,
-- vorhanden: Arelle-CLI-Adapter fuer Validierung und Viewer-Export (inkl. Fallback-Ausgabe),
+- vorhanden: Arelle-CLI-Adapter fuer XBRL-/iXBRL-Validierung und Viewer-Export,
+- vorhanden: verpflichtender Viewer-Pruefpfad im strikten CI-Gate; ein Fallback bleibt nur fuer nicht-strikte lokale Laeufe verfuegbar,
 - vorhanden: zentrale Konfigurationsschicht, strukturiertes Logging (SLF4J/Logback) und verpflichtendes Coverage-Gate (`mvn -B verify`),
 - vorhanden: domain-spezifische Mapping-Komposition (imports aus `mapping/domains/*.json`),
-- vorhanden: automatische Scope-Validierung fuer Mapping/Layout (`mapping/scopes/esrs-full-scope.json`) zur Abdeckungssicherung,
+- vorhanden: automatische Mapping-Taxonomie- und profilbezogene Scope-Validierung,
 - vorhanden: skalierter XHTML-Output mit dynamischer Vollfaktentabelle (`{{facts:all}}`) fuer grosse Faktmengen,
-- offen: produktive Haertung fuer Zielumgebung, weitere schrittweise ESRS-Abdeckung und feste Bereitstellung des iXBRL-Viewer-Plugins in der Zielumgebung.
+- vorhanden: 30 Java-Visualisierungen pro Profil, zwoelf Vergleichsansichten, Referenznetze und Assurance Center,
+- offen: fachlich kontrollierte Erweiterung der Mappings sowie eine gegebenenfalls externe, produktive Datenquelle.
 
-Das heißt: Die fachliche/technische Spezifikation ist umgesetzt und als MVP lauffaehig; der naechste Schritt ist die produktive Haertung und schrittweise Vollabdeckung.
+Die technische Pipeline ist implementiert und in CI abgesichert. Weiterer Ausbau muss
+fachlich kontrolliert und pro Taxonomieprofil erfolgen.
 
 Für die laufende Nachverfolgung des Umsetzungsstands wird ergänzend die Datei `CHECKLISTE_STATUS_XBRL_IXBRL_JAVA.md` als operativer Statusbericht verwendet.
 
@@ -55,7 +63,8 @@ Wichtig: In der Umsetzung entstehen damit zwei eng gekoppelte Ausgaben:
 - klassische XBRL-Instanz für technische Prüfbarkeit,
 - iXBRL-XHTML aus einem Musterbericht für Annahme und Darstellung.
 
-Verbindliche Vorbedingung: Die Coding-KI erstellt und pflegt die Template-Basis fuer die Berichtsgenerierung selbst. Mindestartefakte:
+Verbindliche Vorbedingung fuer Aenderungen: Die Template- und Mapping-Kette muss
+konsistent bleiben. Die vorhandenen Artefakte sind:
 
 - `templates/report-base.xhtml`
 - `templates/assets/report.css`
@@ -64,7 +73,9 @@ Verbindliche Vorbedingung: Die Coding-KI erstellt und pflegt die Template-Basis 
 
 ## Verbindliche Startphase mit fiktiver JSON
 
-Bevor echte API-Daten verarbeitet werden, sollte die Pipeline mit einer fiktiven JSON-Testdatei gestartet werden. Diese Datei muss Datenpunkt und Ausprägung so enthalten, dass Mapping, Kontextbildung und Serialisierung vollständig durchlaufen werden.
+Die vorhandenen fiktiven JSON-Dateien sind die Referenzbasis. Jede geplante echte
+API-Einbindung muss zunächst dieselbe Datenpunkt- und Ausprägungsstruktur abbilden,
+bevor Mapping, Kontextbildung und Serialisierung erweitert werden.
 
 Mindestens enthalten:
 
@@ -84,7 +95,7 @@ Mit dieser JSON wird der erste End-to-End-Test gefahren:
 
 ```mermaid
 flowchart LR
-    API[Externe Schnittstelle] --> DTO[Java API DTOs]
+    API[Profil-JSON oder optionaler Adapter] --> DTO[Java DTOs]
     DTO --> MAP[Mapping Layer]
     MAP --> MODEL[Internal Reporting Model]
     MODEL --> XBRL[Instance Builder]
@@ -112,17 +123,20 @@ Verwende die Taxonomie lokal aus diesem Repository.
 
 Wesentliche Einstiegspunkte:
 
-- Vollständige Taxonomie: xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd
-- Core-Einstieg: xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd
+- Set-1-Volltaxonomie: `.../2023-12-22/esrs_all.xsd`
+- Set-1-Konzeptschema der aktuellen Berichtspipeline: `.../2023-12-22/common/esrs_cor.xsd`
+- Revised-Draft-Entry-Point: `.../2026-08-30/esrs.xsd`
 
 Empfehlung:
 
-- Für produktive Berichtserstellung und Validierung grundsätzlich den vollständigen Einstiegspunkt verwenden.
-- Den Core-Einstieg nur für Metadatenexploration, Labeling und Referenzanalyse nutzen.
+- Entry Point, Mapping, Scope, Input und Output als gemeinsam konfiguriertes Profil behandeln.
+- Fuer die vollstaendige Set-1-DTS-Analyse `esrs_all.xsd` verwenden.
+- Nicht davon ausgehen, dass der Set-1-Entry-Point oder das Mapping fuer den Draft wiederverwendbar ist.
 
 ### 2. Java-Datenmodell (fachlich)
 
-Baue ein internes Berichtsmodell als Zwischenebene zwischen API-DTOs und XBRL-Serialisierung.
+Das interne Berichtsmodell ist die bestehende Zwischenebene zwischen Eingabe-DTOs und
+XBRL-Serialisierung. Ein neuer Adapter darf diese Grenze nicht umgehen.
 
 Beispielhafte Modellklassen:
 
@@ -238,23 +252,22 @@ flowchart TB
 
 ## Detaillierter Implementierungsansatz in Java
 
-### Phase 0: Musterbericht und fiktive JSON vorbereiten
+### Phase 0: Musterbericht und fiktive JSON pruefen
 
-Vor Produktivdaten zunächst eine stabile Testbasis erstellen:
+Die Testbasis ist vorhanden und muss bei Aenderungen konsistent bleiben:
 
-- Musterbericht als XHTML-Template definieren,
-- Template- und Asset-Basis im Projekt anlegen (`templates/report-base.xhtml`, `templates/assets/report.css`, `templates/assets/report.js`),
-- Layout-Mapping fuer Platzhalter und Zielbereiche festlegen (`mapping/report-layout-map.json`),
-- fiktive JSON mit Datenpunkt/Ausprägung anlegen,
-- Platzhalter und Zielbereiche für Inline-Fakten markieren,
-- ersten Pipeline-Lauf vollständig gegen Arelle und Viewer fahren.
+- Musterbericht `templates/report-base.xhtml` pruefen,
+- CSS-/JS-Assets und `mapping/report-layout-map.json` mit den Platzhaltern abgleichen,
+- Set-1- und Draft-JSON pro Profil pruefen,
+- Platzhalter und dynamische Faktentabelle testen,
+- den lokalen oder strikten Arelle-/Viewer-Lauf ausfuehren.
 
 ### Phase 1: Datenaufnahme
 
 Schnittstellenlayer:
 
-- API Client lädt Rohdaten.
-- DTOs repräsentieren Schnittstellenstruktur.
+- `ApiIngestionService` lädt die konfigurierte lokale JSON-Datei.
+- DTOs repraesentieren die Eingabestruktur; ein produktiver API-Client ist als Erweiterung optional.
 - Technische Prüfungen: Pflichtfelder, Datumsformate, numerische Parsbarkeit.
 
 Empfehlungen:
@@ -446,7 +459,7 @@ src/main/resources
   /testdata
 ```
 
-## Vorschlag für zentrale Komponenten
+## Zentrale Komponenten
 
 - ApiIngestionService
 - MappingRegistry
@@ -579,24 +592,23 @@ Empfohlene Release-Metadaten:
 
 ## Sicherheits- und Compliance-Aspekte
 
-- Herkunft der API-Daten protokollieren.
+- Bei einer späteren API-Anbindung die Herkunft der Daten protokollieren; aktuell stammen die Referenzinputs aus versionierten JSON-Dateien.
 - Transformationsschritte revisionssicher loggen.
 - Nachvollziehbarkeit von Fakt -> Quellfeld sicherstellen.
 - Validierungsprotokolle unveränderbar archivieren.
 
-## Minimaler Umsetzungspfad (MVP)
+## Stabiler Erweiterungspfad
 
-1. Ein begrenztes Set relevanter ESRS-Konzepte auswählen.
-2. Fiktive JSON mit Datenpunkt/Ausprägung für diese Konzepte erstellen.
-3. Mapping für diese Konzepte vollständig implementieren.
-4. XBRL-Instance mit diesen Fakten erzeugen.
-5. iXBRL-XHTML aus Musterbericht erzeugen.
-6. Arelle-Validierung in lokaler Pipeline integrieren.
-7. Viewer-Konvertierung in interaktive HTML integrieren.
-8. Fehlerbehandlung und Reporting standardisieren.
-9. Schrittweise auf volle Taxonomieabdeckung erweitern.
+1. Einen fachlich begründeten Satz neuer ESRS-Konzepte auswählen.
+2. Den vorhandenen profilbezogenen Input und das Mapping kontrolliert erweitern.
+3. Mapping-Scope, Layout und vorhandene Tests aktualisieren.
+4. XBRL- und iXBRL-Ausgaben erzeugen.
+5. Maven-Tests und statische Analysen ausführen.
+6. Arelle-Validierung und Viewer-Export mit dem Strict-Skript prüfen.
+7. Visualisierungen bei Mapping- oder Strukturänderungen neu erzeugen.
+8. Fachliche Abdeckung getrennt vom technischen Validierungsstatus dokumentieren.
 
-## Ausbaustufen nach MVP
+## Mögliche Ausbaustufen
 
 - Automatischer Import von Taxonomie-Metadaten in Mapping-Registry
 - UI für Mappingpflege
@@ -615,4 +627,6 @@ Für eine robuste Lösung braucht es vier sauber getrennte Schichten:
 - iXBRL-Einbettung in einen Musterbericht als valide XHTML-Ausgabe,
 - unabhängige Endvalidierung und Viewer-Erzeugung mit Arelle als Release-Gate.
 
-Wenn diese Trennung konsequent umgesetzt wird, ist die Berichterstellung reproduzierbar, erweiterbar und regulatorisch belastbar.
+Wenn diese Trennung konsequent umgesetzt wird, ist die technische Berichterstellung
+reproduzierbar und erweiterbar. Regulatorische Belastbarkeit oder Vollständigkeit muss
+zusätzlich fachlich und abhängig vom jeweiligen Filing-Regime geprüft werden.

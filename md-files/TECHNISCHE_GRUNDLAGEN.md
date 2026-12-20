@@ -1,8 +1,10 @@
 # Technische Grundlagen der ESRS-XBRL-Taxonomie
 
-Stand: 2026-12-11
+Stand: 2026-12-20
 
-Aktualisiert auf den aktuellen Projektstand mit den jüngsten Änderungen an Visualisierungen, Import- und Analysekomponenten. Die fachliche Taxonomie und die technische Struktur bleiben unverändert, die Dokumentation wurde aber auf den aktuellen Repository-Zustand abgeglichen.
+Die technischen Grundlagen beziehen sich bewusst vor allem auf ESRS Set 1. Der Revised
+Draft wird als zweites Profil verarbeitet; seine abweichende konsolidierte Paketstruktur
+ist in `REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md` beschrieben.
 
 Diese Datei erklärt die technische Architektur dieses Projekts so, dass nicht nur die Ordnerstruktur sichtbar ist, sondern auch das zugrundeliegende Modell aus XML, XSD, Namespaces, XBRL-Linkbases, Referenzen, Dimensionslogik und Offline-Auflösung verstanden wird.
 
@@ -103,7 +105,8 @@ Die XSD-Dateien sind hier nicht nur „Schemas“ im abstrakten Sinn, sondern di
 
 ### Template- und Asset-Schicht fuer die Berichtsgenerierung
 
-Fuer die praktische Berichtserzeugung ist zusaetzlich eine versionierte Template-Schicht erforderlich. Diese wird durch die Coding-KI selbst erstellt und gepflegt und muss mindestens folgende Artefakte enthalten:
+Fuer die praktische Berichtserzeugung ist zusaetzlich eine versionierte Template-Schicht
+vorhanden. Aenderungen muessen folgende Artefakte konsistent halten:
 
 - `templates/report-base.xhtml`
 - `templates/assets/report.css`

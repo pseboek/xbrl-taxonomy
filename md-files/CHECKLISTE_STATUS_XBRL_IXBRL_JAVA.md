@@ -1,132 +1,146 @@
 # Checkliste und Statusbericht: XBRL/iXBRL Java-Umsetzung
 
-Stand: 2026-12-11
+Stand: 2026-12-20
 
-Aktualisiert auf den aktuellen Stand von `main`. Die vorhandenen Visualisierungsdateien und jüngsten Optimierungen sind in den Status eingepflegt; offene Punkte wurden nicht als erledigt markiert, wenn sie im aktuellen Repository noch nicht demonstriert wurden.
+Dieser Status bezieht sich auf den aktuellen Stand von `main`. Er unterscheidet zwischen
+vorhandener Implementierung, automatisiert geprüften Gates und bewusst verbleibenden
+fachlichen Ausbauaufgaben.
 
 ## Zweck
 
-Diese Checkliste bündelt den aktuellen Stand über alle vorhandenen Markdown-Dokumente und den Umsetzungsstatus für:
+Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 
-- XBRL-Instanzierung,
-- iXBRL/XHTML-Erzeugung auf Basis eines Musterberichts,
-- HTML-Konvertierung über Arelle iXBRL-Viewer,
-- Java-25-Implementierung.
-
-Sie dient gleichzeitig als:
-
-- Management-Statusübersicht,
-- Abstimmungsgrundlage zwischen Fachbereich und Technik,
-- Steuerungsinput für eine Coding-KI.
+- XBRL-Instanzierung und iXBRL-XHTML-Erzeugung,
+- Arelle-Validierung und interaktiver Viewer-Export,
+- ESRS-Set-1- und Revised-Draft-Profile,
+- Taxonomie-, Vergleichs- und Assurance-Visualisierungen,
+- Java-, Maven- und Python-Qualitätsgates.
 
 ## Statuslegende
 
-- `Erfuellt`: vollständig vorhanden bzw. umgesetzt
-- `Teilweise`: vorhanden, aber noch nicht vollständig operationalisiert
-- `Offen`: noch nicht vorhanden
+- `Erfuellt`: Implementierung und reproduzierbarer Prüfpfad sind vorhanden.
+- `Teilweise`: Technischer Kern ist vorhanden, der fachliche oder betriebliche Umfang ist begrenzt.
+- `Offen`: Funktion oder Abdeckung ist noch nicht vorhanden.
 
-## A. Dokumentationsabdeckung (Markdown-Dateien)
+## A. Dokumentationsabdeckung
 
 | Bereich | Hauptdokument | Status | Hinweis |
 | --- | --- | --- | --- |
-| Projektinventur und Struktur | `PROJEKTSTRUKTUR.md` | Erfuellt | Struktur, Dateiprojektion, Fach-/Techniksicht, externe Verlinkungen dokumentiert |
-| Technische Grundlagen der Taxonomie | `TECHNISCHE_GRUNDLAGEN.md` | Erfuellt | XML/XSD/Namespaces/Linkbases/Pipeline/Fehlerbilder dokumentiert |
-| Begriffsdefinitionen | `GLOSSAR_XBRL_ESRS.md` | Erfuellt | Kernbegriffe für Fach- und Technikleser abgedeckt |
-| Java-Implementierungszielbild | `IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md` | Erfuellt | End-to-End-Architektur inkl. XBRL, iXBRL, Viewer beschrieben |
-| KI-Ausführungsinstruktionen | `KI_INSTRUKTIONEN_XBRL_JAVA25.md` | Erfuellt | Verbindliche Vorgaben für Java 25, Arelle, iXBRL und Viewer vorhanden |
+| Projektstruktur | `PROJEKTSTRUKTUR.md` | Erfuellt | Set-1-Inventar und technische Struktur |
+| Technische Grundlagen | `TECHNISCHE_GRUNDLAGEN.md` | Erfuellt | XML, XSD, Namespaces, Linkbases und XBRL-Grundlagen |
+| Glossar | `GLOSSAR_XBRL_ESRS.md` | Erfuellt | Fach- und Technikbegriffe mit Set-1-Beispielen |
+| Implementierungsleitfaden | `IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md` | Erfuellt | Architektur, Ist-Stand, Betrieb und Ausbaurichtungen |
+| KI-Arbeitsanweisung | `KI_INSTRUKTIONEN_XBRL_JAVA25.md` | Erfuellt | Wartungs- und Erweiterungsauftrag für die bestehende Pipeline |
+| Visualisierungsleitfaden | `README_VISUALISIERUNGEN.md` | Erfuellt | 30 Java-Dateien und 15 optionale Zielseiten |
+| Revised Draft | `REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md` | Erfuellt | Paket, Profil, Mapping und Validierung |
+| Arelle-/Tag-Ableitung | `ANLEITUNG_IX_TAG_*` | Erfuellt | Manuelle und CLI-gestützte Ableitung für Set 1 |
+| Start, Maven und Templates | `ANLEITUNG_START_MAVEN_TESTS_TEMPLATE.md` | Erfuellt | Lokaler Betrieb, Gates und konsistente Vorlagen |
 
-## B. Spezifikationsstatus (fachlich/technisch)
+## B. Profile und Taxonomiepakete
 
 | Thema | Status | Evidenz |
 | --- | --- | --- |
-| ESRS-Taxonomiepaket und Entry Points beschrieben | Erfuellt | `PROJEKTSTRUKTUR.md`, `TECHNISCHE_GRUNDLAGEN.md` |
-| Linkbases (pre/def/cal) fachlich und technisch eingeordnet | Erfuellt | `PROJEKTSTRUKTUR.md`, `TECHNISCHE_GRUNDLAGEN.md` |
-| Dimensionen und Enumerationen erklärt | Erfuellt | alle Kern-Dokumente |
-| Reference-Traceability zur Normquelle | Erfuellt | `PROJEKTSTRUKTUR.md`, `TECHNISCHE_GRUNDLAGEN.md` |
-| Mehrsprachigkeitsaspekt eingeordnet | Erfuellt | `TECHNISCHE_GRUNDLAGEN.md` |
-| Fachsicht vs Techniksicht inkl. Austauschpunkte | Erfuellt | `PROJEKTSTRUKTUR.md` |
-| Java-Zielarchitektur für XBRL | Erfuellt | `IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md` |
-| iXBRL/XHTML-Zielarchitektur | Erfuellt | `IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md`, `KI_INSTRUKTIONEN_XBRL_JAVA25.md` |
-| Arelle iXBRL-Viewer-Konvertierung | Erfuellt | `IMPLEMENTIERUNGSLEITFADEN_JAVA_XBRL_ESRS.md`, `KI_INSTRUKTIONEN_XBRL_JAVA25.md` |
+| ESRS Set 1 Paket und beide Entry Points | Erfuellt | `specifications/ESRS Set 1 XBRL Taxonomy/` |
+| Revised ESRS Draft Paket | Erfuellt | `specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/` |
+| Profilgetrennte Inputs und Mappings | Erfuellt | `PipelineConfig`, `pipeline-defaults.properties` |
+| Set-1-Ausgabeordner `2023-12-22` | Erfuellt | `output/2023-12-22/` |
+| Draft-Ausgabeordner `2026-08-30` | Erfuellt | `output/2026-08-30/` |
+| Getrennte Mapping-Scopes | Erfuellt | `esrs-full-scope.json`, `esrs-draft-scope.json` |
+| Draft-Formeln | Teilweise | Das lokale Paket enthält keine separaten Formula-Linkbases. |
 
-## C. Implementierungsstatus im Repository (Ist)
+## C. Implementierungsstand im Repository
 
-| Deliverable | Ziel | Status | Bemerkung |
-| --- | --- | --- | --- |
-| Java-Projektgerüst (Maven, Java 25) | Buildbare Codebasis | Erfuellt | `pom.xml` + `src/main/java` + `mvn test` vorhanden |
-| Mapping-Registry (Feld -> Konzept) | Maschinenlesbares Mapping | Erfuellt | `MappingRegistry` implementiert, Hauptmapping mit Domain-Imports (`mapping/domains/*.json`), Scope-Validierung aktiv |
-| XBRL-Instance Builder | `report-instance.xml` erzeugen | Erfuellt | `XbrlInstanceWriter` + Pipeline erzeugt Artefakt |
-| Template-Asset-Basis | Basis fuer XHTML/HTML-Generierung | Erfuellt | `templates/report-base.xhtml`, `templates/assets/report.css`, `templates/assets/report.js` angelegt |
-| iXBRL-Template-Engine | Musterbericht + Inline XBRL | Erfuellt | `IxbrlTemplateRenderer` + `IxbrlEmbeddingService` implementiert (inkl. dynamischer Vollfaktentabelle `{{facts:all}}`) |
-| Arelle-Validator-Adapter | automatische Validierung | Erfuellt | `ArelleValidator` + `ValidationReportParser` implementiert |
-| iXBRL-Viewer-Export | `report-interaktiv.html` | Teilweise | Adapter und Fallback vorhanden; kompatibles Arelle-iXBRL-Viewer-Plugin muss noch reproduzierbar bereitgestellt werden |
-| Taxonomy-Visualisierungs-Suite (HTML) | Split-Views fuer Analyse/Navigation | Erfuellt | `TaxonomyVisualizationExporter` erzeugt Index + Tree/Graph/Layer/Matrix/Flow |
-| CI-Gates (XBRL/iXBRL/Viewer) | automatisierte Qualitätssicherung | Erfuellt | GitHub-Workflow `.github/workflows/ci-xbrl-ixbrl-java.yml` angelegt |
-| Fiktive JSON-Testdatei (Pflicht) | Frühtest Datapoint/Ausprägung | Erfuellt | `src/main/resources/testdata/fictive-esrs-input.json` angelegt |
+| Deliverable | Status | Evidenz und Bemerkung |
+| --- | --- | --- |
+| Java-25-/Maven-Projekt | Erfuellt | `pom.xml`, Enforcer, Tests, Checkstyle, PMD, SpotBugs und JaCoCo |
+| Mapping-Registry und Domain-Imports | Erfuellt | `MappingRegistry` und `mapping/domains/` |
+| Mapping-Taxonomie-Validierung | Erfuellt | `MappingTaxonomyValidator` |
+| Mapping-Scope-Validierung | Erfuellt | `MappingScopeValidator` |
+| XBRL-Instanz | Erfuellt | `XbrlInstanceWriter` erzeugt `report-instance.xml` |
+| iXBRL-Template und Embedding | Erfuellt | Renderer und `IxbrlEmbeddingService` erzeugen `report-ixbrl.xhtml` |
+| Dynamische Vollfaktentabelle | Erfuellt | `{{facts:all}}` im Template-Workflow |
+| Arelle-Validierung | Erfuellt | `ArelleValidator` prüft XBRL und iXBRL |
+| Arelle-iXBRL-Viewer | Erfuellt | `IxbrlViewerExporter` ruft `--save-viewer` auf und verwirft unbrauchbare Exporte |
+| Deterministischer Viewer-Fallback | Erfuellt | Im nicht-strikten Modus verfügbar; im Strict-Modus als Fehler markiert |
+| Java-Taxonomievisualisierung | Erfuellt | 28 Fachansichten plus Übersicht und Dashboard |
+| Vergleichsportal | Erfuellt | zwölf Python-generierte Offline-Ansichten unter `output/comparison/` |
+| Referenznetz | Erfuellt | zwei eigenständige Python-Auswertungen |
+| Assurance Center | Erfuellt | Arelle-, Modell-, Fact-, DTS- und Issue-Auswertung |
+| ESEF-Referenzlauf | Erfuellt | `scripts/assurance/esef_reference.py` |
+| Produktive API-Anbindung | Teilweise | `ApiIngestionService` liest derzeit lokale JSON-Dateien; kein produktiver API-Client ist vorgesehen |
 
-## D. Pflichtartefakte für die Umsetzung
+## D. Pflichtartefakte
 
-### D1. Spezifikationsartefakte
+### Spezifikation und Konfiguration
 
-- [x] Taxonomiepaket lokal vorhanden
-- [x] Dokumentierte Entry Points vorhanden
-- [x] Implementierungs- und KI-Instruktionsdokumente vorhanden
+- [x] Set-1-Taxonomiepaket
+- [x] Revised-Draft-Taxonomiepaket
+- [x] Profilkonfiguration und profilbezogene Standardwerte
+- [x] Versionierte Mapping-Dateien
+- [x] Profilbezogene Mapping-Scopes
+- [x] Layout-Mapping
 
-### D2. Umsetzungsartefakte
+### Berichtserzeugung
 
-- [x] `pom.xml` oder gleichwertige Build-Definition
-- [x] Java-Quellstruktur für Ingestion/Mapping/XBRL/iXBRL/Validation
-- [x] Mapping-Konfiguration (YAML/JSON)
-- [x] Layout-Mapping (`mapping/report-layout-map.json`)
-- [x] Fiktive JSON-Testdaten (Datenpunkt + Ausprägung)
-- [x] Beispiel-XBRL-Instanz (`report-instance.xml`)
-- [x] Musterbericht-XHTML-Template (`templates/report-base.xhtml`)
-- [x] Template-Stylesheet (`templates/assets/report.css`)
-- [x] Template-Skript (`templates/assets/report.js`)
-- [x] Beispiel-iXBRL-XHTML (`report-ixbrl.xhtml`)
-- [x] Arelle-Validierungsreport
-- [x] Interaktive Viewer-HTML (`report-interaktiv.html`)
-- [x] Taxonomy-Visualisierungs-Index (`output/<datum>/taxonomy-visualization.html`)
-- [x] Revised-Draft-Taxonomie wird mit Arelle 2.48.1 validiert
-- [x] Taxonomy-Visualisierungs-Views (`tree`, `graph`, `layer`, `matrix`, `flow`)
+- [x] `templates/report-base.xhtml`
+- [x] `templates/assets/report.css`
+- [x] `templates/assets/report.js`
+- [x] `report-instance.xml`
+- [x] `report-ixbrl.xhtml`
+- [x] `report-interaktiv.html`
+- [x] `arelle-xbrl.log`
+- [x] `arelle-ixbrl.log`
+
+### Analysen
+
+- [x] 30 Java-Visualisierungsdateien pro Profil
+- [x] `output/comparison/index.html` und zwölf Vergleichsansichten
+- [x] `taxonomy-reference-network.html` pro Profil
+- [x] `assurance/index.html` und strukturierte Ergebnisse
+- [x] ESEF-Referenzartefakte unter `output/esef-2025/`
 
 ## E. Qualitäts- und Abnahmestatus
 
 | Kriterium | Status | Nachweis |
 | --- | --- | --- |
-| XBRL technisch valide | Erfuellt | Arelle-Validation-Gate implementiert (Fehler/fehlende Evidenz blockieren strikt) |
-| iXBRL technisch valide | Erfuellt | Set-1-XBRL und iXBRL wurden erfolgreich mit Arelle validiert |
-| Viewer-Konvertierung erfolgreich | Offen | Der strikte Lauf scheitert aktuell ohne kompatibles iXBRL-Viewer-Plugin bzw. ohne `--save-viewer` |
-| Enumerationen/Dimensionen korrekt gemappt | Erfuellt | `YesNoDomain`-Normalisierung + generische `allowedValues`-Validierung im `FactBuilder` + Unit-Tests |
-| Reproduzierbarer End-to-End-Lauf | Erfuellt | Integrationstest `ReportingPipelineOrchestratorTest` + reproduzierbare Artefakte vorhanden |
-| Taxonomy-Graph interaktiv nutzbar | Erfuellt | Layer-Filter, Zoom/Pan, Suche mit Auto-Fokus, domain-basierte Themenfarben, Knoten-Detailpanel implementiert |
+| Java-Build und statische Analyse | Erfuellt | `mvn -B verify` |
+| XBRL-Validierung | Erfuellt | Strict-Gate mit Arelle 2.48.1 |
+| iXBRL-Validierung | Erfuellt | Strict-Gate für beide Profile |
+| Viewer-Konvertierung | Erfuellt | `ixbrl-viewer==1.5.11`, `--save-viewer` und Nutzbarkeitsprüfung |
+| Draft-Taxonomievalidierung | Erfuellt | separater CI-Job `taxonomy-validation` |
+| Python-Assurance-Tests | Erfuellt | `python -B -m unittest discover -s scripts/assurance -v` |
+| Profiltrennung | Erfuellt | getrennte Inputs, Mappings, Scopes, Taxonomien und Output-Ordner |
+| Fachliche Vollständigkeit des Set-1-Mappings | Teilweise | Scope und Beispielmapping decken nicht die gesamte regulatorische Taxonomie ab |
+| Fachliche Vollständigkeit des Draft-Mappings | Teilweise | nur gegen die Taxonomie belegbare Felder des Draft-Beispiels |
+| Regulatorische oder fachliche Freigabe | Offen | technische Gates sind kein CSRD-, ESRS- oder ESEF-Freigabenachweis |
 
-## F. Priorisierte nächste Schritte (Implementierungsreihenfolge)
+## F. CI-Gates
 
-1. Scope-Liste in `mapping/scopes/esrs-full-scope.json` iterativ auf fachlich vollständigen Zielumfang je Disclosure Requirement ausbauen.
-2. Bereitstellung des Arelle iXBRL-Viewer-Plugins in Zielumgebungen vereinheitlichen (Dev/CI/Prod).
-3. Optional: Strict-Arelle-Gate in CI von "optional bei gesetzter Variable" auf verpflichtenden Lauf umstellen, sobald Arelle in CI stabil provisioniert ist.
+Der Workflow `.github/workflows/ci-xbrl-ixbrl-java.yml` enthält aktuell:
 
-## G. KI-Input-Block (für direkte Nutzung)
+1. Python-Assurance-Tests,
+2. Draft-Taxonomievalidierung mit Arelle 2.48.1,
+3. schnellen Java- und Pipeline-Lauf ohne Arelle für beide Profile,
+4. strikten Arelle- und Viewer-Lauf für Set 1,
+5. strikten Arelle- und Viewer-Lauf für den Revised Draft,
+6. JaCoCo- und Build-Status-Artefakte.
 
-Die folgende Kurzform kann als kompakter Arbeitsauftrag für eine Coding-KI genutzt werden:
+Der strikte Viewer-Anteil ist damit nicht optional. Lokal kann weiterhin ein nicht-strikter
+Fallback erzeugt werden; `run-strict-production-gate.ps1` setzt
+`REQUIRE_VIEWER_PLUGIN=true`.
 
-```text
-Ziel: Implementiere mit Java 25 und Maven eine Pipeline fuer ESRS-XBRL + iXBRL.
-Start zwingend mit fiktiver JSON (Datenpunkt/Auspraegung).
-Erstelle und pflege die Template-Basis selbst: templates/report-base.xhtml, templates/assets/report.css, templates/assets/report.js, mapping/report-layout-map.json.
-Erzeuge report-instance.xml, report-ixbrl.xhtml und report-interaktiv.html.
-Validiere XBRL und iXBRL mit Arelle.
-Nutze Arelle iXBRL-Viewer fuer die HTML-Konvertierung.
-Fokussiere auf korrektes Mapping (Konzept, Kontext, Einheit, Dimensionen, Enumerationen).
-Pflege diese Status-Checkliste pro Iteration und aktualisiere offene/erfuellte Punkte.
-```
+## G. Verbleibende fachliche Ausbauschritte
+
+1. Mapping-Scopes ausschließlich nach fachlich dokumentierten Anforderungen erweitern.
+2. Draft-Mapping nicht aus Set-1-Feldern ableiten, ohne Konzept-, Dimensions- und Typgleichheit zu prüfen.
+3. Draft-Formula-Analysen weiterhin als nicht vorhanden oder eingeschränkt kennzeichnen, solange das Paket keine Formula-Linkbases enthält.
+4. Neue Taxonomien mit eigenem Mapping, Scope, Paket-Entry-Point und CI-Matrixeintrag ergänzen.
+5. Validierungsergebnisse und Viewerdateien als technische Nachweise behandeln, nicht als regulatorische Freigabe.
 
 ## H. Kurzfazit
 
-- Die Spezifikation und Zielarchitektur sind dokumentationsseitig vollständig und als MVP technisch umgesetzt.
-- Die Validierung wurde als technisches Gate gehärtet (Arelle-Fehler und fehlende Validierungs-Evidenz führen zu Fehlerzustand).
-- Die Mapping-Abdeckung wurde gegenüber dem MVP deutlich erweitert, domain-spezifisch strukturiert und durch Scope-Checks abgesichert.
-- Die Pipeline besitzt nun zentrale Konfiguration, strukturiertes Logging (SLF4J/Logback) und ein verpflichtendes Coverage-Gate in CI (`mvn -B verify`).
-- Der strikte Gate-Lauf und die separate Draft-Taxonomievalidierung sind implementiert. Arelle 2.48.1 ist die Standardversion; der Viewer-Anteil bleibt bis zur Plugin-Bereitstellung offen.
-- Die Taxonomy-Visualisierung wurde in getrennte HTML-Ansichten aufgeteilt; der Graph ist interaktiv (Filter, Fokus-Suche, Detailansicht, distinkte Themenfarben).
+Die technische Referenzpipeline ist für beide Profile implementiert und in CI abgesichert.
+XBRL, iXBRL, Arelle-Validierung, Viewer-Export, 30 Java-Visualisierungen, zwölf
+Vergleichsansichten, Referenznetz und Assurance Center sind reproduzierbare Artefakte.
+Offen bleibt vor allem die fachlich kontrollierte Erweiterung der Mappings; offen ist
+außerdem ausdrücklich jede regulatorische oder fachliche Freigabe.

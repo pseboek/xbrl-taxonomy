@@ -1,6 +1,8 @@
 # Externe Schema-Analysen
 
-Die Ansicht `output/<datum>/taxonomy-visualization-external-schemas.html` dokumentiert die extern referenzierten XBRL- und XSD-Schemata. Die externen Analysen sind netzabhaengig; lokale Paketdaten bleiben davon unabhaengig. Die Tabellen sind clientseitig filterbar und ueber die Spaltenkoepfe sortierbar.
+Stand: 2026-12-20
+
+Die Ansicht `output/<datum>/taxonomy-visualization-external-schemas.html` dokumentiert die extern referenzierten XBRL- und XSD-Schemata. Externe Schema-Fetches sind netzabhaengig und zeitlich begrenzt; lokale Paketdaten bleiben davon unabhaengig. Die Tabellen sind clientseitig filterbar und ueber die Spaltenkoepfe sortierbar.
 
 ## Substitution Groups
 

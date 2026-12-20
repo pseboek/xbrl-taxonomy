@@ -1,5 +1,11 @@
 # Anleitung: iXBRL-Tag händisch aus einem ESRS-Datenpunkt ableiten
 
+Stand: 2026-12-20
+
+Diese Anleitung und ihre Beispielpfade beziehen sich auf ESRS Set 1.
+Für den Revised Draft müssen Entry Point, Namespace, Linkbases und References aus dem
+Draft-Paket verwendet werden.
+
 ## 1. Ziel
 
 Diese Anleitung beschreibt, wie man für einen ESRS-Datenpunkt manuell den passenden iXBRL-Tag ableitet.
