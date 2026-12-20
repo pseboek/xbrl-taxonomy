@@ -146,8 +146,39 @@ public class TaxonomyVisualizationExporter {
         Files.writeString(defaultMemberQualityHtml, renderDefaultMemberQualityHtml(metadata), StandardCharsets.UTF_8);
         Files.writeString(enumDomainValidityHtml, renderEnumDomainValidityHtml(mappingsByConcept, metadata), StandardCharsets.UTF_8);
         Files.writeString(externalSchemasHtml, renderExternalSchemasHtml(metadata.externalSchemaReferences(), metadata.externalSchemaTypes(), metadata.externalSchemaEdges(), metadata.externalSchemaSubstitutions()), StandardCharsets.UTF_8);
-        Files.writeString(dashboardHtml, renderDashboardHtml(treeHtml, graphHtml, layerHtml, matrixHtml, flowHtml, hypercubeHtml, hypercube3dHtml, coverageHtml, enumerationHtml, referenceHtml, calculationHtml, intersectionHtml, validationHtml, allocationHtml, statsHtml, complexityHtml, impactHeatmapHtml, hypercubeDimensionInventoryHtml, mappingFlowHtml, conceptBacklogHtml, scopePeriodHtml, ruleCoverageMatrixHtml, intersectionRiskHtml, traceabilityMatrixHtml, dimensionCooccurrenceHtml, defaultMemberQualityHtml, enumDomainValidityHtml, externalSchemasHtml), StandardCharsets.UTF_8);
-        Files.writeString(outputHtml, renderOverviewHtml(forest, metadata, mappingsByConcept, layoutSnapshot, treeHtml, graphHtml, layerHtml, matrixHtml, flowHtml, hypercubeHtml, hypercube3dHtml, coverageHtml, enumerationHtml, referenceHtml, calculationHtml, intersectionHtml, validationHtml, allocationHtml, statsHtml, complexityHtml, impactHeatmapHtml, hypercubeDimensionInventoryHtml, mappingFlowHtml, conceptBacklogHtml, scopePeriodHtml, ruleCoverageMatrixHtml, intersectionRiskHtml, traceabilityMatrixHtml, dimensionCooccurrenceHtml, defaultMemberQualityHtml, enumDomainValidityHtml, externalSchemasHtml, dashboardHtml), StandardCharsets.UTF_8);
+        List<View> views = new ArrayList<>(List.of(
+            new View("Tree", fileNameOnly(treeHtml), "Hierarchie + Drilldown + Mapping-Meta", "Struktur", "struktur navigation hierarchy drilldown"),
+            new View("Graph", fileNameOnly(graphHtml), "Interaktiver Dependency-Graph mit Layer-Toggles", "Struktur", "dependency relation network"),
+            new View("Layer", fileNameOnly(layerHtml), "Layer-Übersicht mit aufklappbaren Unterelementen", "Struktur", "layer technical source"),
+            new View("Matrix", fileNameOnly(matrixHtml), "Konzeptindex und Layout-Zuordnung", "Coverage", "mapping placeholder index"),
+            new View("Flow", fileNameOnly(flowHtml), "Reporting-Flow von Input bis Disclosure", "Struktur", "process journey disclosure"),
+            new View("Hypercube", fileNameOnly(hypercubeHtml), "Dimensionale Struktur mit Hypercubes, Achsen, Domains und Members", "Struktur", "dimension domain member"),
+            new View("Hypercube 3D", fileNameOnly(hypercube3dHtml), "Raeumliche Navigation durch Cube-, Dimension- und Member-Strukturen", "Struktur", "3d cube dimension"),
+            new View("Coverage", fileNameOnly(coverageHtml), "Abdeckung: Mapping, Layout, Enumeration und Dimensionen", "Coverage", "layout mapping completeness"),
+            new View("Enumeration", fileNameOnly(enumerationHtml), "Enumeration-Domaenen, Allowed Values und Taxonomie-Hinweise", "Quality", "enum domain allowed values"),
+            new View("Reference", fileNameOnly(referenceHtml), "Konzept-zu-ESRS-Referenznachweise (Traceability)", "Coverage", "traceability esrs references"),
+            new View("Calculation", fileNameOnly(calculationHtml), "Calculation- und Formula-Abhaengigkeiten (Sample + Impact)", "Quality", "formula dependency impact"),
+            new View("Intersection", fileNameOnly(intersectionHtml), "Kombinationen von Dimensionen je Hypercube", "Struktur", "dimension pairs combinations"),
+            new View("Validation", fileNameOnly(validationHtml), "Rule-Abhaengigkeiten: Formula-Dateien und referenzierte Konzepte", "Quality", "rules formulas checks"),
+            new View("Allocation", fileNameOnly(allocationHtml), "Section-zu-Placeholder-zu-Konzept Zuordnung", "Coverage", "section placeholder concept"),
+            new View("Stats", fileNameOnly(statsHtml), "Linkbase Edge Statistics und Struktur-Hinweise", "Struktur", "edges nodes degrees"),
+            new View("Complexity", fileNameOnly(complexityHtml), "Komplexitaetsindikatoren je Konzept", "Quality", "risk score concept"),
+            new View("Impact Heatmap", fileNameOnly(impactHeatmapHtml), "Konzept x Section Impact-Analyse mit filterbarer Heatmap-Tabelle", "Coverage", "section impact score"),
+            new View("Hypercube Dimension Inventar", fileNameOnly(hypercubeDimensionInventoryHtml), "Filterbare Inventarliste fuer Cube-Achsen mit Domain/Member/Default-Kennzahlen", "Quality", "dimension inventory defaults members"),
+            new View("Mapping Flow", fileNameOnly(mappingFlowHtml), "Filterbare Tabelle vom Datenfeld über das Konzept zum Hypercube", "Coverage", "field concept hypercube flow"),
+            new View("Concept Backlog", fileNameOnly(conceptBacklogHtml), "Priorisierte Backlog-Tabelle fuer Mapping-/Layout-/Dimensionsluecken", "Quality", "priority backlog risk"),
+            new View("Scope & Period", fileNameOnly(scopePeriodHtml), "Analyse nach Reporting-Section, Periodentyp und Einheit", "Coverage", "period unit section"),
+            new View("Rule Coverage Matrix", fileNameOnly(ruleCoverageMatrixHtml), "Matrix Formula-Datei x Konzept mit Mapping-Hinweisen", "Coverage", "formula concept matrix"),
+            new View("Intersection Risk", fileNameOnly(intersectionRiskHtml), "Risikoanalyse fuer Dimensionspaar-Kombinationen je Hypercube", "Quality", "dimension risk combinations"),
+            new View("Traceability Matrix", fileNameOnly(traceabilityMatrixHtml), "Konzept-zu-Referenz-zu-Feld Matrix mit Filterung", "Coverage", "reference field placeholder"),
+            new View("Dimension Co-Occurrence", fileNameOnly(dimensionCooccurrenceHtml), "Haeufigkeiten von Dimensionspaaren ueber alle Hypercubes", "Struktur", "dimension frequency pairs"),
+            new View("Default Member Quality", fileNameOnly(defaultMemberQualityHtml), "Qualitaetscheck fuer Default-Member je Dimension", "Quality", "defaults consistency"),
+            new View("Enum Domain Validity", fileNameOnly(enumDomainValidityHtml), "Uebersicht je Enumeration-Domain mit Nutzungs- und Value-Signalen", "Quality", "enum domain validity"),
+            new View("External Schema References", fileNameOnly(externalSchemasHtml), "Externe XBRL-Namespaces wie Linkbase, XLink, XBRL Dimensions und DTR Types", "Quality", "external schemas dtr xlink linkbase xbrldt")
+        ));
+        views.addAll(offlineViews(outputHtml));
+        Files.writeString(dashboardHtml, renderDashboardHtml(views), StandardCharsets.UTF_8);
+        Files.writeString(outputHtml, renderOverviewHtml(forest, metadata, mappingsByConcept, layoutSnapshot, views, dashboardHtml), StandardCharsets.UTF_8);
 
         return new VisualizationResult(
             outputHtml,
@@ -1318,42 +1349,15 @@ public class TaxonomyVisualizationExporter {
                                       TaxonomyMetadata metadata,
                                       Map<String, List<MappingEntry>> mappingsByConcept,
                                       LayoutSnapshot layoutSnapshot,
-                                      Path treeHtml,
-                                      Path graphHtml,
-                                      Path layerHtml,
-                                      Path matrixHtml,
-                                      Path flowHtml,
-                                      Path hypercubeHtml,
-                                      Path hypercube3dHtml,
-                                      Path coverageHtml,
-                                      Path enumerationHtml,
-                                      Path referenceHtml,
-                                      Path calculationHtml,
-                                      Path intersectionHtml,
-                                      Path validationHtml,
-                                      Path allocationHtml,
-                                      Path statsHtml,
-                                      Path complexityHtml,
-                                      Path impactHeatmapHtml,
-                                      Path hypercubeDimensionInventoryHtml,
-                                      Path mappingFlowHtml,
-                                      Path conceptBacklogHtml,
-                                      Path scopePeriodHtml,
-                                      Path ruleCoverageMatrixHtml,
-                                      Path intersectionRiskHtml,
-                                      Path traceabilityMatrixHtml,
-                                      Path dimensionCooccurrenceHtml,
-                                      Path defaultMemberQualityHtml,
-                                      Path enumDomainValidityHtml,
-                                      Path externalSchemasHtml,
+                                      List<View> views,
                                       Path dashboardHtml) {
         StringBuilder body = new StringBuilder();
         body.append("<h1>ESRS Taxonomie-Visualisierungen</h1>")
-            .append("<p class=\"lead\">Die Visualisierung wurde in getrennte Ansichten aufgeteilt, damit jede Seite kleiner, schneller und gezielter nutzbar ist.</p>")
+            .append("<p class=\"lead\">Wähle ein Thema oder nutze die Suche im Master Dashboard.</p>")
             .append("<div class=\"summary\">")
             .append("<a href=\"")
             .append(escapeHtml(fileNameOnly(dashboardHtml)))
-            .append("\" class=\"theme-chip\"><span class=\"dot\" style=\"background:#1e5f99\"></span>Master Dashboard oeffnen</a>")
+            .append("\" class=\"theme-chip\"><span class=\"dot\" style=\"background:#1e5f99\"></span>Master Dashboard öffnen</a>")
             .append(summaryCard("Präsentationsrollen", forest.roleCount()))
             .append(summaryCard("Knoten", forest.nodeCount()))
             .append(summaryCard("Gemappte Konzepte", mappingsByConcept.size()))
@@ -1362,118 +1366,47 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Externe Schemas", metadata.externalSchemaReferences().size()))
             .append(summaryCard("href-Stichprobe (max.)", metadata.hrefTargets().size()))
             .append("</div>")
-            .append("<section><h2>Ansichten</h2><div class=\"flow-grid\">")
-            .append(viewCard("1. Tree", fileNameOnly(treeHtml), "Hierarchie + Drilldown + Mapping-Meta"))
-            .append(viewCard("2. Graph", fileNameOnly(graphHtml), "Interaktiver Dependency-Graph mit Layer-Toggles"))
-            .append(viewCard("3. Layer", fileNameOnly(layerHtml), "Layer-Übersicht mit aufklappbaren Unterelementen"))
-            .append(viewCard("4. Matrix", fileNameOnly(matrixHtml), "Konzeptindex und Layout-Zuordnung"))
-            .append(viewCard("5. Flow", fileNameOnly(flowHtml), "Reporting-Flow von Input bis Disclosure"))
-            .append(viewCard("6. Hypercube", fileNameOnly(hypercubeHtml), "Dimensionale Struktur mit Hypercubes, Achsen, Domains und Members"))
-                        .append(viewCard("7. Hypercube 3D", fileNameOnly(hypercube3dHtml), "Raeumliche Navigation durch Cube-, Dimension- und Member-Strukturen"))
-                        .append(viewCard("8. Coverage", fileNameOnly(coverageHtml), "Abdeckung: Mapping, Layout, Enumeration und Dimensionen"))
-                        .append(viewCard("9. Enumeration", fileNameOnly(enumerationHtml), "Enumeration-Domaenen, Allowed Values und Taxonomie-Hinweise"))
-                        .append(viewCard("10. Reference", fileNameOnly(referenceHtml), "Konzept-zu-ESRS-Referenznachweise (Traceability)"))
-                        .append(viewCard("11. Calculation", fileNameOnly(calculationHtml), "Calculation- und Formula-Abhaengigkeiten (Sample + Impact)"))
-                        .append(viewCard("12. Intersection", fileNameOnly(intersectionHtml), "Kombinationen von Dimensionen je Hypercube"))
-                        .append(viewCard("13. Validation", fileNameOnly(validationHtml), "Rule-Abhaengigkeiten: Formula-Dateien und referenzierte Konzepte"))
-                        .append(viewCard("14. Allocation", fileNameOnly(allocationHtml), "Section-zu-Placeholder-zu-Konzept Zuordnung"))
-                        .append(viewCard("15. Stats", fileNameOnly(statsHtml), "Linkbase Edge Statistics und Struktur-Hinweise"))
-                        .append(viewCard("16. Complexity", fileNameOnly(complexityHtml), "Komplexitaetsindikatoren je Konzept"))
-                        .append(viewCard("17. Impact Heatmap", fileNameOnly(impactHeatmapHtml), "Konzept x Section Impact-Analyse mit filterbarer Heatmap-Tabelle"))
-                        .append(viewCard("18. Hypercube Dimension Inventar", fileNameOnly(hypercubeDimensionInventoryHtml), "Filterbare Inventarliste fuer Cube-Achsen mit Domain/Member/Default-Kennzahlen"))
-                        .append(viewCard("19. Mapping Flow", fileNameOnly(mappingFlowHtml), "Sankey-orientierte Feld->Konzept->Hypercube Flows als filterbare Tabelle"))
-                        .append(viewCard("20. Concept Backlog", fileNameOnly(conceptBacklogHtml), "Priorisierte Backlog-Tabelle fuer Mapping-/Layout-/Dimensionsluecken"))
-                        .append(viewCard("21. Scope & Period", fileNameOnly(scopePeriodHtml), "Analyse nach Reporting-Section, Periodentyp und Einheit"))
-                        .append(viewCard("22. Rule Coverage Matrix", fileNameOnly(ruleCoverageMatrixHtml), "Matrix Formula-Datei x Konzept mit Mapping-Hinweisen"))
-                        .append(viewCard("23. Intersection Risk", fileNameOnly(intersectionRiskHtml), "Risikoanalyse fuer Dimensionspaar-Kombinationen je Hypercube"))
-                        .append(viewCard("24. Traceability Matrix", fileNameOnly(traceabilityMatrixHtml), "Konzept-zu-Referenz-zu-Feld Matrix mit Filterung"))
-                        .append(viewCard("25. Dimension Co-Occurrence", fileNameOnly(dimensionCooccurrenceHtml), "Haeufigkeiten von Dimensionspaaren ueber alle Hypercubes"))
-                        .append(viewCard("26. Default Member Quality", fileNameOnly(defaultMemberQualityHtml), "Qualitaetscheck fuer Default-Member je Dimension"))
-                        .append(viewCard("27. Enum Domain Validity", fileNameOnly(enumDomainValidityHtml), "Uebersicht je Enumeration-Domain mit Nutzungs- und Value-Signalen"))
-            .append(viewCard("28. External Schema References", fileNameOnly(externalSchemasHtml), "Externe XBRL-Namespaces wie Linkbase, XLink, XBRL Dimensions und DTR Types"))
-            .append(offlineCards(dashboardHtml, false))
-            .append("</div></section>");
-        return renderPage("ESRS Taxonomie-Visualisierungen", body.toString(), "");
+            .append(overviewGroups(views));
+        return renderPage("ESRS Taxonomie-Visualisierungen", body.toString(), "", NAVIGATION_CSS);
     }
 
-    private String renderDashboardHtml(Path treeHtml,
-                                       Path graphHtml,
-                                       Path layerHtml,
-                                       Path matrixHtml,
-                                       Path flowHtml,
-                                       Path hypercubeHtml,
-                                       Path hypercube3dHtml,
-                                       Path coverageHtml,
-                                       Path enumerationHtml,
-                                       Path referenceHtml,
-                                       Path calculationHtml,
-                                       Path intersectionHtml,
-                                       Path validationHtml,
-                                       Path allocationHtml,
-                                       Path statsHtml,
-                                       Path complexityHtml,
-                                       Path impactHeatmapHtml,
-                                       Path hypercubeDimensionInventoryHtml,
-                                       Path mappingFlowHtml,
-                                       Path conceptBacklogHtml,
-                                       Path scopePeriodHtml,
-                                       Path ruleCoverageMatrixHtml,
-                                       Path intersectionRiskHtml,
-                                       Path traceabilityMatrixHtml,
-                                       Path dimensionCooccurrenceHtml,
-                                       Path defaultMemberQualityHtml,
-                                       Path enumDomainValidityHtml,
-                                       Path externalSchemasHtml) {
+    private String renderDashboardHtml(List<View> views) {
         StringBuilder body = new StringBuilder();
         body.append("<h1>Master Dashboard: Visual Analytics Hub</h1>")
-            .append("<p class=\"lead\">Ein zentraler Einstieg mit globaler Suche und Themenfiltern fuer alle Visualisierungsansichten.</p>")
-            .append("<div class=\"toolbar\">")
-            .append("<input id=\"dashSearch\" type=\"search\" placeholder=\"Ansicht, Thema oder Stichwort suchen...\" oninput=\"applyDashFilter()\">")
-            .append("<label class=\"filter\"><input type=\"checkbox\" id=\"dashFocusStructure\" onchange=\"applyDashFilter()\"> Struktur</label>")
-            .append("<label class=\"filter\"><input type=\"checkbox\" id=\"dashFocusQuality\" onchange=\"applyDashFilter()\"> Qualitaet</label>")
-            .append("<label class=\"filter\"><input type=\"checkbox\" id=\"dashFocusCoverage\" onchange=\"applyDashFilter()\"> Coverage</label>")
+            .append("<p class=\"lead\">Suche nach Ansicht oder Stichwort. Mehrere ausgewählte Themen werden gemeinsam angezeigt.</p>")
+            .append("<div class=\"toolbar dash-toolbar\">")
+            .append("<input id=\"dashSearch\" type=\"search\" aria-label=\"Ansichten suchen\" placeholder=\"Ansicht, Thema oder Stichwort suchen …\" oninput=\"applyDashFilter()\">")
+            .append("<label class=\"filter\" data-group=\"struktur\"><input type=\"checkbox\" id=\"dashFocusStructure\" onchange=\"applyDashFilter()\"> Struktur</label>")
+            .append("<label class=\"filter\" data-group=\"quality\"><input type=\"checkbox\" id=\"dashFocusQuality\" onchange=\"applyDashFilter()\"> Quality</label>")
+            .append("<label class=\"filter\" data-group=\"coverage\"><input type=\"checkbox\" id=\"dashFocusCoverage\" onchange=\"applyDashFilter()\"> Coverage</label>")
             .append("<button type=\"button\" class=\"secondary\" onclick=\"saveDashFilters()\">Filter speichern</button>")
             .append("<button type=\"button\" class=\"secondary\" onclick=\"loadDashFilters()\">Filter laden</button>")
             .append("</div>")
-            .append("<section><h2>Ansichten im Kontext</h2><div class=\"flow-grid\" id=\"dashCards\">")
-            .append(dashboardCard("Tree", fileNameOnly(treeHtml), "struktur navigation hierarchy drilldown", "Struktur"))
-            .append(dashboardCard("Graph", fileNameOnly(graphHtml), "dependency relation network", "Struktur"))
-            .append(dashboardCard("Layer", fileNameOnly(layerHtml), "layer technical source", "Struktur"))
-            .append(dashboardCard("Matrix", fileNameOnly(matrixHtml), "mapping placeholder index", "Coverage"))
-            .append(dashboardCard("Flow", fileNameOnly(flowHtml), "process journey disclosure", "Struktur"))
-            .append(dashboardCard("Hypercube", fileNameOnly(hypercubeHtml), "dimension domain member", "Struktur"))
-            .append(dashboardCard("Hypercube 3D", fileNameOnly(hypercube3dHtml), "3d cube dimension", "Struktur"))
-            .append(dashboardCard("Coverage", fileNameOnly(coverageHtml), "layout mapping completeness", "Coverage"))
-            .append(dashboardCard("Enumeration", fileNameOnly(enumerationHtml), "enum domain allowed values", "Quality"))
-            .append(dashboardCard("Reference", fileNameOnly(referenceHtml), "traceability esrs references", "Coverage"))
-            .append(dashboardCard("Calculation", fileNameOnly(calculationHtml), "formula dependency impact", "Quality"))
-            .append(dashboardCard("Intersection", fileNameOnly(intersectionHtml), "dimension pairs combinations", "Struktur"))
-            .append(dashboardCard("Validation", fileNameOnly(validationHtml), "rules formulas checks", "Quality"))
-            .append(dashboardCard("Allocation", fileNameOnly(allocationHtml), "section placeholder concept", "Coverage"))
-            .append(dashboardCard("Stats", fileNameOnly(statsHtml), "edges nodes degrees", "Struktur"))
-            .append(dashboardCard("Complexity", fileNameOnly(complexityHtml), "risk score concept", "Quality"))
-            .append(dashboardCard("Impact Heatmap", fileNameOnly(impactHeatmapHtml), "section impact score", "Coverage"))
-            .append(dashboardCard("Hypercube Dimension Inventar", fileNameOnly(hypercubeDimensionInventoryHtml), "dimension inventory defaults members", "Quality"))
-            .append(dashboardCard("Mapping Flow", fileNameOnly(mappingFlowHtml), "field concept hypercube flow", "Coverage"))
-            .append(dashboardCard("Concept Backlog", fileNameOnly(conceptBacklogHtml), "priority backlog risk", "Quality"))
-            .append(dashboardCard("Scope & Period", fileNameOnly(scopePeriodHtml), "period unit section", "Coverage"))
-            .append(dashboardCard("Rule Coverage Matrix", fileNameOnly(ruleCoverageMatrixHtml), "formula concept matrix", "Coverage"))
-            .append(dashboardCard("Intersection Risk", fileNameOnly(intersectionRiskHtml), "dimension risk combinations", "Quality"))
-            .append(dashboardCard("Traceability Matrix", fileNameOnly(traceabilityMatrixHtml), "reference field placeholder", "Coverage"))
-            .append(dashboardCard("Dimension Co-Occurrence", fileNameOnly(dimensionCooccurrenceHtml), "dimension frequency pairs", "Struktur"))
-            .append(dashboardCard("Default Member Quality", fileNameOnly(defaultMemberQualityHtml), "defaults consistency", "Quality"))
-            .append(dashboardCard("Enum Domain Validity", fileNameOnly(enumDomainValidityHtml), "enum domain validity", "Quality"))
-            .append(dashboardCard("External Schema References", fileNameOnly(externalSchemasHtml), "external schemas dtr xlink linkbase xbrldt", "Quality"))
-            .append(offlineCards(treeHtml, true))
-            .append("</div></section>");
+            .append("<section><h2>Ansichten <span id=\"dashCount\" aria-live=\"polite\"></span></h2><div class=\"flow-grid\" id=\"dashCards\">")
+            .append(views.stream().map(this::dashboardCard).collect(Collectors.joining()))
+            .append("</div><p id=\"dashEmpty\" hidden>Keine Treffer. Ändere die Suche oder die Themenfilter.</p></section>");
 
         String script = "<script>"
             + "function normalize(t){return (t||'').toLowerCase();}"
-            + "function applyDashFilter(){const q=normalize(document.getElementById('dashSearch').value.trim());const fStruct=document.getElementById('dashFocusStructure').checked;const fQuality=document.getElementById('dashFocusQuality').checked;const fCoverage=document.getElementById('dashFocusCoverage').checked;document.querySelectorAll('.dash-card').forEach(c=>{const s=(c.dataset.search||'');const g=(c.dataset.group||'');const textOk=!q||s.includes(q);const groupWanted=(!fStruct&&!fQuality&&!fCoverage)||(fStruct&&g==='struktur')||(fQuality&&g==='quality')||(fCoverage&&g==='coverage');c.hidden=!(textOk&&groupWanted);});}"
+            + """
+                function applyDashFilter(){
+                  const q=normalize(document.getElementById('dashSearch').value.trim());
+                  const groups=Array.from(document.querySelectorAll('.dash-toolbar input:checked'),box=>box.parentElement.dataset.group);
+                  const cards=document.querySelectorAll('.dash-card');
+                  let count=0;
+                  for(const card of cards){
+                    card.hidden=!card.dataset.search.includes(q)||(groups.length>0&&!groups.includes(card.dataset.group));
+                    if(!card.hidden)count++;
+                  }
+                  document.getElementById('dashCount').textContent=count+' / '+cards.length;
+                  document.getElementById('dashEmpty').hidden=count>0;
+                }
+                applyDashFilter();
+                """
             + "function saveDashFilters(){localStorage.setItem('dashFilters',JSON.stringify({q:document.getElementById('dashSearch').value,structure:document.getElementById('dashFocusStructure').checked,quality:document.getElementById('dashFocusQuality').checked,coverage:document.getElementById('dashFocusCoverage').checked}));}"
             + "function loadDashFilters(){try{const v=JSON.parse(localStorage.getItem('dashFilters')||'{}');document.getElementById('dashSearch').value=v.q||'';document.getElementById('dashFocusStructure').checked=!!v.structure;document.getElementById('dashFocusQuality').checked=!!v.quality;document.getElementById('dashFocusCoverage').checked=!!v.coverage;}catch(e){}applyDashFilter();}"
             + "</script>";
-        return renderPage("Master Dashboard", body.toString(), script);
+        return renderPage("Master Dashboard", body.toString(), script, NAVIGATION_CSS);
     }
 
         private String renderHypercube3dHtml(TaxonomyMetadata metadata) {
@@ -5112,59 +5045,96 @@ public class TaxonomyVisualizationExporter {
         return cleaned.isBlank() ? "other" : cleaned;
     }
 
-    private record OfflineView(String title, String href, String description, String group) {}
-
-    private String offlineCards(Path page, boolean dashboard) {
-        List<OfflineView> views = List.of(
-            new OfflineView("Validation & Assurance Center", "assurance/index.html", "Arelle, Prüfmeldungen und Berichtsanalyse", "Quality"),
-            new OfflineView("Referenznetz", "taxonomy-reference-network.html", "Netzwerk der XML-, XSD- und externen Verweise dieser Version", "Struktur"),
-            new OfflineView("ESRS Taxonomy Explorer", "../comparison/index.html", "Portal für den Vergleich von Set 1 und Revised Draft", "Struktur"),
-            new OfflineView("Evolution Dashboard", "../comparison/taxonomy-evolution-dashboard.html", "Paketstruktur und Kennzahlen beider Versionen", "Struktur"),
-            new OfflineView("Concept 360°", "../comparison/taxonomy-concept-explorer.html", "Konzepte, Labels, Referenzen und Facts", "Struktur"),
-            new OfflineView("Migration Sankey", "../comparison/taxonomy-migration-sankey.html", "Zuordnungen zwischen Set 1 und Revised Draft", "Coverage"),
-            new OfflineView("Sunburst Explorer", "../comparison/taxonomy-sunburst.html", "Hierarchien im synchronen Kreisdiagramm", "Struktur"),
-            new OfflineView("Treemap", "../comparison/taxonomy-treemap.html", "Flächenvergleich nach Thema und Standard", "Struktur"),
-            new OfflineView("Disclosure Navigator", "../comparison/taxonomy-disclosure-navigator.html", "Von Paragraphen zu Angaben und Facts", "Coverage"),
-            new OfflineView("Breaking Changes", "../comparison/taxonomy-breaking-changes.html", "Änderungen an Mappings, Typen und Dimensionen", "Quality"),
-            new OfflineView("Fact Builder", "../comparison/taxonomy-fact-builder.html", "XBRL-Facts mit Kontext und XML-Vorschau", "Quality"),
-            new OfflineView("Datatype & Unit Explorer", "../comparison/taxonomy-datatype-explorer.html", "Datentypen, Perioden und Einheiten", "Struktur"),
-            new OfflineView("Dimension Chord", "../comparison/taxonomy-dimension-chord.html", "Gemeinsame Achsen in Hypercubes", "Struktur"),
-            new OfflineView("Report Coverage", "../comparison/taxonomy-report-coverage.html", "Vom Scope zur berichteten Instanz", "Coverage"),
-            new OfflineView("Arelle Results", "../comparison/taxonomy-arelle-results.html", "Lokale Validierungsprotokolle für XBRL und iXBRL", "Quality")
-        );
-        StringBuilder cards = new StringBuilder();
-        int number = 29;
-        for (OfflineView view : views) {
-            if (Files.isRegularFile(page.resolveSibling(view.href()))) {
-                cards.append(dashboard
-                    ? dashboardCard(view.title(), view.href(), "offline " + view.description(), view.group())
-                    : viewCard(number++ + ". " + view.title(), view.href(), view.description()));
-            }
+    private record View(String title, String href, String description, String group, String tags) {
+        View(String title, String href, String description, String group) {
+            this(title, href, description, group, "offline");
         }
-        return cards.toString();
     }
 
-    private String viewCard(String title, String href, String description) {
-        return "<article class=\"flow-step\"><div class=\"title\">" + escapeHtml(title)
-            + "</div><div class=\"muted\">" + escapeHtml(description)
-            + "</div><div><a href=\"" + escapeHtml(href) + "\">Öffnen</a></div></article>";
+    private List<View> offlineViews(Path page) {
+        List<View> views = List.of(
+            new View("Validation & Assurance Center", "assurance/index.html", "Arelle, Prüfmeldungen und Berichtsanalyse", "Quality"),
+            new View("Referenznetz", "taxonomy-reference-network.html", "Netzwerk der XML-, XSD- und externen Verweise dieser Version", "Struktur"),
+            new View("ESRS Taxonomy Explorer", "../comparison/index.html", "Portal für den Vergleich von Set 1 und Revised Draft", "Struktur"),
+            new View("Evolution Dashboard", "../comparison/taxonomy-evolution-dashboard.html", "Paketstruktur und Kennzahlen beider Versionen", "Struktur"),
+            new View("Concept 360°", "../comparison/taxonomy-concept-explorer.html", "Konzepte, Labels, Referenzen und Facts", "Struktur"),
+            new View("Migration Sankey", "../comparison/taxonomy-migration-sankey.html", "Zuordnungen zwischen Set 1 und Revised Draft", "Coverage"),
+            new View("Sunburst Explorer", "../comparison/taxonomy-sunburst.html", "Hierarchien im synchronen Kreisdiagramm", "Struktur"),
+            new View("Treemap", "../comparison/taxonomy-treemap.html", "Flächenvergleich nach Thema und Standard", "Struktur"),
+            new View("Disclosure Navigator", "../comparison/taxonomy-disclosure-navigator.html", "Von Paragraphen zu Angaben und Facts", "Coverage"),
+            new View("Breaking Changes", "../comparison/taxonomy-breaking-changes.html", "Änderungen an Mappings, Typen und Dimensionen", "Quality"),
+            new View("Fact Builder", "../comparison/taxonomy-fact-builder.html", "XBRL-Facts mit Kontext und XML-Vorschau", "Quality"),
+            new View("Datatype & Unit Explorer", "../comparison/taxonomy-datatype-explorer.html", "Datentypen, Perioden und Einheiten", "Struktur"),
+            new View("Dimension Chord", "../comparison/taxonomy-dimension-chord.html", "Gemeinsame Achsen in Hypercubes", "Struktur"),
+            new View("Report Coverage", "../comparison/taxonomy-report-coverage.html", "Vom Scope zur berichteten Instanz", "Coverage"),
+            new View("Arelle Results", "../comparison/taxonomy-arelle-results.html", "Lokale Validierungsprotokolle für XBRL und iXBRL", "Quality")
+        );
+        return views.stream().filter(view -> Files.isRegularFile(page.resolveSibling(view.href()))).toList();
     }
 
-    private String dashboardCard(String title, String href, String searchTags, String group) {
-        String normalizedGroup = group == null ? "other" : group.toLowerCase(Locale.ROOT);
-        String normalizedSearch = normalizeSearch(title + " " + searchTags + " " + group);
-        return "<article class=\"flow-step dash-card\" data-group=\"" + escapeHtml(normalizedGroup)
-            + "\" data-search=\"" + escapeHtml(normalizedSearch)
-            + "\"><div class=\"title\">" + escapeHtml(title)
-            + "</div><div class=\"muted\">" + escapeHtml(group)
-            + "</div><div><a href=\"" + escapeHtml(href) + "\">Öffnen</a></div></article>";
+    private String overviewGroups(List<View> views) {
+        StringBuilder jumps = new StringBuilder("<nav class=\"toolbar\" aria-label=\"Themen\">");
+        StringBuilder sections = new StringBuilder();
+        for (String group : List.of("Struktur", "Quality", "Coverage")) {
+            String key = group.toLowerCase(Locale.ROOT);
+            List<View> cards = views.stream().filter(view -> view.group().equals(group)).toList();
+            String heading = group + " · " + cards.size();
+            jumps.append("<a class=\"topic\" data-group=\"").append(key).append("\" href=\"#")
+                .append(key).append("\">").append(heading).append("</a>");
+            sections.append("<section id=\"").append(key).append("\" data-group=\"").append(key)
+                .append("\"><h2>").append(heading).append("</h2><div class=\"flow-grid\">");
+            for (View card : cards) {
+                sections.append(navigationCard(card, "view-card", ""));
+            }
+            sections.append("</div></section>");
+        }
+        return jumps.append("</nav>").append(sections).toString();
     }
+
+    private String dashboardCard(View view) {
+        String search = normalizeSearch(view.title() + " " + view.tags() + " " + view.description() + " " + view.group());
+        return navigationCard(view, "dash-card", " data-search=\"" + escapeHtml(search) + "\"");
+    }
+
+    private String navigationCard(View view, String cssClass, String attributes) {
+        return "<article class=\"flow-step " + cssClass + "\" data-group=\"" + view.group().toLowerCase(Locale.ROOT)
+            + "\"" + attributes + "><span class=\"topic-label\">" + escapeHtml(view.group()) + "</span>"
+            + "<div class=\"title\"><a href=\"" + escapeHtml(view.href()) + "\">" + escapeHtml(view.title()) + "</a></div>"
+            + "<div class=\"muted\">" + escapeHtml(view.description()) + "</div></article>";
+    }
+
+    private static final String NAVIGATION_CSS = """
+        [data-group=struktur]{--ink:#174f91;--tint:#edf5ff;--accent:#2971bb}
+        [data-group=quality]{--ink:#65339b;--tint:#f6f0ff;--accent:#8950c4}
+        [data-group=coverage]{--ink:#06665d;--tint:#e8f8f5;--accent:#108578}
+        section[data-group]{scroll-margin-top:18px;margin-top:32px}
+        section[data-group] h2,#dashCount{color:var(--ink,#49627a)}
+        .toolbar .topic,.dash-toolbar label.filter,.topic-label{color:var(--ink);background:var(--tint);
+          border:1px solid var(--accent);border-radius:999px;padding:8px 14px;font-weight:600;text-decoration:none}
+        .dash-toolbar label.filter{cursor:pointer;accent-color:var(--accent)}
+        .dash-toolbar label:has(:checked),.toolbar .topic:hover{box-shadow:0 0 0 2px var(--accent)}
+        .flow-step[data-group]{position:relative;border-top:4px solid var(--accent);padding:16px;
+          background:linear-gradient(155deg,var(--tint),white 85%);min-width:0}
+        .flow-step .topic-label{display:inline-block;font-size:.75rem;padding:3px 8px;border:none}
+        .flow-step .title{margin:10px 0 6px;font-size:1.06rem}
+        .flow-step a{color:#17324d;text-decoration:none}
+        .flow-step a::after{content:"";position:absolute;inset:0;border-radius:14px}
+        .flow-step .muted{color:#465e74;font-size:.91rem;line-height:1.45}
+        .flow-step:hover,.flow-step:focus-within{box-shadow:0 0 0 2px var(--accent)}
+        .flow-step a:hover,.flow-step a:focus-visible{color:var(--ink);text-decoration:underline}
+        .dash-toolbar input[type=search]{box-sizing:border-box;min-width:min(260px,100%);max-width:100%}
+        @media(max-width:600px){main{padding:18px 14px}h1{font-size:1.6rem;overflow-wrap:anywhere}}
+        """;
 
     private String fileNameOnly(Path path) {
         return path.getFileName().toString();
     }
 
     private String renderPage(String title, String body, String script) {
+        return renderPage(title, body, script, "");
+    }
+
+    private String renderPage(String title, String body, String script, String extraCss) {
         StringBuilder html = new StringBuilder();
         html.append("<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\">")
             .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
@@ -5235,6 +5205,7 @@ public class TaxonomyVisualizationExporter {
             .append(".neighbor-list{margin-top:4px;display:grid;gap:3px;}")
             .append(".neighbor-item{font-family:Consolas,monospace;font-size:.9rem;overflow-wrap:anywhere;}")
             .append("a{color:#1e5f99;text-decoration:none;}code{background:#eef4fa;padding:2px 6px;border-radius:6px;}.muted{color:#5b7086;}")
+            .append(extraCss)
             .append("</style></head><body><main>")
             .append(body)
             .append(script)

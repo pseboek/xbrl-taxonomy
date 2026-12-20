@@ -1,6 +1,6 @@
 # Anleitung: Start, Maven, Tests und Template-HTML
 
-Stand: 2026-07-22
+Für beide Profile, Python-Auswertungen und den aktuellen Gesamtaufruf siehe [Schnellstart](../README.md).
 
 ## 1. Ziel dieser Anleitung
 
@@ -52,7 +52,7 @@ $env:SKIP_ARELLE = "true"
 mvn exec:java
 ```
 
-Erwartete Artefakte in output:
+Erwartete Artefakte in `output/2023-12-22/` (Standard) bzw. `output/2026-08-30/` (`$env:PIPELINE_PROFILE = "draft"`). Ohne Arelle sind die Logs und die interaktive Seite lediglich Hinweise:
 
 - report-instance.xml
 - report-ixbrl.xhtml
@@ -136,7 +136,7 @@ mvn -Dtest=FactBuilderTest test
 Einzelner Testfall:
 
 ```powershell
-mvn -Dtest=FactBuilderTest#shouldRejectInvalidNumericValue test
+mvn '-Dtest=FactBuilderTest#shouldRejectInvalidNumericValue' test
 ```
 
 Coverage-Profil (falls benoetigt):

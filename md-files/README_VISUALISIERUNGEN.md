@@ -1,6 +1,10 @@
 # README Visualisierungen: Taxonomy Explorer lesen
 
-Diese Doku erklaert alle 30 Visualisierungsansichten aus dem Taxonomy Explorer:
+Der Java-Export erzeugt 28 Fachansichten und zwei Einstiegsseiten je Profil. [Anleitung zur Erzeugung](../README.md).
+
+- **Übersicht:** Die Themenlinks springen zu Struktur (blau), Quality (violett) und Coverage (türkis). Die Zahlen zählen vorhandene Ansichten, nicht Befunde. Die Nummern in diesem Leitfaden dienen nur der Orientierung.
+- **Master Dashboard:** Suchtext und Themen kombinieren. Mehrere angekreuzte Themen werden gemeinsam angezeigt. „Filter speichern“ und „Filter laden“ arbeiten lokal im Browser.
+- **Optionale Ziele:** `offline` findet das Referenznetz, das Vergleichsportal mit zwölf Einzelansichten und das Assurance Center. Fehlen Kacheln, zuerst die Python-Seiten erzeugen und dann den Java-Export wiederholen.
 
 ## Uebersichtsdiagramm
 
@@ -11,6 +15,8 @@ Fuer eine schnelle visuelle Einordnung:
 ## Externe Schemas
 
 Die Ansicht `taxonomy-visualization-external-schemas.html` ist eine tabellarische Analyse der referenzierten externen XBRL-Schemata. Die Substitution-Group-Tabelle zeigt Element, Zielgruppe, Typ, Namespace und Abstrakt-Status und kann nach Gruppe, Text und jeder Spalte gefiltert bzw. sortiert werden.
+
+## Java-Seiten
 
 1. Tree
 2. Graph
@@ -40,6 +46,8 @@ Die Ansicht `taxonomy-visualization-external-schemas.html` ist eine tabellarisch
 26. Default Member Quality
 27. Enum Domain Validity
 28. Master Dashboard
+29. External Schema References
+30. Übersicht
 
 Sie dient als Leseanleitung mit Beispielen, damit du schneller von der Ansicht zur fachlichen Aussage kommst.
 
@@ -75,6 +83,7 @@ Nach einem Pipeline-Lauf liegen die Artefakte nach Spezifikationsdatum getrennt 
 - taxonomy-visualization-dimension-cooccurrence.html
 - taxonomy-visualization-default-member-quality.html
 - taxonomy-visualization-enum-domain-validity.html
+- taxonomy-visualization-external-schemas.html
 - taxonomy-visualization-dashboard.html
 
 ## Lesestrategie (allgemein)

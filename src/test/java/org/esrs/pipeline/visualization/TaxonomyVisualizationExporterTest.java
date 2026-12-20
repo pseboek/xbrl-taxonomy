@@ -310,6 +310,13 @@ class TaxonomyVisualizationExporterTest {
             assertFalse(page.contains("taxonomy-treemap.html"));
         }
         assertTrue(dashboard.contains("data-group=\"coverage\" data-search=\"migration sankey offline"));
+        assertTrue(html.contains("href=\"#struktur\">Struktur · 11</a>"));
+        assertTrue(html.contains("href=\"#quality\">Quality · 11</a>"));
+        assertTrue(html.contains("href=\"#coverage\">Coverage · 10</a>"));
+        String coverageSection = html.substring(html.indexOf("<section id=\"coverage\""));
+        assertTrue(coverageSection.contains("taxonomy-migration-sankey.html"));
+        assertFalse(coverageSection.contains("assurance/index.html"));
+        assertTrue(dashboard.contains("data-group=\"quality\" data-search=\"validation &amp; assurance center offline"));
         assertTrue(dashboard.contains("Master Dashboard"));
     }
 }

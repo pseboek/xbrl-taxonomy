@@ -78,11 +78,11 @@ Erst wenn die fiktive JSON stabil und valide verarbeitet wird, darf auf echte AP
 
 Die KI muss diese Ressourcen kennen und verwenden:
 
-- [META-INF/taxonomyPackage.xml](META-INF/taxonomyPackage.xml)
-- [META-INF/catalog.xml](META-INF/catalog.xml)
-- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
-- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
-- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml](xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
+- [META-INF/taxonomyPackage.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/taxonomyPackage.xml)
+- [META-INF/catalog.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/catalog.xml)
+- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd)
+- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/esrs_cor.xsd)
+- [xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml](../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/common/references/ref_esrs.xml)
 
 ## Zielarchitektur (Pflicht)
 
