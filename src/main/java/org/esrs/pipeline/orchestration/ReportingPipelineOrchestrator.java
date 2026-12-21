@@ -64,6 +64,7 @@ public class ReportingPipelineOrchestrator {
             true,
             null,
             null,
+            null,
             "iXBRLViewerPlugin",
             false
         ));
@@ -77,8 +78,17 @@ public class ReportingPipelineOrchestrator {
         this.xbrlInstanceWriter = new XbrlInstanceWriter();
         this.templateRenderer = new IxbrlTemplateRenderer();
         this.embeddingService = new IxbrlEmbeddingService();
-        this.arelleValidator = new ArelleValidator(config.arelleCommand(), config.arelleDisclosureSystem(), config.arelleLogFormat());
-        this.viewerExporter = new IxbrlViewerExporter(config.arelleCommand(), config.ixbrlViewerPlugin());
+        this.arelleValidator = new ArelleValidator(
+            config.arelleCommand(),
+            config.arelleDisclosureSystem(),
+            config.arelleLogFormat(),
+            config.arelleInternetConnectivity()
+        );
+        this.viewerExporter = new IxbrlViewerExporter(
+            config.arelleCommand(),
+            config.ixbrlViewerPlugin(),
+            config.arelleInternetConnectivity()
+        );
         this.visualizationExporter = new TaxonomyVisualizationExporter();
         this.mappingTaxonomyValidator = new MappingTaxonomyValidator();
         this.mappingScopeValidator = new MappingScopeValidator();

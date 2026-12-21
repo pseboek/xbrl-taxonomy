@@ -112,6 +112,7 @@ class ReportingPipelineOrchestratorTest {
             true,
             null,
             null,
+            null,
             "iXBRLViewerPlugin",
             true
         );
