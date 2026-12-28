@@ -24,6 +24,7 @@ public record PipelineConfig(
     boolean enforceMappingScope,
     String arelleDisclosureSystem,
     String arelleLogFormat,
+    String arelleInternetConnectivity,
     String ixbrlViewerPlugin,
     boolean skipTaxonomyVisualization
 ) {
@@ -57,6 +58,7 @@ public record PipelineConfig(
 
         String disclosureSystem = get(defaults, env, "pipeline.arelle.disclosureSystem", "ARELLE_DISCLOSURE_SYSTEM");
         String logFormat = get(defaults, env, "pipeline.arelle.logFormat", "ARELLE_LOG_FORMAT");
+        String internetConnectivity = get(defaults, env, "pipeline.arelle.internetConnectivity", "ARELLE_INTERNET_CONNECTIVITY");
         String viewerPlugin = get(defaults, env, "pipeline.viewer.plugin", "IXBRL_VIEWER_PLUGIN");
 
         return new PipelineConfig(
@@ -76,6 +78,7 @@ public record PipelineConfig(
             enforceMappingScope,
             toNullable(disclosureSystem),
             toNullable(logFormat),
+            toNullable(internetConnectivity),
             toNullable(viewerPlugin),
             skipTaxonomyVisualization
         );

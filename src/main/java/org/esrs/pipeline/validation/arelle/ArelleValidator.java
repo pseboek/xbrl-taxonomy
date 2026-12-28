@@ -14,17 +14,21 @@ public class ArelleValidator {
     private final String command;
     private final String disclosureSystem;
     private final String logFormat;
+    private final String internetConnectivity;
 
     public ArelleValidator(String command) {
-        this.command = command;
-        this.disclosureSystem = null;
-        this.logFormat = null;
+        this(command, null, null, null);
     }
 
     public ArelleValidator(String command, String disclosureSystem, String logFormat) {
+        this(command, disclosureSystem, logFormat, null);
+    }
+
+    public ArelleValidator(String command, String disclosureSystem, String logFormat, String internetConnectivity) {
         this.command = command;
         this.disclosureSystem = disclosureSystem;
         this.logFormat = logFormat;
+        this.internetConnectivity = internetConnectivity;
     }
 
     public List<ValidationIssue> validate(Path reportFile, Path taxonomyPackageRoot, Path logFile) throws IOException, InterruptedException {
@@ -50,6 +54,10 @@ public class ArelleValidator {
         if (logFormat != null && !logFormat.isBlank()) {
             cmd.add("--logFormat");
             cmd.add(logFormat);
+        }
+
+        if (internetConnectivity != null && !internetConnectivity.isBlank()) {
+            cmd.add("--internetConnectivity=" + internetConnectivity);
         }
 
         Process process;

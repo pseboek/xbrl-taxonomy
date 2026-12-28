@@ -10,15 +10,20 @@ import java.util.List;
 public class IxbrlViewerExporter {
     private final String arelleCommand;
     private final String viewerPlugin;
+    private final String internetConnectivity;
 
     public IxbrlViewerExporter(String arelleCommand) {
-        this.arelleCommand = arelleCommand;
-        this.viewerPlugin = "iXBRLViewerPlugin";
+        this(arelleCommand, "iXBRLViewerPlugin", null);
     }
 
     public IxbrlViewerExporter(String arelleCommand, String viewerPlugin) {
+        this(arelleCommand, viewerPlugin, null);
+    }
+
+    public IxbrlViewerExporter(String arelleCommand, String viewerPlugin, String internetConnectivity) {
         this.arelleCommand = arelleCommand;
         this.viewerPlugin = (viewerPlugin == null || viewerPlugin.isBlank()) ? "iXBRLViewerPlugin" : viewerPlugin;
+        this.internetConnectivity = internetConnectivity;
     }
 
     public ViewerExportResult export(Path ixbrlXhtml, Path htmlOutput) throws IOException, InterruptedException {
@@ -38,6 +43,9 @@ public class IxbrlViewerExporter {
         if (viewerScript != null) {
             cmd.add("--viewer-url");
             cmd.add(viewerScript.toString());
+        }
+        if (internetConnectivity != null && !internetConnectivity.isBlank()) {
+            cmd.add("--internetConnectivity=" + internetConnectivity);
         }
 
         int code = -1;

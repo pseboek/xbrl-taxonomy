@@ -95,6 +95,13 @@ public final class TestTaxonomyFixture {
                 .append("\" abstract=\"false\"/>\n");
         }
 
+        builder.append("  <xsd:simpleType name=\"TestEnumerationType\">\n")
+            .append("    <xsd:restriction base=\"xsd:string\">\n")
+            .append("      <xsd:enumeration value=\"alpha\"/>\n")
+            .append("      <xsd:enumeration value=\"beta\"/>\n")
+            .append("    </xsd:restriction>\n")
+            .append("  </xsd:simpleType>\n");
+
         builder.append("</xsd:schema>\n");
         return builder.toString();
     }

@@ -42,7 +42,8 @@ class PipelineConfigTest {
             "SKIP_ARELLE", "false",
             "FAIL_ON_VALIDATION_ISSUES", "false",
             "REQUIRE_VIEWER_PLUGIN", "true",
-            "IXBRL_VIEWER_PLUGIN", "CustomViewerPlugin"
+            "IXBRL_VIEWER_PLUGIN", "CustomViewerPlugin",
+            "ARELLE_INTERNET_CONNECTIVITY", "offline"
         ));
 
         assertEquals("myArelle", config.arelleCommand());
@@ -51,6 +52,7 @@ class PipelineConfigTest {
         assertFalse(config.failOnValidationIssues());
         assertTrue(config.requireViewerPlugin());
         assertEquals("CustomViewerPlugin", config.ixbrlViewerPlugin());
+        assertEquals("offline", config.arelleInternetConnectivity());
     }
 
     @Test
