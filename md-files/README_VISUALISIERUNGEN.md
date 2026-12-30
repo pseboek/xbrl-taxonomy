@@ -390,6 +390,8 @@ Im Backlog und in der Impact Heatmap enthält der TSV-Export nur die gefilterten
 
 ## 23) Hypercube 3D
 
+Die Suche nach Hypercube oder Dimension filtert Szene und Tabelle gemeinsam. Ausgeblendete Objekte lassen sich nicht auswählen. Die Tabelle zeigt bis zu 120 Treffer, absteigend nach Member-Anzahl.
+
 **Was die Ansicht zeigt:**
 
 - Räumliche Navigation durch Hypercube-, Dimensions- und Memberstrukturen.
