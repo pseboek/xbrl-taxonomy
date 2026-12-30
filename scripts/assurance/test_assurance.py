@@ -1,22 +1,94 @@
 import unittest
 import argparse
+from contextlib import redirect_stderr
+from datetime import datetime
+from decimal import Decimal
+from io import StringIO
+from unittest.mock import Mock, patch
 import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from zipfile import ZipFile
 
+from arelle import ValidateXbrlCalcs, XbrlConst
+from arelle.ModelInstanceObject import ModelFact
 from arelle.ModelValue import qname
+from arelle.XmlValidateConst import VALID
 
 from esef_reference import check_archive, suite_groups
-from run import analyze, findings, reference_links, validate
-from model import reconcile, typed_members
+from check_roundtrip import check_reports
+from run import analyze, empty_result, findings, main, reference_links, validate
+from model import anchors, calculations, reconcile, statements, typed_members
 from views import language_comparison, waterfall
-from business import article8, business_rules, cross_report, esrs
+from business import article8, business_rules, cross_report, disclosures, esrs, materiality
 from audit import compare, issues
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_cli_requires_matching_inputs(self):
+        for options, message in [
+            (["--compare-en", "en.xml"], "--compare-en benötigt --date"),
+            (["--inputs", "plan.json"], "--inputs benötigt --date"),
+            (["--extension", "urn:demo"], "--extension benötigt --esef"),
+            (["--profile", "esef"], "--profile benötigt --esef"),
+            (["--suite", "cases.zip"], "explizites --profile"),
+        ]:
+            with self.subTest(options=options), patch("sys.argv", ["run.py", *options]), \
+                    redirect_stderr(StringIO()) as stderr, self.assertRaises(SystemExit) as error:
+                main()
+            self.assertEqual(2, error.exception.code)
+            self.assertIn(message, stderr.getvalue())
+
+    def test_regression_gate_requires_baseline_and_rejects_increases(self):
+        date = "2026-08-30"
+        with patch("sys.argv", ["run.py", "--date", date, "--fail-on-new"]), \
+                patch("run.analyze") as check:
+            for changes in (None, [{"status": "Neu"}], [{"status": "Häufiger"}]):
+                check.return_value = changes
+                with redirect_stderr(StringIO()) as stderr, self.assertRaises(SystemExit) as error:
+                    main()
+                self.assertEqual(2, error.exception.code)
+                self.assertIn(date, stderr.getvalue())
+            check.return_value = [{"status": "Nicht mehr beobachtet"}]
+            main()
+
+    def test_inactive_esef_profile_cannot_pass_or_extract_facts(self):
+        with TemporaryDirectory() as tmp, patch("run.Session") as session:
+            path = Path(tmp) / "report.zip"
+            with ZipFile(path, "w") as archive:
+                archive.writestr("reports/sample.xhtml", "<html/>")
+            engine = session.return_value.__enter__.return_value
+            engine.get_logs.return_value = '{"log":[]}'
+            engine.get_models.return_value = []
+            engine.run.return_value = True
+            result = empty_result("demo")
+            args = argparse.Namespace(profile="esef", package=[])
+            validate(path, "ESEF", args, result)
+            row, = result["esef"]
+            self.assertFalse(row["activated"])
+            self.assertIn("unvollständig", row["status"])
+            self.assertEqual(["reports/sample.xhtml"], row["files"])
+            with self.assertRaisesRegex(RuntimeError, "unvollständig"):
+                validate(path, "XBRL", args, result)
+            with self.assertRaises(FileNotFoundError):
+                validate(path.with_suffix(".missing"), "XBRL", args, result)
+
+    def test_roundtrip_rejects_errors_value_changes_and_wrong_counts(self):
+        fact = dict(concept="K", entity=["A"], period="P", dimensions={}, unit="EUR",
+                    language="", numeric=True, valid=True, nil=False, value="1", decimals="0", line=1)
+        for findings, value, expected, message in [
+            ([dict(level="FATAL", code="bad")], "1", (1, 1), "Arelle errors.*bad"),
+            ([], "2", (1, 1), "K: Abweichung Wert"),
+            ([], "1", (1, 2), "expected XBRL/iXBRL counts"),
+        ]:
+            result = dict(findings=findings, facts=[dict(fact, source="XBRL"),
+                                                   dict(fact, source="iXBRL", value=value)])
+            with self.subTest(message=message), patch("check_roundtrip.validate"), \
+                    patch("check_roundtrip.empty_result", return_value=result), \
+                    self.assertRaisesRegex(ValueError, message):
+                check_reports(Path("."), "demo", expected)
+
     def test_public_statements_remain_separate_from_esrs_results(self):
         with TemporaryDirectory() as tmp:
             target = Path(tmp) / "2026-08-30" / "assurance"
@@ -40,6 +112,56 @@ class AssuranceTests(unittest.TestCase):
                                          qname("{ns}Other"): SimpleNamespace(isExplicit=True)})
         row, = typed_members(ctx, "XBRL", 3)
         self.assertEqual(("{ns}Axis", "{ns}Code", "001", 3), (row["axis"], row["domain"], row["value"], row["count"]))
+
+    def test_esef_statement_stops_cycles_and_preserves_anchor_direction(self):
+        root = SimpleNamespace(qname=qname("{base}Assets"), isItem=True, isAbstract=True)
+        child = SimpleNamespace(qname=qname("{ext}Cash"), isItem=True, isAbstract=False,
+                                label=lambda lang: "Cash")
+        arc = SimpleNamespace(fromModelObject=root, toModelObject=child, linkrole="balance")
+        cycle = SimpleNamespace(toModelObject=root)
+        tree = SimpleNamespace(linkRoleUris=["balance"], rootConcepts=[root],
+                               fromModelObject=lambda node: [arc] if node is root else [cycle])
+        context = SimpleNamespace(isForeverPeriod=False, isInstantPeriod=True,
+                                  instantDatetime=datetime(2026, 1, 1), qnameDims={})
+        fact = SimpleNamespace(qname=child.qname, objectIndex=1, context=context, isNil=False,
+                               value="100", unit=None)
+        model = SimpleNamespace(roleTypes={"balance": [SimpleNamespace(definition="Assets")]},
+                                factsByQname={child.qname: [fact]},
+                                qnameConcepts={root.qname: root, child.qname: child})
+        model.relationshipSet = lambda kind, *args: tree if kind == XbrlConst.parentChild else \
+            SimpleNamespace(modelRelationships=[arc])
+        row, = statements(model)
+        self.assertEqual((1, ["{base}Assets"], "100", "2026-01-01T00:00:00"),
+                         (row["depth"], row["path"], row["value"], row["period"]))
+        link, = anchors(model, {"ext"}, [fact])
+        self.assertEqual(1, link["count"])
+        self.assertEqual([("weiter", "{base}Assets", "balance")], link["anchors"])
+        self.assertEqual([], reconcile([{"source": "ESEF"}]))
+
+    def test_calculation_negative_weight_and_ambiguous_components(self):
+        ValidateXbrlCalcs.init()
+        total, cost = qname("{ns}Total"), qname("{ns}Cost")
+        arc = SimpleNamespace(fromModelObject=SimpleNamespace(qname=total), weight=-2,
+                              toModelObject=SimpleNamespace(qname=cost), linkrole="expenses")
+        model = SimpleNamespace(relationshipSet=lambda kind: SimpleNamespace(
+            modelRelationships=[arc] if kind == XbrlConst.summationItem else []))
+        context = SimpleNamespace(isEqualTo=lambda other: other is context)
+        unit = SimpleNamespace(isEqualTo=lambda other: other is unit)
+
+        def fact(name, value):
+            return Mock(spec=ModelFact, qname=name, isNumeric=True, isNil=False, xValid=VALID,
+                        context=context, contextID="c", unit=unit, decimals="0", precision=None,
+                        value=str(value), xValue=Decimal(value))
+
+        component = fact(cost, 5)
+        row, = calculations(model, "XBRL", [fact(total, -10), component])
+        self.assertEqual("Intervalle überlappen", row["status"])
+        self.assertEqual([Decimal(-11), Decimal(-9)], list(map(Decimal, row["interval"])))
+        row, = calculations(model, "XBRL", [fact(total, -15), component])
+        self.assertEqual("Abweichung", row["status"])
+        row, = calculations(model, "XBRL", [fact(total, -10), component, fact(cost, 6)])
+        self.assertEqual(["{ns}Cost"], row["missing"])
+        self.assertIsNone(row["interval"])
 
     def test_waterfall_uses_signed_decimal_contributions_without_filling_gaps(self):
         original = dict(components=[dict(weight="1", value="0.1"), dict(weight="-2", value="0.3")],
@@ -132,6 +254,12 @@ class AssuranceTests(unittest.TestCase):
         row = dict(source="XBRL", concept=esrs("d", "Revenue"), unit="EUR", entity=["A"], dimensions={},
                    period="P", valid=True, numeric=True, nil=False, value="100")
         other = dict(row, source="ESEF", concept=pair["ifrs"], value="105")
+        with self.assertRaisesRegex(ValueError, "Negative"):
+            list(cross_report([dict(pair, tolerance=-1)], [row, other], "d"))
+        checks = list(cross_report([dict(pair, tolerance=5)], [row, other], "d"))
+        self.assertEqual("Innerhalb Toleranz", checks[0]["status"])
+        self.assertIn("fehlt", next(cross_report([pair], [other], "d"))["status"])
+        self.assertEqual("Nicht prüfbar", next(cross_report([pair], [row, dict(other, nil=True)], "d"))["status"])
         self.assertEqual("-5", next(cross_report([pair], [row, other], "d"))["difference"])
         other["entity"] = ["B"]
         self.assertIsNone(next(cross_report([pair], [row, other], "d"))["difference"])
@@ -142,6 +270,37 @@ class AssuranceTests(unittest.TestCase):
         check = next(article8([row]))
         self.assertEqual(2, len(check["warnings"]))
         self.assertEqual("25", check["difference"])
+        with self.assertRaisesRegex(ValueError, "Turnover"):
+            list(article8([dict(row, kpi="Other")]))
+        negative = dict(row, total=0, activities=[dict(category="other", amount=-1)])
+        check, = article8([negative])
+        self.assertIn("Negativer Betrag", check["warnings"])
+        self.assertEqual({}, check["shares"])
+
+    def test_disclosure_presence_requires_valid_non_nil_values(self):
+        item = dict(standard="E1", requirement="E1-1", paragraph="1", concept="A", decision="anwendbar")
+        fact = dict(source="XBRL", concept=esrs("d", "A"), valid=True, nil=False, context="c")
+        for rows, status in [([], "Fehlt"), ([dict(fact, valid=False)], "Prüfen · Wert ungültig"),
+                             ([dict(fact, nil=True)], "Prüfen · nur nil"), ([fact], "Wert vorhanden")]:
+            result, = disclosures([item], rows, "d")
+            self.assertEqual(status, result["status"])
+        with self.assertRaisesRegex(ValueError, "Anwendbarkeit"):
+            list(disclosures([dict(item, decision="unknown")], [], "d"))
+        with self.assertRaisesRegex(ValueError, "Wesentlichkeitswerte"):
+            list(materiality([dict(impact=5, financial=6)], []))
+
+    def test_business_rules_reject_unsafe_operands_and_unknown_operators(self):
+        rule = dict(id="R", date="d", concept="A", operator="minimum", limit=2)
+        fact = dict(source="XBRL", concept=esrs("d", "A"), valid=True, numeric=True,
+                    nil=False, context="c", value="2")
+        config = dict(version="demo", rules=[rule])
+        for row, status in [(fact, "OK"), (dict(fact, value="NaN"), "Nicht prüfbar"),
+                            (dict(fact, nil=True), "Nicht prüfbar")]:
+            result, = business_rules(config, [row], "d")
+            self.assertEqual(status, result["status"])
+        for invalid in [dict(rule, operator="sum", parts=["X", "X"]), dict(rule, operator="other")]:
+            with self.assertRaises(ValueError):
+                list(business_rules(dict(config, rules=[invalid]), [fact], "d"))
 
     def test_synthetic_sum_never_mixes_units(self):
         rule = dict(id="SYN", operator="sum", date="d", concept="Total", parts=["A", "B"])
@@ -166,6 +325,7 @@ class AssuranceTests(unittest.TestCase):
                  language="", numeric=True, valid=True, nil=False, value="1.0", decimals="1", line=1)
         b = dict(a, source="iXBRL", value="1.00", context="other")
         self.assertEqual("Identisch", reconcile([a, b])[0]["status"])
+        self.assertIn("ungültig", reconcile([a, dict(b, valid=False, value="?")])[0]["status"])
         self.assertEqual("Abweichung Anzahl", reconcile([a, b, b])[0]["status"])
         self.assertIn("Wert", reconcile([a, dict(b, value="2")])[0]["status"])
         self.assertEqual(2, len(reconcile([a, dict(b, dimensions={"axis": "member"})])))

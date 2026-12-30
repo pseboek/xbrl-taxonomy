@@ -1,5 +1,5 @@
 from contextlib import redirect_stderr
-from datetime import date
+from datetime import date, datetime
 from io import BytesIO, StringIO
 import json
 from pathlib import Path
@@ -60,6 +60,8 @@ class ExcelTests(unittest.TestCase):
 
     def test_report_rejects_bad_cells(self):
         for sheet, cell, value in [
+            ("Report", "D2", datetime(2026, 1, 1, 12)), ("Report", "A3", "duplicate"),
+            ("Facts", "E2", 42),
             ("Report", "B2", 100), ("Report", "E2", "2026-02-30"), ("Report", "D2", "2027-01-01"),
             ("Facts", "B2", "=1+1"), ("Facts", "B2", None), ("Facts", "E2", "[{}]"),
             ("Facts", "D2", 1.5), ("Facts", "C1", "value"),
@@ -68,6 +70,31 @@ class ExcelTests(unittest.TestCase):
                 book = workbook()
                 book[sheet][cell] = value
                 excel_import.report(book)
+
+    def test_blank_rows_and_small_numbers(self):
+        book = workbook()
+        book["Facts"].append([None, None])
+        book["Facts"].append(["ratio", 1e-7])
+        facts = json.loads(excel_import.report(book))["facts"]
+        self.assertEqual(4, len(facts))
+        self.assertEqual("0.0000001", facts[-1]["value"])
+
+    def test_extension_rejects_changed_template_headers(self):
+        for sheet, cell in [("DTS", "A1"), ("Concepts", "A2")]:
+            with self.subTest(sheet=sheet):
+                book = load_workbook(TEMPLATE)
+                self.addCleanup(book.close)
+                book[sheet][cell] = "wrong"
+                with self.assertRaisesRegex(ValueError, f"Expected {sheet} template headers"):
+                    excel_import.extension(book)
+
+    def test_report_refuses_zip_output_before_writing(self):
+        target = self.folder / "existing.zip"
+        target.write_bytes(b"original")
+        with redirect_stderr(StringIO()) as stderr, self.assertRaises(SystemExit):
+            excel_import.main(["report", str(TEMPLATE), str(target)])
+        self.assertIn("Expected a separate .json output", stderr.getvalue())
+        self.assertEqual(b"original", target.read_bytes())
 
     def test_no_facts_in_extension_template(self):
         output = self.folder / "saved.json"
