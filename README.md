@@ -307,6 +307,14 @@ Die Tests direkt unter `scripts` prüfen das Referenznetz, die Datenaufbereitung
 
 Nach beiden Strict-Läufen prüft die CI mit `python -B scripts\assurance\check_roundtrip.py` die erzeugten Beispielberichte offline im selben Arelle-Cache. Der Vergleich berücksichtigt Konzept, Entity, Zeitraum, Dimensionen, Einheit, Sprache, NIL, Wert und Genauigkeit. Zusätzlich zur vollständigen Tabelle dürfen Fakten einmal in der Übersicht erscheinen. Erwartete XBRL-/iXBRL-Anzahlen: Set 1 40/78, Draft 13/26. Bei absichtlichen Änderungen der Beispiele diese Erwartungen fachlich prüfen. Für eigene Berichte das Assurance Center verwenden.
 
+Der Strict-Job prüft sieben weitere Seiten in Chromium: beide iXBRL-Berichte, beide interaktiven Viewer und drei Assurance Center. Er prüft die Zahl der markierten Fakten im Viewer, öffnet alle Assurance-Panels und vergleicht den JSON-Download des Fact Explorers mit dem Analyseergebnis. Lokal nach beiden Strict-Läufen und der Chromium-Installation:
+
+```powershell
+python -B scripts\assurance\run.py
+python -B scripts\assurance\run.py --date 2026-08-30 --inputs scripts\assurance\synthetic.json
+python -B scripts\browser_smoke.py --reports-only
+```
+
 Einzeltests:
 
 ```powershell
