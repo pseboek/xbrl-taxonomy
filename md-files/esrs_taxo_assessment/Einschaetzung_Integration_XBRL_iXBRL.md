@@ -47,9 +47,31 @@ Taxonomie, Mappingdateien, Template und Namespace-Konfiguration müssen zusammen
 
 Das iXBRL-XHTML referenziert außerdem CSS relativ zum Ausgabepfad. Die CSS-Datei und weitere Assets müssen im erzeugten Berichtspaket an den erwarteten Stellen vorhanden sein. Das gilt auch für Pfade, die auf die Taxonomie verweisen.
 
-### Einschätzung
+### Maven-Bibliothek verwenden
 
-Die Integration ist gut machbar, aber mehr als das Kopieren einzelner Java-Klassen. Sinnvoll wäre eine klar abgegrenzte Bibliothek oder ein Modul mit einer schmalen API. Taxonomie, Mappings und Templates sollten als versionierte Ressourcen mitgeführt werden. Wenn nur XML und iXBRL-XHTML benötigt werden, ist der Aufwand geringer als bei einer vollständigen Übernahme einschließlich Arelle-Validierung und interaktivem Viewer.
+`mvn package` erzeugt `target/esrs-xbrl-java-pipeline-1.0.0.jar`. Für ein separates Maven-Projekt das Artefakt samt POM über `mvn install` lokal installieren oder aus dem eigenen Artefakt-Repository beziehen:
+
+```xml
+<dependency>
+    <groupId>org.esrs</groupId>
+    <artifactId>esrs-xbrl-java-pipeline</artifactId>
+    <version>1.0.0</version>
+</dependency>
+```
+
+Das JAR enthält die JSON-Schemas und `pipeline-defaults.properties`, nicht aber sämtliche Laufzeitabhängigkeiten oder die fachlichen Ressourcen. Maven löst die Java-Abhängigkeiten auf. `PipelineConfig.load(root)` erwartet unter `root` die passenden Verzeichnisse `mapping/` (inkl. Imports und Scope), `templates/` (inkl. Assets) und `specifications/`. Die bisherigen Umgebungsvariablen gelten weiterhin, z. B. `PIPELINE_PROFILE` (`set1` oder `draft`) und `PIPELINE_OUTPUT_DIR`. Pro parallelem Lauf ein eigenes Ausgabeverzeichnis verwenden.
+
+```java
+import org.esrs.pipeline.api.ReportGenerator;
+import org.esrs.pipeline.config.PipelineConfig;
+
+// root: Path, report: ReportEnvelope
+var generator = new ReportGenerator(PipelineConfig.load(root));
+var result = generator.generate(report);
+System.out.println(result.ixbrlPath());
+```
+
+`PipelineResult` liefert auch `xbrlPath()`, `interactiveHtmlPath()`, `validationIssues()` und `viewerFallbackUsed()`. Bei `SKIP_ARELLE=true` (Standard) gibt es nur eine HTML-Ersatzseite und den Hinweis `ARELLE_SKIPPED`. Der Aufrufer behandelt `IOException`, `InterruptedException`, ungültige Eingaben (`IllegalArgumentException`) und das ggf. blockierende Validierungsergebnis (`IllegalStateException`).
 
 ---
 
@@ -57,7 +79,7 @@ Die Integration ist gut machbar, aber mehr als das Kopieren einzelner Java-Klass
 
 ### Aktueller Datenfluss
 
-Die aktuelle Pipeline lädt JSON und deserialisiert es in ein internes `ReportEnvelope`. Dieses enthält im Wesentlichen:
+Der CLI- und Dateieinstieg lädt weiterhin JSON. Die Java-Fassade nimmt direkt ein `ReportEnvelope` an, ohne die konfigurierte Eingabedatei zu lesen oder eine JSON-Datei zu schreiben. Beide Wege prüfen dasselbe Schema `schemas/report-input.schema.json` und nutzen anschließend dieselben Mapping-, Scope-, Taxonomie-, Fakten- und Ausgabeschritte. Das Modell enthält:
 
 - Berichtseinheit und Berichtszeitraum,
 - eine Liste von Fakten,
@@ -67,7 +89,7 @@ Die nachfolgenden Schritte arbeiten bereits mit diesem internen Modell und nicht
 
 ### Empfohlener Weg
 
-Ein Adapter sollte das verschachtelte Java-Quellobjekt in das interne Berichtsmodell überführen. Die XBRL- und iXBRL-Komponenten können danach weitgehend unverändert weiterarbeiten. Das vermeidet, dass die Taxonomie- und Serialisierungslogik von der konkreten Struktur des anderen Java-Projekts abhängig wird.
+`org.esrs.pipeline.api.ReportAdapter<T>` ist eine funktionale Schnittstelle. `generator.generate(company, adapter)` ruft `adapter.adapt(company)` auf und validiert dessen Ergebnis wie ein direkt übergebenes `ReportEnvelope`. Das ausführbare [Java-Beispiel](../../src/test/java/org/esrs/pipeline/api/CompanyReportExample.java) summiert Energieverbräuche mehrerer Standorte mit `BigDecimal`, weist fehlende Pflichtwerte zurück und lässt optionale Emissionen bei fehlender Angabe aus. Das erste Programmargument ist das Ressourcenverzeichnis `root`.
 
 Für jedes relevante Feld muss fachlich festgelegt werden:
 
@@ -87,6 +109,16 @@ Die technische Umstellung ist voraussichtlich überschaubar, sofern das Quellobj
 ---
 
 ## 3. Layout, Schriftarten und Farben
+
+Für das Standardtemplate kann die Fassade ein optionales `org.esrs.pipeline.api.CorporateDesign` übernehmen:
+
+```java
+var design = new CorporateDesign("Open Sans", "#202122", "#ffffff", "#0044aa");
+var generator = new ReportGenerator(config, design);
+var result = generator.generate(company, adapter);
+```
+
+Die Parameter sind eine lokale Schriftfamilie (mit `sans-serif` als Ersatz), Text-, Hintergrund- und Akzentfarbe (jeweils `#RRGGBB`). Freies CSS, URLs und Schriftdateien werden nicht entgegengenommen. Nur die Ausgabekopie von `assets/report.css` wird ergänzt. Das Template muss diese Datei referenzieren; Quell- und Ausgabeverzeichnis getrennt halten. `new ReportGenerator(config)` kopiert wieder das unveränderte Stylesheet, auch nach einem gestalteten Lauf. XBRL und iXBRL bleiben inhaltlich und byteweise unverändert.
 
 Das Berichtstemplate bindet bereits eine externe CSS-Datei ein. Farben, Schriftarten, Abstände und Tabellenstile können deshalb weitgehend unabhängig von der XBRL-Logik angepasst werden. Corporate Colors, Überschriften, Tabellen, Seitenränder und responsive Darstellung sind typische CSS-Änderungen.
 
@@ -152,32 +184,13 @@ Die folgenden Pfade beziehen sich auf das derzeitige Repository. Bei einer Integ
 
 ### Schritt B: Verschachteltes Java-Objekt als Eingabe anbinden
 
-**Typische Änderungen**
-
-- `src/main/java/org/esrs/pipeline/api/ApiIngestionService.java` – JSON-Einlesen ersetzen, ergänzen oder aus dem Standardfluss herausnehmen
-- `src/main/java/org/esrs/pipeline/model/ReportEnvelope.java`
-- `src/main/java/org/esrs/pipeline/model/ReportingEntity.java`
-- `src/main/java/org/esrs/pipeline/model/ReportingPeriod.java`
-- `src/main/java/org/esrs/pipeline/model/DisclosureFact.java`
-- `src/main/java/org/esrs/pipeline/model/DimensionSelection.java`
-- `src/main/java/org/esrs/pipeline/orchestration/ReportingPipelineOrchestrator.java` – Übergabe des bereits vorhandenen Java-Objekts bzw. des adaptierten Modells
-- gegebenenfalls `src/main/java/org/esrs/pipeline/EsrsPipelineApplication.java` – falls der Programmeinstieg angepasst wird
-
-**Neue Datei, die wahrscheinlich ergänzt würde**
-
-- Ein projektspezifischer Adapter, zum Beispiel `SourceObjectToReportAdapter.java`, in einem passenden Package des Zielprojekts. Der konkrete Name und Package-Pfad hängen von der Zielarchitektur ab.
-
-**Tests, die ergänzt oder angepasst werden sollten**
-
-- `src/test/java/org/esrs/pipeline/orchestration/ReportingPipelineOrchestratorTest.java`
-- `src/test/java/org/esrs/pipeline/xbrl/fact/FactBuilderTest.java` – sofern vorhanden bzw. am tatsächlichen Testbestand auszurichten
-- Tests für den neuen Adapter, einschließlich verschachtelter, fehlender und mehrfach vorkommender Werte
-- gegebenenfalls `src/test/java/org/esrs/pipeline/ixbrl/template/TemplateDataConsistencyTest.java`
+Im Zielprojekt genügt ein eigener `ReportAdapter<T>` mit Tests für die fachliche Zuordnung. Berichtsmodell, CLI und Einbettung müssen dafür nicht geändert werden. Die Tests `ReportGeneratorTest` und `ReportingPipelineOrchestratorTest` decken die Fassade und den bisherigen Dateieinstieg ab.
 
 ### Schritt C: Layout, Farben und Schriftarten anpassen
 
 **Direkt betroffene Dateien**
 
+- `src/main/java/org/esrs/pipeline/api/CorporateDesign.java` und `src/main/java/org/esrs/pipeline/ixbrl/template/IxbrlTemplateRenderer.java` – kontrollierte CSS-Ergänzung; für die oben gezeigte Nutzung sind keine Templateänderungen nötig
 - `templates/report-base.xhtml`
 - `templates/assets/report.css`
 - `templates/assets/report.js` – nur, falls interaktive Darstellungsfunktionen geändert werden
