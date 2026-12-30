@@ -153,6 +153,8 @@ Der [Referenzlauf](scripts/assurance/esef_reference.py) benötigt Python 3.12, A
 
 Die Dateien bleiben lokal unter `output/esef-2025/`, getrennt von der ESRS-Historie und von CI. Nicht zwei Läufe gleichzeitig im selben Ausgabeordner starten. Die Nutzungsbedingungen der jeweiligen Anbieter gelten.
 
+Die [Offline-Tests](scripts/assurance/test_esef_reference.py) prüfen mit synthetischen Archiven und simulierten Arelle-Ergebnissen die Prüfsummen, zulässige Prozesszahlen, Reihenfolge und Fehlerauswertung. Sie ersetzen den öffentlichen Referenzlauf nicht.
+
 - [ESMA-Suite 2025](https://www.esma.europa.eu/issuer-disclosure/electronic-reporting): 191 Inline-XBRL-Varianten (`esef-2025`) und 24 XHTML-Varianten (`esef-unconsolidated-2025`). Arelle vergleicht die erwarteten Codes einschließlich Warnungen mit den tatsächlichen Meldungen (`match-any`). Bei negativen Testfällen sind Fehler beabsichtigt. Maßgeblich ist der Status jeder Variante, nicht die Summe der Fehlermeldungen.
 - [Öffentliche Berichte](https://filings.xbrl.org/) zum 31.12.2025: British American Tobacco (895 Facts) und Lloyds Banking Group (1.112 Facts). Diese Zahlen sind technische Vergleichswerte für genau diese Paketversionen. Warnungen getrennt prüfen. Der Lauf bestätigt keine rechtliche Konformität.
 - Der Download nutzt ESMA, den öffentlichen Arelle-Testdatenbestand, XBRL International und filings.xbrl.org. Die SHA-256-Werte der Suite und der beiden Berichte sind festgelegt. Bei einer Abweichung zuerst die Quelle prüfen.
