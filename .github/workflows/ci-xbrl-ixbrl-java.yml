@@ -99,6 +99,14 @@ jobs:
       - name: Refresh comparison with generated sample facts
         run: python -B -m coverage run -a scripts/esrs_views.py
       - run: python -B -m coverage run -a --concurrency=greenlet scripts/browser_smoke.py
+      - name: Compare visual baselines
+        id: screenshots
+        run: python -B -m coverage run -a --concurrency=greenlet scripts/visual_regression.py
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.screenshots.outcome == 'failure'
+        with:
+          name: visual-diffs
+          path: target/visual-diffs/
       - uses: actions/upload-artifact@v7
         with:
           name: coverage-views

@@ -1,3 +1,4 @@
 -r requirements.txt
 playwright==1.62.0
 coverage==7.10.7
+pillow==13.0.0
