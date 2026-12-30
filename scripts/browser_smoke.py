@@ -166,6 +166,16 @@ def java_views(page: Page, directory: Path) -> None:
                 expect(page.locator("details[open] .layout-row code").first).to_be_visible()
             elif name == "hypercube-3d":
                 expect(page.locator("#hypercube3dCanvas")).to_be_visible()
+                search = page.locator("#cubeSearch")
+                cubes = page.locator("#hypercube3dTable code")
+                count = cubes.count()
+                cube = cubes.first.inner_text()
+                search.fill("no-such-cube-smoke-test")
+                expect(page.locator("#hypercube3dTable")).to_contain_text("Keine Hypercubes")
+                search.fill(cube)
+                expect(cubes.first).to_have_text(cube)
+                search.clear()
+                expect(cubes).to_have_count(count)
             elif name in ("impact-heatmap", "concept-backlog"):
                 check_export(page, name)
             elif name in ("coverage", "reference", "intersection"):

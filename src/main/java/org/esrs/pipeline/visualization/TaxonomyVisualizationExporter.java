@@ -1085,6 +1085,7 @@ public class TaxonomyVisualizationExporter {
                         const canvas=document.getElementById('hypercube3dCanvas');
                         const tooltip=document.getElementById('hypercube3dTooltip');
                         const info=document.getElementById('hypercube3dInfo');
+                        const instructions=info.textContent;
                         const overlay=document.getElementById('hypercube3dOverlay');
                         const tableBody=document.getElementById('hypercube3dTable');
 
@@ -1131,7 +1132,6 @@ public class TaxonomyVisualizationExporter {
                             addLights();
                             addReferenceGrid();
                             buildCubeScene(hypercubeData);
-                            fillCubeTable(hypercubeData);
 
                             renderer.domElement.addEventListener('mousemove',onPointerMove);
                             renderer.domElement.addEventListener('mouseleave',onPointerLeave);
@@ -1462,7 +1462,7 @@ public class TaxonomyVisualizationExporter {
                             pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
 
                             raycaster.setFromCamera(pointer,camera);
-                            const hits=raycaster.intersectObjects(pickables,false);
+                            const hits=raycaster.intersectObjects(pickables.filter(object=>object.parent.visible),false);
                             hovered=hits.length?hits[0].object:null;
                             if(!hovered){
                                 tooltip.hidden=true;
@@ -1559,6 +1559,9 @@ public class TaxonomyVisualizationExporter {
                             });
                             pickables.forEach(object=>{
                                 if(object.material && object.material.emissive){
+                                    if(object.userData.type==='dimension'){
+                                        object.material.emissive.setHex(object.userData.dimension.defaults>0?0x5a2f00:0x0f3e33);
+                                    }
                                     object.material.emissiveIntensity=0.9;
                                 }
                             });
@@ -1601,12 +1604,18 @@ public class TaxonomyVisualizationExporter {
 
                         function applyCubeFilter(){
                             const query=(document.getElementById('cubeSearch').value||'').toLowerCase().trim();
-                            cubeGroups.forEach(item=>{
-                                const cubeId=(item.cube.id||'').toLowerCase();
-                                const dimText=(item.cube.dimensions||[]).map(d=>d.id||'').join(' ').toLowerCase();
-                                const visible=!query||cubeId.includes(query)||dimText.includes(query);
-                                item.group.visible=visible;
-                            });
+                            const matches=hypercubeData.filter(cube=>!query||cube.id.toLowerCase().includes(query)
+                                ||cube.dimensions.some(d=>d.id.toLowerCase().includes(query)));
+                            fillCubeTable(matches);
+                            const visible=new Set(matches);
+                            cubeGroups.forEach(item=>{item.group.visible=visible.has(item.cube);});
+                            onPointerLeave();
+                            if(selected&&!selected.parent.visible){
+                                selected=null;
+                                highlightSelection();
+                                info.textContent=instructions;
+                                renderOverlay(selectionDetailsHtml({}));
+                            }
                         }
 
                         function toggleFullscreen(){
@@ -1626,6 +1635,7 @@ public class TaxonomyVisualizationExporter {
                                 .replaceAll("'",'&#39;');
                         }
 
+                        fillCubeTable(hypercubeData);
                         initScene();
                         </script>
                         """;
