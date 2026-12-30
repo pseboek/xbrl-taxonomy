@@ -147,6 +147,7 @@ public class ReportingPipelineOrchestrator {
         );
 
         String renderedTemplate = templateRenderer.render(templateFile, envelope);
+        templateRenderer.copyReportAssets(templateFile, renderedTemplate, outputDir);
         String ixbrl = embeddingService.embed(
             renderedTemplate,
             facts.facts(),

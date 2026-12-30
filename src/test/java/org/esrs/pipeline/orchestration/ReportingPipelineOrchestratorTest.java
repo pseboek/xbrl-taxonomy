@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import org.esrs.pipeline.config.PipelineConfig;
 import org.esrs.pipeline.support.TestTaxonomyFixture;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,6 +37,8 @@ class ReportingPipelineOrchestratorTest {
 
         assertTrue(Files.exists(outputDir.resolve("report-instance.xml")));
         assertTrue(Files.exists(outputDir.resolve("report-ixbrl.xhtml")));
+        assertEquals(-1, Files.mismatch(root.resolve("templates/assets/report.css"), outputDir.resolve("assets/report.css")));
+        assertEquals(-1, Files.mismatch(root.resolve("templates/assets/report.js"), outputDir.resolve("assets/report.js")));
         assertTrue(Files.exists(outputDir.resolve("report-interaktiv.html")));
         assertTrue(Files.exists(outputDir.resolve("taxonomy-visualization.html")));
         assertTrue(Files.exists(outputDir.resolve("taxonomy-visualization-tree.html")));

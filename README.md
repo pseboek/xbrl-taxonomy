@@ -274,6 +274,8 @@ Zentrale Projektdateien:
 - `templates/assets/report.css`
 - `templates/assets/report.js`
 
+Die Pipeline kopiert die von der Vorlage referenzierten Dateien `assets/report.css` und `assets/report.js` in das jeweilige Ausgabeverzeichnis. Beim Weitergeben von iXBRL und Viewer den Ordner `assets` und für den Viewer auch `ixbrlviewer.js` mitnehmen.
+
 Hinweise:
 
 - Das Mapping steuert Konzept, Typ, Zeitraum, Einheit und Dimensionen.
