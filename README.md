@@ -121,6 +121,25 @@ Report Coverage: Der Trichter verknüpft Mapping, `requiredFields` der Projekt-S
 
 Arelle Results liest beim Generieren `arelle-xbrl.log` und `arelle-ixbrl.log` aus beiden Ausgabeordnern. Laufzeiten und Meldungen stammen aus diesen lokalen Dateien, nicht aus einem neuen Validierungslauf. Unbekannte Codes bleiben unklassifiziert. Vor Weitergabe auf vertrauliche Log- und Berichtsdaten prüfen.
 
+## Erweiterte Berichtserzeugung und Exporte
+
+- [Java-API, Adapter und Corporate Design](md-files/esrs_taxo_assessment/Einschaetzung_Integration_XBRL_iXBRL.md): Das Maven-JAR kann ein Berichtsobjekt ohne JSON-Zwischendatei verarbeiten. Externe Ressourcen und Arelle bleiben separat bereitzustellen.
+- [Dimensionen und Perioden](md-files/CHECKLISTE_STATUS_XBRL_IXBRL_JAVA.md): optionale Faktperioden und explizite oder typisierte ESRS-Dimensionen.
+- [iXBRL-Layout](md-files/xbrl/Kapitel_03_iXBRL_Markup_und_Extensions.md): lokalisierte Zahlen und Datumswerte, Prozentwerte, NIL und Textblöcke. Transformationen über das Layout auswählen, keine vormaskierten Werte übergeben.
+- [Excel-Import und Extension-Paket](md-files/xbrl/Kapitel_05_Code_und_Konfigurations_Kompendium.md): benötigt die Testabhängigkeiten einschließlich `openpyxl`.
+- [Zusatzprüfungen für Artikel 8 und VSME](md-files/xbrl/Kapitel_02_CSRD_und_EFRAG_Taxonomie.md) mit lokal bereitgestellten Paketen und Berichten, keine weiteren Java-Erzeugungsprofile.
+
+Nach beiden Strict-Läufen im Projektstamm:
+
+```powershell
+python -B scripts\assurance\export_oim.py output\2023-12-22\report-instance.xml output\2026-08-30\report-instance.xml
+python -B scripts\report_package.py --date 2023-12-22
+python -B scripts\report_package.py --date 2026-08-30
+python -B scripts\browser_smoke.py --exports-only
+```
+
+Je Profil: [OIM-Explorer](md-files/xbrl/Kapitel_01_Grundlagen_und_Spezifikationen.md) unter `oim/report-oim.html` sowie [Paketprüfung und Explorer](md-files/xbrl/Kapitel_04_Arelle_OIM_und_Checkliste.md) unter `report-package/index.html`. Die vier Seiten werden zusätzlich zu den 82 bisherigen Browserseiten geprüft. Die Dashboards enthalten Berichtsdaten und gehören nicht in das Archiv.
+
 ## Technische Paketsignatur
 
 Optional mit PowerShell 7: `.\scripts\package-signature.ps1 -Package $pfad -Certificate $zertifikat -Sign`

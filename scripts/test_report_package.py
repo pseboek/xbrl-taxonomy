@@ -20,6 +20,20 @@ xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" xmlns:i="http://www.xbrl.org/2003
 
 
 class ReportPackageTests(unittest.TestCase):
+    def test_generated_dimensions_nil_and_design(self):
+        markup = b"""<i:scenario xmlns:d="http://xbrl.org/2006/xbrldi"
+            xmlns:esrs="https://xbrl.efrag.org/taxonomy/esrs/2023-12-22">
+            <d:typedMember dimension="esrs:Example"><esrs:TYP>Europa</esrs:TYP></d:typedMember>
+            </i:scenario><ix:nonFraction xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:nil="true" unitRef="u_MWh"/>"""
+        with TemporaryDirectory() as directory:
+            assets = rp.Path(directory)
+            (assets / "report.css").write_text("body{color:#abcdef}", encoding="utf8")
+            _, report, _, count = rp.prepare(INPUT.replace(b"</body>", markup + b"</body>"), VERSION, assets)
+            self.assertEqual(count, 2)
+            for text in (b"#abcdef", b"Europa", b'xsi:nil="true"'):
+                self.assertIn(text, report)
+
     def test_portable_archive_and_digest(self):
         name, report, uri, _ = rp.prepare(INPUT, VERSION)
         self.assertIn(b'https://xbrl.efrag.org/', report)
