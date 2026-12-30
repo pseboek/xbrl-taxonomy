@@ -31,6 +31,9 @@ import org.esrs.pipeline.mapping.LayoutSnapshot;
 import org.esrs.pipeline.mapping.MappingEntry;
 import org.esrs.pipeline.mapping.MappingRegistry;
 import org.esrs.pipeline.model.DimensionSelection;
+import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationArc;
+import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationForest;
+import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationRoleGraph;
 import static org.esrs.pipeline.visualization.TaxonomySource.LINK_NS;
 import static org.esrs.pipeline.visualization.TaxonomySource.XLINK_NS;
 import static org.esrs.pipeline.visualization.TaxonomySource.extractQName;
@@ -39,7 +42,6 @@ import static org.esrs.pipeline.visualization.TaxonomySource.parseXml;
 import static org.esrs.pipeline.visualization.TaxonomySource.resolveTaxonomyBase;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 public class TaxonomyVisualizationExporter {
@@ -48,7 +50,6 @@ public class TaxonomyVisualizationExporter {
         .followRedirects(HttpClient.Redirect.NORMAL)
         .build();
     private static final String XS_NS = "http://www.w3.org/2001/XMLSchema";
-    private static final String PARENT_CHILD_ARCROLE = "http://www.xbrl.org/2003/arcrole/parent-child";
     private static final String DIM_ARCROLE_ALL = "http://xbrl.org/int/dim/arcrole/all";
     private static final String DIM_ARCROLE_NOT_ALL = "http://xbrl.org/int/dim/arcrole/notAll";
     private static final String DIM_ARCROLE_HYPERCUBE_DIMENSION = "http://xbrl.org/int/dim/arcrole/hypercube-dimension";
@@ -79,7 +80,7 @@ public class TaxonomyVisualizationExporter {
         List<MappingEntry> entries = new ArrayList<>(mappingRegistry.all().values());
         entries.sort(Comparator.comparing(MappingEntry::field));
 
-        PresentationForest forest = loadPresentationForest(taxonomyRoot);
+        PresentationForest forest = PresentationForestLoader.load(taxonomyRoot);
         TaxonomyMetadata metadata = loadTaxonomyMetadata(taxonomyRoot);
         Map<String, List<MappingEntry>> mappingsByConcept = groupByConcept(entries);
         Map<String, List<String>> placeholdersByField = reverseLayout(layoutSnapshot.placeholderMappings());
@@ -211,101 +212,6 @@ public class TaxonomyVisualizationExporter {
             values.sort(String::compareTo);
         }
         return fields;
-    }
-
-    private PresentationForest loadPresentationForest(Path taxonomyRoot) throws IOException {
-        Path taxonomyBase = resolveTaxonomyBase(taxonomyRoot);
-        if (!Files.exists(taxonomyBase)) {
-            return new PresentationForest(List.of(), 0);
-        }
-
-        List<Path> files;
-        try (var stream = Files.walk(taxonomyBase)) {
-            files = stream
-                .filter(Files::isRegularFile)
-                .filter(path -> {
-                    String fileName = path.getFileName().toString().toLowerCase(Locale.ROOT);
-                    return fileName.endsWith(".xml")
-                        && (fileName.startsWith("pre_esrs_") || fileName.contains("presentation"));
-                })
-                .sorted()
-                .toList();
-        }
-
-        List<PresentationRoleGraph> roles = new ArrayList<>();
-        int nodeCount = 0;
-        for (Path file : files) {
-            List<PresentationRoleGraph> parsedRoles = parsePresentationFile(file);
-            roles.addAll(parsedRoles);
-            for (PresentationRoleGraph role : parsedRoles) {
-                nodeCount += role.nodeCount();
-            }
-        }
-        return new PresentationForest(roles, nodeCount);
-    }
-
-    private List<PresentationRoleGraph> parsePresentationFile(Path file) throws IOException {
-        Document document = parseXml(file);
-        NodeList linkNodes = document.getElementsByTagNameNS(LINK_NS, "presentationLink");
-        List<PresentationRoleGraph> graphs = new ArrayList<>();
-
-        for (int i = 0; i < linkNodes.getLength(); i++) {
-            Element linkElement = (Element) linkNodes.item(i);
-            String roleUri = linkElement.getAttributeNS(XLINK_NS, "role");
-            String roleLabel = roleLabel(file, roleUri);
-
-            Map<String, String> labelToQname = new LinkedHashMap<>();
-            Map<String, List<PresentationArc>> outgoingArcs = new HashMap<>();
-            Set<String> incomingLabels = new HashSet<>();
-
-            NodeList children = linkElement.getChildNodes();
-            for (int childIndex = 0; childIndex < children.getLength(); childIndex++) {
-                Node child = children.item(childIndex);
-                if (child.getNodeType() != Node.ELEMENT_NODE) {
-                    continue;
-                }
-
-                Element childElement = (Element) child;
-                String localName = childElement.getLocalName();
-                if ("loc".equals(localName)) {
-                    String label = childElement.getAttributeNS(XLINK_NS, "label");
-                    String href = childElement.getAttributeNS(XLINK_NS, "href");
-                    labelToQname.put(label, extractQName(href));
-                } else if ("presentationArc".equals(localName)) {
-                    String arcrole = childElement.getAttributeNS(XLINK_NS, "arcrole");
-                    if (!PARENT_CHILD_ARCROLE.equals(arcrole)) {
-                        continue;
-                    }
-
-                    String from = childElement.getAttributeNS(XLINK_NS, "from");
-                    String to = childElement.getAttributeNS(XLINK_NS, "to");
-                    double order = parseOrder(childElement.getAttribute("order"));
-                    outgoingArcs.computeIfAbsent(from, key -> new ArrayList<>()).add(new PresentationArc(from, to, order));
-                    incomingLabels.add(to);
-                }
-            }
-
-            for (List<PresentationArc> arcs : outgoingArcs.values()) {
-                arcs.sort(Comparator.comparingDouble(PresentationArc::order).thenComparing(PresentationArc::to));
-            }
-
-            List<String> roots = labelToQname.keySet().stream()
-                .filter(label -> !incomingLabels.contains(label))
-                .sorted(Comparator.comparing(label -> humanize(labelToQname.get(label))))
-                .toList();
-
-            graphs.add(new PresentationRoleGraph(roleUri, roleLabel, labelToQname, outgoingArcs, roots));
-        }
-
-        return graphs;
-    }
-
-    private double parseOrder(String order) {
-        try {
-            return Double.parseDouble(order);
-        } catch (NumberFormatException ex) {
-            return Double.MAX_VALUE;
-        }
     }
 
     private Map<String, List<MappingEntry>> groupByConcept(List<MappingEntry> entries) {
@@ -4141,13 +4047,13 @@ public class TaxonomyVisualizationExporter {
 
         for (PresentationRoleGraph role : forest.roles()) {
             body.append("<details class=\"role taxonomy-node\" data-search=\"")
-                .append(escapeHtml(normalizeSearch(role.roleUri + " " + role.displayLabel())))
+                .append(escapeHtml(normalizeSearch(role.roleUri() + " " + role.displayLabel())))
                 .append("\" data-has-mapping=\"")
-                .append(role.hasMappedConcepts())
+                .append(role.nodeCount() > 0)
                 .append("\" data-has-dimensions=\"")
-                .append(role.hasDimensionalMappings(mappingsByConcept, taxonomyDimensionsByConcept))
+                .append(hasDimensionalMappings(role, mappingsByConcept, taxonomyDimensionsByConcept))
                 .append("\" data-has-enumeration=\"")
-                .append(role.hasEnumerationMappings(mappingsByConcept, metadata))
+                .append(hasEnumerationMappings(role, mappingsByConcept, metadata))
                 .append("\"><summary><span>")
                 .append(escapeHtml(role.displayLabel()))
                 .append("</span><span class=\"role-meta\">")
@@ -5109,11 +5015,11 @@ public class TaxonomyVisualizationExporter {
             html.append("<details class=\"role taxonomy-node\" open data-search=\"")
                 .append(escapeHtml(normalizeSearch(role.searchText())))
                 .append("\" data-has-mapping=\"")
-                .append(role.hasMappedConcepts())
+                .append(role.nodeCount() > 0)
                 .append("\" data-has-dimensions=\"")
-                .append(role.hasDimensionalMappings(mappingsByConcept, taxonomyDimensionsByConcept))
+                .append(hasDimensionalMappings(role, mappingsByConcept, taxonomyDimensionsByConcept))
                 .append("\" data-has-enumeration=\"")
-                .append(role.hasEnumerationMappings(mappingsByConcept, metadata))
+                .append(hasEnumerationMappings(role, mappingsByConcept, metadata))
                 .append("\">")
                 .append("<summary><span>")
                 .append(escapeHtml(role.displayLabel()))
@@ -5368,7 +5274,7 @@ public class TaxonomyVisualizationExporter {
         boolean expandChildren = expandedNodes.add(label);
 
         String qname = role.qname(label);
-        String display = humanize(qname);
+        String display = PresentationForestLoader.humanize(qname);
     TaxonomyEnumeration taxonomyEnumeration = taxonomyEnumerationForConcept(metadata, qname);
         List<MappingEntry> mappedEntries = mappingsByConcept.getOrDefault(normalizeConceptKey(qname), List.of());
         List<String> placeholders = new ArrayList<>();
@@ -5385,7 +5291,7 @@ public class TaxonomyVisualizationExporter {
         boolean hasEnumeration = taxonomyEnumeration != null
             || mappedEntries.stream().anyMatch(entry -> entry.enumerationDomain() != null && !entry.enumerationDomain().isBlank());
         String searchText = normalizeSearch(qname + " " + display + " " + mappedEntries.stream().map(MappingEntry::field).collect(Collectors.joining(" ")) + " " + String.join(" ", placeholders));
-        String nodeId = fieldId(role.roleLabel() + "-" + qname + "-" + depth + "-" + path.hashCode());
+        String nodeId = fieldId(role.displayLabel() + "-" + qname + "-" + depth + "-" + path.hashCode());
 
         String conceptValue = mappedEntries.stream().map(MappingEntry::concept).filter(value -> value != null && !value.isBlank()).distinct().collect(Collectors.joining(", "));
         String typeValue = mappedEntries.stream().map(MappingEntry::type).filter(value -> value != null && !value.isBlank()).distinct().collect(Collectors.joining(", "));
@@ -5631,12 +5537,20 @@ public class TaxonomyVisualizationExporter {
         return enumeration.stream().distinct().collect(Collectors.joining(", "));
     }
 
-    private String roleLabel(Path file, String roleUri) {
-        String fileName = file.getFileName().toString().replaceFirst("\\.xml$", "");
-        if (roleUri == null || roleUri.isBlank()) {
-            return humanize(fileName);
-        }
-        return humanize(fileName) + " | " + roleUri.substring(roleUri.lastIndexOf('/') + 1);
+    private boolean hasDimensionalMappings(PresentationRoleGraph role,
+                                           Map<String, List<MappingEntry>> mappingsByConcept,
+                                           Map<String, Set<String>> taxonomyDimensionsByConcept) {
+        return role.anyConcept(key -> (taxonomyDimensionsByConcept != null
+            && !taxonomyDimensionsByConcept.getOrDefault(key, Set.of()).isEmpty())
+            || mappingsByConcept.getOrDefault(key, List.of()).stream().anyMatch(TaxonomyVisualizationExporter::hasDimensions));
+    }
+
+    private boolean hasEnumerationMappings(PresentationRoleGraph role,
+                                           Map<String, List<MappingEntry>> mappingsByConcept,
+                                           TaxonomyMetadata metadata) {
+        return role.anyConcept(key -> mappingsByConcept.getOrDefault(key, List.of()).stream()
+            .anyMatch(TaxonomyVisualizationExporter::hasEnumeration)
+            || metadata.taxonomyEnumerationsByConcept().containsKey(key));
     }
 
     private String summaryCard(String label, long value) {
@@ -5697,14 +5611,6 @@ public class TaxonomyVisualizationExporter {
 
     private String normalizeSearch(String value) {
         return value == null ? "" : value.toLowerCase(Locale.ROOT);
-    }
-
-    private String humanize(String value) {
-        if (value == null || value.isBlank()) {
-            return "";
-        }
-        String cleaned = value.replace('_', ' ');
-        return cleaned.replaceAll("(?<=[a-z0-9])(?=[A-Z])", " ").trim();
     }
 
     private String slug(String value) {
@@ -6027,164 +5933,5 @@ public class TaxonomyVisualizationExporter {
                                       int fieldCount,
                                       int conceptCount,
                                       int placeholderCount) {
-    }
-
-    private record PresentationArc(String from, String to, double order) {
-    }
-
-    private static final class PresentationRoleGraph {
-        private final String roleUri;
-        private final String displayLabel;
-        private final Map<String, String> labelToQname;
-        private final Map<String, List<PresentationArc>> outgoingArcs;
-        private final List<String> rootLabels;
-
-        private PresentationRoleGraph(String roleUri,
-                                      String displayLabel,
-                                      Map<String, String> labelToQname,
-                                      Map<String, List<PresentationArc>> outgoingArcs,
-                                      List<String> rootLabels) {
-            this.roleUri = roleUri;
-            this.displayLabel = displayLabel;
-            this.labelToQname = labelToQname;
-            this.outgoingArcs = outgoingArcs;
-            this.rootLabels = rootLabels;
-        }
-
-        private String displayLabel() {
-            return displayLabel;
-        }
-
-        private List<String> rootLabels() {
-            return rootLabels;
-        }
-
-        private List<PresentationArc> children(String label) {
-            return outgoingArcs.getOrDefault(label, List.of());
-        }
-
-        private String qname(String label) {
-            return labelToQname.getOrDefault(label, label);
-        }
-
-        private boolean hasMappedConcepts() {
-            return !labelToQname.isEmpty();
-        }
-
-        private boolean hasDimensionalMappings(Map<String, List<MappingEntry>> mappingsByConcept,
-                                               Map<String, Set<String>> taxonomyDimensionsByConcept) {
-            return hasAnyDimensional(mappingsByConcept, taxonomyDimensionsByConcept, new HashSet<>(), rootLabels);
-        }
-
-        private boolean hasEnumerationMappings(Map<String, List<MappingEntry>> mappingsByConcept,
-                                               TaxonomyMetadata metadata) {
-            return hasAnyEnumeration(mappingsByConcept, metadata, new HashSet<>(), rootLabels);
-        }
-
-        private int nodeCount() {
-            return labelToQname.size();
-        }
-
-        private String searchText() {
-            return roleUri + " " + displayLabel + " " + String.join(" ", labelToQname.values());
-        }
-
-        private String roleLabel() {
-            return displayLabel;
-        }
-
-        private boolean hasAnyMatchingMapping(Map<String, List<MappingEntry>> mappingsByConcept,
-                                              java.util.function.Predicate<MappingEntry> predicate,
-                                              Set<String> visited,
-                                              List<String> labels) {
-            for (String label : labels) {
-                if (!visited.add(label)) {
-                    continue;
-                }
-
-                String qname = qname(label);
-                List<MappingEntry> mappedEntries = mappingsByConcept.getOrDefault(normalizeConceptKey(qname), List.of());
-                if (mappedEntries.stream().anyMatch(predicate)) {
-                    return true;
-                }
-                if (hasAnyMatchingMapping(mappingsByConcept, predicate, visited, childLabels(label))) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private boolean hasAnyEnumeration(Map<String, List<MappingEntry>> mappingsByConcept,
-                                          TaxonomyMetadata metadata,
-                                          Set<String> visited,
-                                          List<String> labels) {
-            for (String label : labels) {
-                if (!visited.add(label)) {
-                    continue;
-                }
-
-                String qname = qname(label);
-                List<MappingEntry> mappedEntries = mappingsByConcept.getOrDefault(normalizeConceptKey(qname), List.of());
-                if (mappedEntries.stream().anyMatch(TaxonomyVisualizationExporter::hasEnumeration)
-                    || metadata.taxonomyEnumerationsByConcept().containsKey(normalizeConceptKey(qname))) {
-                    return true;
-                }
-                if (hasAnyEnumeration(mappingsByConcept, metadata, visited, childLabels(label))) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private boolean hasAnyDimensional(Map<String, List<MappingEntry>> mappingsByConcept,
-                                          Map<String, Set<String>> taxonomyDimensionsByConcept,
-                                          Set<String> visited,
-                                          List<String> labels) {
-            for (String label : labels) {
-                if (!visited.add(label)) {
-                    continue;
-                }
-
-                String qname = qname(label);
-                String conceptKey = normalizeConceptKey(qname);
-                List<MappingEntry> mappedEntries = mappingsByConcept.getOrDefault(conceptKey, List.of());
-                boolean hasTaxonomyDimensions = taxonomyDimensionsByConcept != null
-                    && taxonomyDimensionsByConcept.containsKey(conceptKey)
-                    && !taxonomyDimensionsByConcept.get(conceptKey).isEmpty();
-                if (hasTaxonomyDimensions || mappedEntries.stream().anyMatch(TaxonomyVisualizationExporter::hasDimensions)) {
-                    return true;
-                }
-                if (hasAnyDimensional(mappingsByConcept, taxonomyDimensionsByConcept, visited, childLabels(label))) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private List<String> childLabels(String label) {
-            return outgoingArcs.getOrDefault(label, List.of()).stream().map(PresentationArc::to).toList();
-        }
-    }
-
-    private static final class PresentationForest {
-        private final List<PresentationRoleGraph> roles;
-        private final int nodeCount;
-
-        private PresentationForest(List<PresentationRoleGraph> roles, int nodeCount) {
-            this.roles = roles;
-            this.nodeCount = nodeCount;
-        }
-
-        private List<PresentationRoleGraph> roles() {
-            return roles;
-        }
-
-        private int roleCount() {
-            return roles.size();
-        }
-
-        private int nodeCount() {
-            return nodeCount;
-        }
     }
 }
