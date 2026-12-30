@@ -98,6 +98,7 @@ jobs:
           $env:FAIL_ON_VALIDATION_ISSUES = "false"
           $env:SKIP_TAXONOMY_VISUALIZATION = "true"
           mvn -B exec:java
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:PIPELINE_PROFILE = "draft"
           mvn -B exec:java
 
@@ -132,6 +133,10 @@ jobs:
           java-version: "25"
           cache: maven
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Setup Python and Arelle
         shell: pwsh
         run: |
@@ -155,6 +160,9 @@ jobs:
         run: |
           ./scripts/run-strict-production-gate.ps1 -ArelleCmd "$env:ARELLE_CMD"
 
+      - name: Compare XBRL and inline sample facts with Arelle
+        run: python -B scripts/assurance/check_roundtrip.py
+
       - name: Write build status summary
         shell: pwsh
         run: |
@@ -173,7 +181,7 @@ jobs:
           - status: $status
           - source: GitHub Actions workflow
           - validation: strict production gate + Arelle validation + viewer plugin check
-          - coverage: JaCoCo report generated during `mvn clean verify`
+          - coverage: JaCoCo report generated during mvn verify
           "@ | Set-Content -Path "output/2023-12-22/build-status.md" -Encoding utf8
 
       - name: Upload build status artifact
