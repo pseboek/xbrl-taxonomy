@@ -20,6 +20,18 @@ class InlineFormatsTest {
     @TempDir Path root;
 
     @Test
+    void rejectsFormatsIncompatibleWithFactType() throws Exception {
+        Path layout = Files.writeString(root.resolve("layout.json"), """
+            {"placeholders":{},"formats":{"energy":{"format":"boolean-de"},"flag":{"format":"num-dot-decimal"}}}
+            """);
+        for (var fact : List.of(number("energy", "10"), text("flag", "true"))) {
+            var error = assertThrows(IllegalArgumentException.class, () -> new IxbrlEmbeddingService()
+                .embed("<body>{{facts:all}}</body>", List.of(fact), layout, Map.of(), "test.xsd"));
+            assertEquals("Incompatible layout format for field: " + fact.field(), error.getMessage());
+        }
+    }
+
+    @Test
     void rendersExactValuesInBothPlacementsAndLinksOneHiddenEnum() throws Exception {
         Path layout = Files.writeString(root.resolve("layout.json"), """
             {"placeholders":{"energy":"energy","kind":"kind"},

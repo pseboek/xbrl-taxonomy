@@ -31,6 +31,23 @@ class TypedContextTest {
     private static final String NS = "https://xbrl.efrag.org/taxonomy/esrs/2026-08-30";
 
     @Test
+    void rejectsAmbiguousDimensionsAndInvalidXmlBeforeSerialization() {
+        String axis = "esrs:SourceTypeTypedAxis";
+        assertThrows(IllegalArgumentException.class, () -> new DimensionSelection(" ", "esrs:Member"));
+        assertThrows(IllegalArgumentException.class, () -> new DimensionSelection(axis, null));
+        assertThrows(IllegalArgumentException.class,
+            () -> new DimensionSelection(axis, "esrs:Member", "esrs:TYP", "source"));
+        assertThrows(IllegalArgumentException.class, () -> new DimensionSelection(axis, null, "esrs:TYP", "a\0b"));
+        var selection = new DimensionSelection(axis, null, "esrs:TYP", "a\r\nb");
+        assertEquals("a\nb", selection.typedValue());
+        var date = java.time.LocalDate.of(2025, 12, 31);
+        assertThrows(IllegalArgumentException.class, () -> new ContextKey("scheme", "id", date, date, true,
+            Map.of(), Map.of(axis, selection.constraint())));
+        assertThrows(IllegalArgumentException.class, () -> new ContextKey("scheme", "id", date, date, true,
+            Map.of(axis, "esrs:Member"), Map.of(axis, selection)));
+    }
+
+    @Test
     void chapterThreeAndPriorYearSerializeInBothFormats() throws Exception {
         var report = new ApiIngestionService().loadFromJson(REPORT);
         var registry = MappingRegistry.fromPath(MAPPING);
