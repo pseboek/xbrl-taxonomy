@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESRS · Startportal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f4f6;color:#132f46;font:16px/1.5 system-ui,sans-serif}
+header{background:linear-gradient(112deg,#0c2239,#104354);color:white}
+main,header>div,footer{width:min(1240px,92%);margin:auto}
+header>div{position:relative;padding:2.6rem 0 4rem;overflow:hidden}
+svg{position:absolute;right:0;top:0;height:100%;width:35%;opacity:.7}
+header small,h3{font-size:.75rem;font-weight:750;text-transform:uppercase;letter-spacing:.13em}
+header small{color:#83ead2}
+h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.05em;line-height:1.12;margin:.65rem 0}
+p{margin:.35rem 0}
+header p{color:#cee1eb}
+.tools,article{background:white;box-shadow:0 5px 18px #122f4609;border-radius:16px;border:1px solid #dbe4e9}
+.tools{position:relative;margin:-1.85rem 0 1.5rem;display:flex;align-items:center;gap:1rem;padding:.85rem 1rem;flex-wrap:wrap}
+input{font:inherit;accent-color:#00766a}
+input[type=search]{border:1px solid #aec3cf;background:#f8fafb;padding:.65rem .9rem;border-radius:9px;flex:1 1 18rem;min-width:0}
+output,footer,.missing{font-size:.88rem;color:#52697b}
+#groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:start}
+article{overflow:hidden;border-top:4px solid #087d73}
+article:nth-child(2){border-top-color:#246ab2}
+article:nth-child(3){border-top-color:#75559f}
+h2{margin:0;padding:1.15rem 1.2rem .65rem;line-height:1.35;font-size:1.18rem;letter-spacing:-.025em}
+time{display:block;font-weight:500;color:#52697b;font-size:.82rem;margin-top:.3rem;letter-spacing:.04em}
+h3{margin:.7rem 1.2rem .3rem;color:#486477}
+ul{margin:0;padding:0 .55rem .65rem;list-style:none}
+li+li{border-top:1px solid #edf2f5}
+a,.missing{padding:.58rem .65rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;border-radius:7px}
+a{color:#124660;text-decoration:none;font-weight:550}
+a span{color:#087d73}
+a:hover{background:#e6f6f1;color:#005348}
+:focus-visible{outline:3px solid #d17a00;outline-offset:1px}
+footer{padding:1.6rem 0 2rem}
+[hidden]{display:none!important}
+@media(max-width:1000px){#groups{grid-template-columns:repeat(2,minmax(0,1fr))}svg{display:none}}
+@media(max-width:680px){#groups{grid-template-columns:1fr}.tools{gap:.6rem}input[type=search]{flex-basis:100%}}
+</style>
+<header><div>
+<svg viewBox="0 0 400 200" aria-hidden="true" fill="#84ebd4" stroke="#84ebd4">
+<path d="M35 94 122 42 244 81 350 25M35 94 152 162 244 81 361 151 350 25M122 42 152 162 361 151" fill="none" opacity=".52"/>
+<circle cx="35" cy="94" r="6"/><circle cx="122" cy="42" r="9"/><circle cx="152" cy="162" r="5"/>
+<circle cx="244" cy="81" r="12"/><circle cx="244" cy="81" r="22" fill="none"/><circle cx="350" cy="25" r="5"/><circle cx="361" cy="151" r="8"/>
+</svg>
+<small>XBRL / iXBRL · Offline</small>
+<h1>ESRS Startportal</h1>
+<p>Taxonomien vergleichen, Berichte öffnen und Prüfergebnisse ansehen.</p>
+</div></header>
+<main>
+<div class="tools">
+<input type="search" aria-label="Ansichten suchen" placeholder="Ansicht suchen, z. B. Referenznetz oder OIM …">
+<label><input type="checkbox"> Nur verfügbare Ziele</label>
+<output aria-live="polite"></output>
+</div>
+<div id="groups">{{groups}}</div>
+<p id="empty" hidden>Keine passenden Ansichten. Ändere die Suche oder den Filter.</p>
+</main>
+<footer>Die Datumsangaben bezeichnen die Taxonomieversion. Verfügbare Dateien sind kein Prüfnachweis.
+Nach neuen Exporten mit <code>python -B scripts\start_portal.py</code> aktualisieren.</footer>
+<script>
+const search=document.querySelector('[type=search]'),available=document.querySelector('[type=checkbox]');
+function filter(){
+  const terms=search.value.trim().toLowerCase().split(/\s+/);
+  let visible=0,links=0;
+  for(const group of document.querySelectorAll('article')){
+    const title=group.querySelector('h2').textContent;
+    for(const section of group.querySelectorAll('section')){
+      const category=section.querySelector('h3').textContent;
+      for(const row of section.querySelectorAll('li')){
+        const text=[title,category,row.textContent].join(' ').toLowerCase();
+        const missing=row.classList.contains('missing');
+        row.hidden=(missing&&available.checked)||!terms.every(term=>text.includes(term));
+        if(!row.hidden){visible++;if(!missing)links++}
+      }
+      section.hidden=!section.querySelector('li:not([hidden])');
+    }
+    group.hidden=!group.querySelector('section:not([hidden])');
+  }
+  document.querySelector('output').textContent=`${links} von ${visible} verfügbar`;
+  document.querySelector('#empty').hidden=visible!==0;
+}
+search.oninput=available.onchange=filter;filter();
+</script>
+</html>

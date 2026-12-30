@@ -9,6 +9,20 @@ Diese Referenzpipeline erzeugt aus Beispieldaten XBRL und Inline XBRL. Die HTML-
 | `set1` (Standard) | ESRS Set 1 | `output/2023-12-22/` |
 | `draft` | [Revised ESRS Draft, September 2026](md-files/REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md) | `output/2026-08-30/` |
 
+## Gemeinsames Startportal
+
+`output/index.html` bündelt Set 1, Revised Draft und den Vergleich. Die Suche kombiniert Begriffe wie `Draft OIM`. Fehlende Ausgaben und Viewer-Ersatzdateien sind nicht anklickbar. Das Portal funktioniert offline und zeigt den Stand der letzten Erzeugung.
+
+```powershell
+# Nur die Navigation aktualisieren und öffnen (Python 3.12, PowerShell ab 7.3)
+pwsh -File .\scripts\start-portal.ps1 -PortalOnly
+
+# Beide Beispielberichte und alle Ansichten neu erzeugen und öffnen
+pwsh -File .\scripts\start-portal.ps1
+```
+
+Der [Vollständige Lauf](scripts/start-portal.ps1) benötigt die [Umgebung für beide Profile](#beide-profile-mit-allen-ansichten-erzeugen) mit Java, Maven, Arelle und Viewer-Plugin. **Er überschreibt die generierten Ausgaben** und ergänzt die Assurance-Historie. Wichtige Daten vorher sichern. Externe ESEF-Referenzberichte werden nicht heruntergeladen. `-NoOpen` unterdrückt den Browserstart. Ohne PowerShell erstellt `python -B scripts\start_portal.py` nur die Startseite.
+
 ## Schnellstart: einen Bericht und die Java-Ansichten öffnen
 
 Im Projektstamm in einer frischen PowerShell starten. Benötigt werden JDK 25 und Maven 3.9+. Der erste Build lädt Abhängigkeiten. Die [Ausgaben](output/README.md) sind nicht im Checkout enthalten. Bestehende Berichte und Logs desselben Profils werden überschrieben – vorher sichern.
@@ -334,7 +348,7 @@ python -B -m unittest discover -s scripts\assurance
 
 Der CI-Job `python-coverage` kombiniert die Messungen aus Dokumentationsprüfung, Unit-Tests, Offline-Ansichten, Roundtrip und synthetischer Assurance. Die gemeinsame Anweisungs- und Zweigabdeckung der Python-Skripte muss mindestens 80 % erreichen. Das Artefakt `python-coverage` enthält `coverage.xml`.
 
-Der CI-Job `offline-views` erzeugt die HTML-Exporte separat ohne Arelle. Lokal zuerst beide Beispielberichte, danach die Vergleichsseiten, beide Referenznetze und alle Java-Ansichten erzeugen. Einmal `python -m playwright install chromium --only-shell` ausführen, dann `python -B scripts\browser_smoke.py`. Chromium öffnet 75 Seiten ohne Netzwerk: das Portal mit zwölf Vergleichsansichten, zwei Referenznetze und je Profil 28 Java-Fachansichten, Übersicht und Dashboard. Der Test prüft unter anderem Diagrammnavigation, XML-Vorschau, Faktzahlen, Filter, Konzeptverweise und TSV-Downloads und meldet JavaScript- und Konsolenfehler. Er ersetzt keine fachliche Sichtprüfung.
+Der CI-Job `offline-views` erzeugt die HTML-Exporte separat ohne Arelle. Lokal zuerst beide Beispielberichte, danach die Vergleichsseiten, beide Referenznetze und alle Java-Ansichten erzeugen, zuletzt `python -B scripts\start_portal.py`. Einmal `python -m playwright install chromium --only-shell` ausführen, dann `python -B scripts\browser_smoke.py`. Chromium öffnet 76 Seiten ohne Netzwerk: das Startportal, das Vergleichsportal mit zwölf Vergleichsansichten, zwei Referenznetze und je Profil 28 Java-Fachansichten, Übersicht und Dashboard. Der Test prüft unter anderem Diagrammnavigation, XML-Vorschau, Faktzahlen, Filter, Konzeptverweise und TSV-Downloads und meldet JavaScript- und Konsolenfehler. Er ersetzt keine fachliche Sichtprüfung.
 
 Die Tests direkt unter `scripts` prüfen das Referenznetz, die Datenaufbereitung für Vergleichsseiten und die [JSON-Schemas](schemas) für Berichtseingaben, Mapping, Layout, Scopes, Prüfpläne und Regeln. Die Java-Pipeline prüft auch eigene Eingaben, importierte Mappings, das Layout und den aktivierten Scope vor der Berichtsausgabe gegen die mitgelieferten Schemas. Nach Schemaänderungen `mvn compile` ausführen. Taxonomiezugehörigkeit und fachliche Regeln bleiben separate Prüfungen.
 
