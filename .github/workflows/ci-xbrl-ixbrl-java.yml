@@ -3,6 +3,7 @@ name: ci-xbrl-ixbrl-java
 on:
   push:
     paths:
+      - "schemas/**"
       - "**/*.md"
       - "files/**"
       - "requirements*.txt"
@@ -19,6 +20,7 @@ on:
       - "META-INF/**"
   pull_request:
     paths:
+      - "schemas/**"
       - "**/*.md"
       - "files/**"
       - "requirements*.txt"
@@ -37,7 +39,7 @@ on:
 
 jobs:
   assurance-tests:
-    name: Python Assurance tests
+    name: Documentation, schemas, views and Assurance tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -46,8 +48,10 @@ jobs:
           python-version: "3.12"
       - name: Check documentation links and example syntax
         run: python -B -Werror scripts/check_docs.py
-      - name: Install Arelle and ESEF dependencies
-        run: python -m pip install -r requirements.txt
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Validate project data and view generators
+        run: python -B -m unittest discover -s scripts -v
       - name: Run Assurance tests
         run: python -B -m unittest discover -s scripts/assurance -v
 
