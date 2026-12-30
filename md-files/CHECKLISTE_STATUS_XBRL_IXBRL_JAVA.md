@@ -1,10 +1,8 @@
 # Checkliste und Statusbericht: XBRL/iXBRL Java-Umsetzung
 
-Stand: 2026-12-20
+Stand: 2026-12-30
 
-Dieser Status bezieht sich auf den aktuellen Stand von `main`. Er unterscheidet zwischen
-vorhandener Implementierung, automatisiert geprüften Gates und bewusst verbleibenden
-fachlichen Ausbauaufgaben.
+„Erfuellt“ bezeichnet eine vorhandene Implementierung oder Prüfung, nicht das Ergebnis eines bestimmten CI-Laufs. Für eine Freigabe die Ergebnisse zum konkreten Commit prüfen.
 
 ## Zweck
 
@@ -107,7 +105,9 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 | XBRL-Validierung | Erfuellt | Strict-Gate mit Arelle 2.48.1 |
 | iXBRL-Validierung | Erfuellt | Strict-Gate für beide Profile |
 | Viewer-Konvertierung | Erfuellt | `ixbrl-viewer==1.5.11`, `--save-viewer` und Nutzbarkeitsprüfung |
-| Draft-Taxonomievalidierung | Erfuellt | separater CI-Job `taxonomy-validation` |
+| Taxonomievalidierung beider Pakete | Automatisiert | CI-Matrix `taxonomy-validation` |
+| Semantischer Vergleich beider Beispielpaare | Automatisiert | `scripts/assurance/check_roundtrip.py` nach beiden Strict-Läufen |
+| Interaktionen in den Offline-Ansichten | Manuell zu prüfen | keine Browser-Tests im CI-Workflow |
 | Python-Assurance-Tests | Erfuellt | `python -B -m unittest discover -s scripts/assurance -v` |
 | Profiltrennung | Erfuellt | getrennte Inputs, Mappings, Scopes, Taxonomien und Output-Ordner |
 | Fachliche Vollständigkeit des Set-1-Mappings | Teilweise | Scope und Beispielmapping decken nicht die gesamte regulatorische Taxonomie ab |
@@ -119,11 +119,12 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 Der Workflow `.github/workflows/ci-xbrl-ixbrl-java.yml` enthält aktuell:
 
 1. Python-Assurance-Tests,
-2. Draft-Taxonomievalidierung mit Arelle 2.48.1,
+2. Set-1- und Draft-Taxonomievalidierung mit Arelle 2.48.1,
 3. schnellen Java- und Pipeline-Lauf ohne Arelle für beide Profile,
 4. strikten Arelle- und Viewer-Lauf für Set 1,
 5. strikten Arelle- und Viewer-Lauf für den Revised Draft,
-6. JaCoCo- und Build-Status-Artefakte.
+6. semantischen Vergleich der Berichte und Kontrolle der Faktenanzahl,
+7. JaCoCo- und Build-Status-Artefakte.
 
 Der strikte Viewer-Anteil ist damit nicht optional. Lokal kann weiterhin ein nicht-strikter
 Fallback erzeugt werden; `run-strict-production-gate.ps1` setzt
