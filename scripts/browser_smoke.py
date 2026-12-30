@@ -177,6 +177,8 @@ def java_views(page: Page, directory: Path) -> None:
     overview = (directory / "taxonomy-visualization.html").as_uri()
     page.goto(overview)
     expect(page.locator("h1")).to_have_text("ESRS Taxonomie-Visualisierungen")
+    if (directory / "taxonomy-reference-network.html").is_file():
+        expect(page.locator('nav[aria-label="Direktzugriff"] a[href="taxonomy-reference-network.html"]')).to_have_count(1)
     expect(page.locator(".summary .value").first).to_have_text(re.compile(r"[1-9]\d*"))
     links = page.locator('.view-card a[href^="taxonomy-visualization-"]')
     expect(links).to_have_count(len(JAVA_VIEWS))
@@ -287,6 +289,9 @@ def assurance(page: Page, directory: Path, fact_count: int) -> None:
         button.click()
         expect(page.locator("#title")).to_have_text(button.inner_text())
         expect(page.locator("#chips strong")).to_have_text(re.compile(r"\d+ / \d+"))
+        if button.get_attribute("data-id") == "statements" and result["statements"] is None:
+            expect(page.locator("#empty")).to_contain_text("--esef")
+            expect(page.locator("#download")).to_be_disabled()
     page.set_viewport_size({"width": 390, "height": 800})
     for key in ("typed", "timeline", "overlay", "transformations", "anchorGraph", "waterfall", "languages"):
         page.locator(f'#nav [data-id="{key}"]').click()

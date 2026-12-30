@@ -152,6 +152,10 @@ CI verwendet ausschließlich einen kurzlebigen Testschlüssel.
 
 ## Assurance mit Arelle
 
+„Nicht geprüft“ bezeichnet fehlende Voraussetzungen, nicht eine fehlerfreie Prüfung. Die jeweilige Ansicht nennt die benötigten Optionen. Finanzaufstellungen benötigen ein separates ESEF-Filing (`--date`, `--esef`, `--profile`), Anchoring zusätzlich `--extension`. Die ESRS-Beispiele enthalten keine IFRS-Finanzaufstellungen.
+
+Sind Ergebnisse des öffentlichen Referenzlaufs unter `output/esef-2025/` vorhanden, erzeugt der nächste Assurance-Lauf daraus separate HTML-Ansichten. Die Bereiche Finanzaufstellungen, ESEF-Paket und ESEF Conformance verlinken bei fehlenden eigenen Daten auf diese Referenzen. Die Daten werden nicht in den aktuellen Prüfbericht übernommen. Für Demo-Links zu Artikel 8, Wesentlichkeit und Disclosure-Matrix den synthetischen Draft-Lauf vor dem normalen Lauf erzeugen. Anschließend die Java-Visualisierungen neu erzeugen, damit `taxonomy-visualization.html` oben Direktlinks zu den vorhandenen Assurance-Seiten und zum Referenznetz enthält.
+
 ```powershell
 python -B scripts\assurance\run.py --help
 python -B scripts\assurance\run.py --date 2026-08-30 --inputs scripts\assurance\synthetic.json

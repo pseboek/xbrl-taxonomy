@@ -38,7 +38,7 @@ meter{width:100%;display:block}p{color:#48647e}pre{white-space:pre-wrap;overflow
 @media(max-width:800px){main{display:block}nav{display:flex;overflow-x:auto;margin-bottom:10px}nav button{white-space:nowrap}}
 @media print{nav,.tools,button{display:none}main{display:block}.scroll{max-height:none;overflow:visible}td,th{min-width:0;font-size:9px}tr{break-inside:avoid}}
 </style>
-<header><small>ESRS · {{date}} · OFFLINE</small><h1>Validation &amp; Assurance Center</h1>Technische Analyse · keine regulatorische Freigabe</header>
+<header><small>{{date}} · OFFLINE</small><h1>Validation &amp; Assurance Center</h1>Technische Analyse · keine regulatorische Freigabe</header>
 <main><nav id="nav"></nav><article>
 <h2 id="title"></h2><p id="description"></p>
 <div class="tools"><input id="search" type="search" placeholder="Alle Felder durchsuchen …" aria-label="Suche">
@@ -285,10 +285,17 @@ function draw(){
     chip.className='chip '+(/ERROR|FAIL|CRITICAL|Abweichung|Konflikt/i.test(label)?'bad':/WARN|Prüfen|offen/i.test(label)?'warn':'');
     $('chips').append(chip);
   }
-  $('empty').textContent=panel.rows===null?'Nicht geprüft · Eingaben fehlen':filtered.length?'':rows.length?'Keine Treffer':'Keine Einträge im untersuchten Bestand';
+  $('empty').textContent=panel.rows===null?'Nicht geprüft · '+panel.hint:filtered.length?'':rows.length?'Keine Treffer':'Keine Einträge im untersuchten Bestand';
+  if(panel.rows===null){
+    for(const item of panel.links){
+      const link=node('a',item.title);link.href=item.href;
+      $('empty').append(document.createElement('br'),link);
+    }
+  }
 }
 function openPanel(){
   panel=panels.find(p=>p.id===location.hash.slice(1))||panels[0];
+  for(const id of ['search','filter','download'])$(id).disabled=panel.rows===null;
   $('title').textContent=panel.title;$('description').textContent=panel.description;
   $('search').value='';$('filter').replaceChildren(new Option('Alle',''));
   if(panel.id==='issues')for(const r of panel.rows){r.owner??='';r.comment??=''}
