@@ -1,49 +1,71 @@
 # Kapitel 2: CSRD, EFRAG-Taxonomie & Regulatorischer Zeitplan
 
-## 1. Besonderheiten der CSRD- / ESRS-Taxonomie im Vergleich zu Finanz-XBRL
+## 1. Nachhaltigkeitsberichterstattung und XBRL
 
-Obwohl technisch dieselben Basisspezifikationen (Inline XBRL 1.1, XBRL 2.1, Dimensions) gelten, unterscheidet sich die ESRS-Taxonomie architektonisch deutlich von klassischen Finanz-Taxonomien wie IFRS oder HGB:
+Die CSRD betrifft die Nachhaltigkeitsberichterstattung im (Konzern-)Lagebericht. Die ESRS beschreiben die Inhalte. Eine **XBRL-Taxonomie** stellt dafür maschinenlesbare Konzepte und Beziehungen bereit. Sie ist nicht mit der **EU-Taxonomie** zur Klassifizierung nachhaltiger Wirtschaftstätigkeiten gleichzusetzen.
 
-* **Massive Textlastigkeit & granulares Tagging:** Während im Finanzbereich primär Zahlenwerte ausgezeichnet werden und Anhangsangaben meist nur grob per Block-Tagging erfasst sind, dominieren in den ESRS qualitative Texte (Richtlinien, Strategien, Prozesse, Ziele). Neben groben Kapitel-Tags (*Level-1 Textblocks*) verlangt die Taxonomie feingranulare Einzel-Tags für Sätze, Ja/Nein-Abfragen (*Boolean*), Auswahllisten (*Enumerations*) sowie physische Einheiten (Tonnen CO₂e, MWh, m³).
-* **Komplexe Mehrdimensionalität (Hypercubes):** Nachhaltigkeitsdaten werden oft gleichzeitig nach mehreren Achsen aufgeschlüsselt (z. B. Treibhausgasemissionen nach Scope 1/2/3, den 15 Scope-3-Kategorien, Treibhausgasart und geografischem Standort).
-* **Fokus auf XBRL Formulas statt Calculations:** Da bei Nachhaltigkeitskennzahlen (z. B. Intensitätswerten, Durchschnittswerten oder qualitativen Angaben) einfache Summenregeln nach *Calculations 1.1* oft nicht greifen, spielen komplexe Konsistenzprüfungen über *XBRL Formulas* eine deutlich größere Rolle.
-* **Verortung im Lagebericht & Artikel 8 EU-Taxonomie:** Die CSRD-Angaben sitzen im (Konzern-)Lagebericht statt im Konzernabschluss und sind im selben XHTML-Berichtspaket mit den Meldebögen zu Artikel 8 der EU-Taxonomie-Verordnung (Umsatz-, CapEx- und OpEx-Quoten) verknüpft.
+* **Texte und Einzelwerte:** Neben Textblöcken gibt es unter anderem Wahrheitswerte, Auswahllisten und physische Größen (z. B. MWh). Die Existenz eines Konzepts begründet keine Pflicht, es im Einzelfall zu verwenden.
+* **Dimensionen:** Ein Wert kann etwa nach Emissionskategorie und Standort aufgeschlüsselt werden. Zulässige Kombinationen hängen von der Taxonomie ab.
+* **Prüfungen:** Summenbeziehungen allein prüfen keine Intensitätskennzahlen oder qualitativen Angaben. XBRL Formula kann zusätzliche Konsistenzregeln ausdrücken, soweit das geladene Taxonomienetz (DTS) diese enthält. Auch ein fehlerfreier Lauf belegt keine inhaltliche Vollständigkeit.
+* **Artikel 8:** Für Unternehmen im jeweiligen Anwendungsbereich kommen gesonderte Angaben nach Artikel 8 der EU-Taxonomie-Verordnung hinzu, bei Nichtfinanzunternehmen etwa zu Umsatz, CapEx und OpEx. Ein gemeinsamer technischer Test mit ESRS ist möglich. Daraus folgt keine bestimmte Paketstruktur für eine Einreichung.
+* **VSME:** Der freiwillige Standard für nicht börsennotierte kleine und mittlere Unternehmen ist ein eigenes Profil. Ein VSME-Test ersetzt keine Prüfung, ob ESRS anzuwenden sind.
 
----
+## 2. Lokale ESRS-Pakete
 
-## 2. Unterschiede zwischen ESRS Set 1 (2024) und dem September-Draft 2026
+Die folgenden Angaben stammen aus den **Paketmanifesten** im Repository. Publikationsdaten bezeichnen das technische Artefakt, nicht dessen rechtliche Anwendbarkeit.
 
-Nach der Verabschiedung der vereinfachten *Revised ESRS* im Zuge der EU-Omnibus-Reform (Delegierte Verordnung (EU) 2026/1563 vom 3. Juli 2026) hat EFRAG am 17. September 2026 einen komplett überarbeiteten Taxonomie-Entwurf veröffentlicht:
-
-| Merkmal | ESRS Set 1 XBRL Taxonomy (2024) | Revised ESRS Draft XBRL Taxonomy (Sept. 2026) |
+| Merkmal | [ESRS Set 1](../../specifications/ESRS%20Set%201%20XBRL%20Taxonomy/META-INF/taxonomyPackage.xml) | [Revised ESRS Draft](../../specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/META-INF/taxonomyPackage.xml) |
 | :--- | :--- | :--- |
-| **Veröffentlichung** | 30. August 2024 (finaler Technical Advice) | 17. September 2026 (Konsultation bis 11. Nov. 2026) |
-| **Rechtsgrundlage** | ESRS Set 1 (VO (EU) 2023/2772) | Revised ESRS (VO (EU) 2026/1563) |
-| **Umfang & Dateigröße** | Über 1.100 Datenpunkte (ZIP-Paket: ca. 1,8 MB) | **Ca. 70 % weniger Gesamtdatenpunkte** und **61 % weniger Pflichtdatenpunkte** (ZIP-Paket: 204 KB) |
-| **Entry Points** | `esrs_all.xsd` und `esrs_cor.xsd` | `https://xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd` |
-| **XBRL-Validierungsregeln** | Integriert (Pflichtangaben- & Vorzeichenchecks) | **Nicht enthalten** (auf eine spätere Welle verschoben) |
-| **Status** | Veraltet (wird nicht in ESEF übernommen) | Basis für die finale Übergabe an ESMA Ende 2026 |
+| Paketversion | `2023-12-22` | `2026-08-30` |
+| `publicationDate` | 30. August 2024 | 18. September 2026 |
+| Einstieg relativ zur jeweiligen Taxonomie-URL | `esrs_all.xsd`, `common/esrs_cor.xsd` | `esrs.xsd` |
 
-### Konsequenzen des September-Drafts 2026 für die Praxis
-1. **Fehlende Validierungsregeln:** Da der September-Entwurf keine XBRL-Assertions enthält und der frühere Paragraph 29 (ESRS 1) gestrichen wurde, prüfen Standard-Validatoren (wie Arelle) zunächst nur die **technische XML/iXBRL-Konformität** (Syntax, Datentypen, zulässige Dimensionen), aber keine inhaltliche Vollständigkeit. Software-Anbieter und Prüfer müssen eigene Plausibilitätsprüfungen ergänzen oder die Ergänzungen der ESMA abwarten.
-2. **Strukturelle Bereinigung:** Tief verschachtelte Tabellendefinitionen, doppelte Text-Tags und zahlreiche kleinteilige Boolean-Abfragen wurden gestrafft; zudem wurden die Namenskonventionen strenger an die internationalen XBRL-Architekturrichtlinien und die ISSB-Standards (IFRS S1/S2) angepasst.
-3. **Technical Explanatory Note (Sept. 2026, 505 KB):** Beschreibt die technische Ableitung aus der *August 2026 Draft List of Datapoints*, enthält jedoch noch keine verbindlichen Tagging-Regeln (diese erlässt die ESMA). In der Konsultation (u. a. durch DAI und EACB) wurde insbesondere das Fehlen neuer illustrativer Beispielberichte (*Annex 2*) zum Zusammenspiel von groben Kapitel-Tags (*Level-1*) und feingranularen Datenpunkten angemerkt.
+Der Entwurf ist ein Vergleichsstand, keine Prognose der endgültigen ESEF-Fassung. Vor einem Versionswechsel sind insbesondere QNames, Dimensionen und die über den gewählten Einstieg geladenen Regeln abzugleichen. Ohne geladene Assertions entfällt deren Prüfung; eigene Plausibilitätsregeln sind separat kenntlich zu machen.
 
----
+## 3. Regulatorischer Zeitplan
 
-## 3. Regulatorischer Zeitplan bis zur verbindlichen Einführung
+**Berichtspflicht, digitale Auszeichnung und technische Veröffentlichung haben unterschiedliche Zeitpunkte.** Für ein konkretes Geschäftsjahr sind zunächst Anwendungsbereich, Übergangsvorschriften und nationale Umsetzung zu klären. Eine Umsetzungsfrist für Mitgliedstaaten ist kein Tagging-Stichtag.
 
-Die Veröffentlichung der EFRAG-Taxonomie löst noch **keine** unmittelbare Pflicht zum digitalen Tagging aus. Der weitere Fahrplan:
+EFRAG veröffentlicht technische Arbeiten. Entwürfe, Konsultationen und Vorschläge der ESMA sind von einem von der Europäischen Kommission erlassenen und im Amtsblatt veröffentlichten Rechtsakt zu unterscheiden. Maßgeblich sind dessen Anwendungsbestimmungen einschließlich etwaiger Staffelungen, nicht allein das Inkrafttreten. Aus den lokalen Paketen lässt sich weder eine verbindliche Konsultationsfrist noch ein allgemeiner Tagging-Start 2027 oder 2028 ableiten.
 
-* **Bis Ende 2026:** EFRAG übergibt nach Auswertung der Konsultation den finalen *Technical Advice* zur Revised ESRS XBRL-Taxonomie an die ESMA und die EU-Kommission.
-* **Q1 2027:** Die ESMA startet die öffentliche Konsultation zum überarbeiteten technischen Regulierungsstandard (**ESEF RTS**) inklusive konkreter Tagging- und Validierungsregeln für die Nachhaltigkeitsberichterstattung.
-* **19. März 2027:** Frist für die EU-Mitgliedstaaten (inkl. Deutschland), die geänderten CSRD-Schwellenwerte aus der Omnibus-Richtlinie (> 1.000 Mitarbeitende und > 450 Mio. € Umsatz) in nationales Recht umzusetzen.
-* **Im Laufe 2027 / ab 2028:** Die EU-Kommission verabschiedet den finalen ESMA-RTS per Delegiertem Rechtsakt zur Änderung der ESEF-Verordnung (VO (EU) 2019/815). Erst ab dessen Inkrafttreten wird das digitale iXBRL-Tagging rechtsverbindlich.
+Quellen zum Abgleich (jeweils Änderungen und für das Berichtsjahr geltende Fassung prüfen):
 
----
+* [Bilanzrichtlinie, insbesondere Art. 19a, 29a und 29d](https://eur-lex.europa.eu/eli/dir/2013/34/oj), [CSRD](https://eur-lex.europa.eu/eli/dir/2022/2464/oj), [ESRS Set 1](https://eur-lex.europa.eu/eli/reg_del/2023/2772/oj) und [ESEF-Verordnung](https://eur-lex.europa.eu/eli/reg_del/2019/815/oj)
+* [EU-Taxonomie-Verordnung, Art. 8](https://eur-lex.europa.eu/eli/reg/2020/852/oj), [Delegierte Verordnung zu den Angaben](https://eur-lex.europa.eu/eli/reg_del/2021/2178/oj) und [VSME-Empfehlung der Kommission](https://eur-lex.europa.eu/eli/reco/2025/1710/oj)
+* [EFRAG: Digital Reporting with XBRL](https://www.efrag.org/en/sustainability-reporting/esrs-workstreams/digital-reporting-with-xbrl)
 
-## 4. Maßgebliche EFRAG-Quellen
+## 4. Optionale lokale Prüfung: Artikel 8 und VSME
 
-* **EFRAG Digital Reporting Portal:** [EFRAG Digital Reporting with XBRL](https://www.efrag.org/en/sustainability-reporting/esrs-workstreams/digital-reporting-with-xbrl)
-* **Konsultationsseite Revised ESRS XBRL Taxonomy:** [EFRAG Exposure Draft Consultation](https://www.efrag.org/en/projects/esrs-xbrl-taxonomy/exposure-draft-consultation)
-* **Stellungnahmen aus der Praxis:** [DRSC Stellungnahme](https://www.drsc.de/app/uploads/2026/11/261111_XBRL-Taxonomie_CL.pdf), [DAI Stellungnahme](https://www.dai.de/fileadmin/user_upload/Revised_ESRS_Draft_XBRL_Taxonomy_September_2026_Public_Consultation_Survey.pdf) und [EACB Stellungnahme](https://v3.globalcube.net/clients/eacb/content/medias/eacb_response_efrag_xbrl_taxonomy_for_revised_esrs_20261110.pdf)
+[supplementary.py](../../scripts/supplementary.py) nutzt Arelle aus den [Projektabhängigkeiten](../../requirements.txt). Die Beispiele laufen ab Repository-Wurzel in der aktivierten Python-Umgebung. Alle Pfade unter `input` sind Platzhalter für selbst bereitgestellte, vertrauenswürdige Dateien. Benötigt werden Taxonomie-ZIPs mit einem Paketordner und `META-INF/taxonomyPackage.xml`. Die Profilzuordnung erfolgt durch den Aufrufer, nicht durch eine Echtheitsprüfung des Pakets.
+
+```powershell
+# Ohne Bericht: nur Metadaten und Entry-Point-Dokumente aus dem Manifest anzeigen
+python -B scripts\supplementary.py --article8 input\article8.zip
+python -B scripts\supplementary.py --vsme input\vsme.zip
+
+# Einzelbericht bzw. gemeinsamer Bericht mit beiden Taxonomien
+python -B scripts\supplementary.py --vsme input\vsme.zip --report input\bericht.xbrl --mapping input\felder.json
+python -B scripts\supplementary.py --article8 input\article8.zip --report input\artikel8.xhtml
+python -B scripts\supplementary.py --article8 input\article8.zip --esrs input\esrs.zip --report input\kombiniert.xhtml
+```
+
+Der Bericht bestimmt über seine Referenzen, welche Schemata geladen werden. Arelle arbeitet offline ohne persistente Paketkonfiguration; fehlende Abhängigkeiten über `--package input\zusatz.zip` ergänzen (wiederholbar). Lokale Cache-Inhalte können die Auflösung beeinflussen. Die reine Manifestanzeige validiert weder die Einstiegspunkte noch den Bericht.
+
+Optionaler Prüfplan `felder.json` mit **fiktivem** QName in Clark-Notation (Namespace und lokalen Namen durch Werte aus `profiles.<profil>.reported` bzw. dem gewünschten Taxonomieschema ersetzen):
+
+```json
+{
+  "fieldMappings": {
+    "unternehmen.beispiel": {
+      "profile": "vsme",
+      "concept": "{https://example.invalid/vsme}Metric"
+    }
+  }
+}
+```
+
+`profile` ist `vsme`, `article8` oder bei kombinierter Prüfung auch `esrs`. Jedes angegebene Feld muss einem nicht abstrakten Item des jeweiligen Pakets im geladenen DTS entsprechen (`not-in-profile-dts`) und mindestens einen typgültigen, nicht leeren Fact im Sinne von `xsi:nil=false` mit Kontext haben (`missing-fact`, sonst `covered`). Der Abgleich prüft keine konkreten Perioden, Dimensionen, Werte oder KPI-Quoten. `unmapped` zeigt weitere berichtete Konzepte des Profils nur als Hinweis.
+
+Die JSON-Ausgabe enthält beim Berichtslauf außerdem Arelle-Meldungen (`findings`) und je Profil die Zahl geladener Items und gezählter Facts. Auch ohne Mapping ist mindestens ein solcher Fact **je gewähltem Profil** erforderlich. Ein bloßer Schema-Verweis oder ein gleichnamiges Konzept aus einem anderen Paket genügt nicht. Exitcode `0` bedeutet erfolgreiche Anzeige bzw. bestandenen technischen Test, `1` fehlgeschlagene Prüfung, `2` Eingabefehler. Das ist weder eine regulatorische Freigabe noch eine Aussage zur Taxonomiekonformität einer Wirtschaftstätigkeit.
+
+Lokale Tests mit synthetischen Paketen und Berichten: `python -B -m unittest discover -s scripts -p test_supplementary.py`.
