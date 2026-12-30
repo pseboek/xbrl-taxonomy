@@ -9,7 +9,7 @@ from zipfile import ZipFile
 from arelle.ModelValue import qname
 
 from esef_reference import check_archive, suite_groups
-from run import analyze, findings, validate
+from run import analyze, findings, reference_links, validate
 from model import reconcile, typed_members
 from views import language_comparison, waterfall
 from business import article8, business_rules, cross_report, esrs
@@ -17,6 +17,22 @@ from audit import compare, issues
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_public_statements_remain_separate_from_esrs_results(self):
+        with TemporaryDirectory() as tmp:
+            target = Path(tmp) / "2026-08-30" / "assurance"
+            self.assertEqual({}, reference_links(target))
+            folder = Path(tmp) / "esef-2025"
+            folder.mkdir()
+            (folder / "213800FKA5MF17RJKT63.json").write_text(
+                '{"statements":[{"label":"</script>example"}],"esef":[]}', "utf8")
+            links = reference_links(target)
+            self.assertEqual({"statements"}, set(links))
+            self.assertEqual("../../esef-2025/213800FKA5MF17RJKT63.html#statements",
+                             links["statements"][0]["href"])
+            html = (folder / "213800FKA5MF17RJKT63.html").read_text("utf8")
+            self.assertIn("kein ESRS-Prüfergebnis", html)
+            self.assertNotIn("</script>example", html)
+
     def test_typed_context_excludes_explicit_axes(self):
         member = SimpleNamespace(tag="{ns}Code", stringValue="001", sourceline=7)
         ctx = SimpleNamespace(id="a", entityIdentifier=("scheme", "id"), isForeverPeriod=True,

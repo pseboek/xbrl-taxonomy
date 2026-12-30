@@ -287,6 +287,10 @@ class TaxonomyVisualizationExporterTest {
         assertTrue(externalSchemas.contains("resetExternalNamespaceFilters"));
 
         String dashboard = Files.readString(dashboardHtml, StandardCharsets.UTF_8);
+        String shortcuts = html.substring(html.indexOf("aria-label=\"Direktzugriff\""), html.indexOf("</nav>", html.indexOf("aria-label=\"Direktzugriff\"")));
+        assertTrue(shortcuts.contains("href=\"assurance/index.html#statements\""));
+        assertTrue(shortcuts.contains("href=\"taxonomy-reference-network.html\""));
+        assertFalse(shortcuts.contains("assurance/synthetic"));
         for (String page : List.of(html, dashboard)) {
             assertTrue(page.contains("href=\"taxonomy-reference-network.html\""));
             assertTrue(page.contains("href=\"assurance/index.html\""));

@@ -53,6 +53,18 @@ PANELS = {
     "languages": ("Sprachvergleich DE ↔ EN", "iXBRL (DE) und --compare-en nach Konzept, Entity, Periode, Dimensionen und Einheit. Unterschiede sind keine Übersetzungsbewertung."),
 }
 SHARED_ROWS = {"transformations": "tagging", "timeline": "contexts", "anchorGraph": "anchors", "overlay": "tagging"}
+INPUT_HINTS = {
+    "regression": "Noch kein früherer Lauf mit demselben Profil und Prüfumfang. Assurance erneut ausführen.",
+    "statements": "Finanzaufstellungen stammen aus einem separaten ESEF-Filing, nicht aus den ESRS-Fakten. --esef und --profile angeben.",
+    "esef": "Lokales ESEF-Filing mit --esef und zugehörigem --profile angeben.",
+    "anchors": "ESEF-Filing mit --esef, --profile und dem Emittenten-Namespace über --extension angeben.",
+    "suite": "Eine lokale Testsuite mit --suite und --profile angeben.",
+    "crossReport": "ESEF-Filing (--esef, --profile) und Vergleichspaare (pairs im Prüfplan --inputs) erforderlich.",
+    "article8": "KPI-Beträge und Tätigkeiten im Abschnitt article8 des Prüfplans (--inputs) angeben.",
+    "materiality": "Bewertungen im Abschnitt topics des Prüfplans (--inputs) angeben.",
+    "disclosures": "Angaben im Abschnitt disclosures des Prüfplans (--inputs) angeben.",
+    "languages": "Englische Berichtsfassung über --compare-en angeben.",
+}
 
 
 def summarize(result):
@@ -64,16 +76,52 @@ def summarize(result):
     result["levels"] = [dict(source=s, category=c, level=l, count=n) for (s, c, l), n in counts.items()]
 
 
-def render(target, result):
+def write_center(path, label, panels):
     template = (ROOT / "templates" / "assurance" / "center.html").read_text("utf8")
+    data = json.dumps(panels, separators=(",", ":")).replace("<", "\\u003c")
+    path.write_text(template.replace("{{date}}", label).replace("{{data}}", data), "utf8")
+
+
+def reference_links(target):
+    folder = target.parent.parent / "esef-2025"
+    links = {}
+    for stem, title, keys in (
+        ("213800FKA5MF17RJKT63", "British American Tobacco", ("statements", "esef")),
+        ("549300PPXHEU2JF0AM85", "Lloyds Banking Group", ("statements", "esef")),
+        ("inline_xbrl", "ESMA · Inline XBRL", ("suite",)),
+        ("pure_xhtml", "ESMA · XHTML", ("suite",)),
+    ):
+        source = folder / f"{stem}.json"
+        if not source.is_file():
+            continue
+        reference = json.loads(source.read_text("utf8"))
+        panels = []
+        for key in keys:
+            rows = reference.get(key)
+            if not rows:
+                continue
+            name, description = PANELS[key]
+            panels.append(dict(id=key, title=name, description=description, rows=rows))
+            links.setdefault(key, []).append(dict(title=f"ESEF-Referenz 2025 · {title} ({len(rows)})",
+                                                  href=f"../../esef-2025/{stem}.html#{key}"))
+        if panels:
+            write_center(folder / f"{stem}.html", f"ESEF-REFERENZ 2025 · {title} · kein ESRS-Prüfergebnis", panels)
+    if (target / "synthetic" / "index.html").is_file():
+        for key in ("article8", "disclosures", "materiality"):
+            links[key] = [dict(title="Synthetisches Beispiel öffnen", href=f"synthetic/index.html#{key}")]
+    return links
+
+
+def render(target, result):
+    links = {} if result["synthetic"] else reference_links(target)
     panels = [dict(id=k, title=t, description=desc,
+                   hint=INPUT_HINTS.get(SHARED_ROWS.get(k, k), "Keine passende Auswertung verfügbar."),
+                   links=links.get(k, []),
                    **({"reference": SHARED_ROWS[k]} if k in SHARED_ROWS else {"rows": result[k]}))
               for k, (t, desc) in PANELS.items()]
     panels[0]["metrics"] = result["history"][0]
-    data = json.dumps(panels, separators=(",", ":")).replace("<", "\\u003c")
     label = result["date"] + (" · SYNTHETISCHER TEST" if result["synthetic"] else "")
-    html = template.replace("{{date}}", label).replace("{{data}}", data)
-    (target / "index.html").write_text(html, "utf8")
+    write_center(target / "index.html", "ESRS · " + label, panels)
 
 
 def findings(log, source):

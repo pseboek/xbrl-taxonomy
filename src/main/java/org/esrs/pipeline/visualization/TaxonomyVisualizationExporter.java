@@ -566,8 +566,31 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Externe Schemas", metadata.externalSchemaReferences().size()))
             .append(summaryCard("href-Stichprobe (max.)", metadata.hrefTargets().size()))
             .append("</div>")
+            .append(reportNavigation(views, dashboardHtml))
             .append(overviewGroups(views));
         return renderPage("ESRS Taxonomie-Visualisierungen", body.toString(), "", NAVIGATION_CSS);
+    }
+
+    private String reportNavigation(List<View> views, Path dashboardHtml) {
+        StringBuilder links = new StringBuilder();
+        for (View view : views) {
+            if ("taxonomy-reference-network.html".equals(view.href())) {
+                links.append("<a class=\"theme-chip\" href=\"taxonomy-reference-network.html\">Taxonomie-Referenznetz öffnen</a>");
+            } else if ("assurance/index.html".equals(view.href())) {
+                links.append("""
+                    <a class="theme-chip" href="assurance/index.html">Assurance Center öffnen</a>
+                    <a class="theme-chip" href="assurance/index.html#statements">Finanzaufstellungen</a>
+                    <a class="theme-chip" href="assurance/index.html#facts">Fact Explorer</a>
+                    <a class="theme-chip" href="assurance/index.html#findings">Meldungen</a>
+                    <a class="theme-chip" href="assurance/index.html#timeline">Context Timeline</a>
+                    <a class="theme-chip" href="assurance/index.html#overlay">Tagging Overlay</a>
+                    """);
+                if (Files.isRegularFile(dashboardHtml.resolveSibling("assurance/synthetic/index.html"))) {
+                    links.append("<a class=\"theme-chip\" href=\"assurance/synthetic/index.html\">Assurance · synthetischer Test</a>");
+                }
+            }
+        }
+        return links.isEmpty() ? "" : "<nav class=\"summary\" aria-label=\"Direktzugriff\">" + links + "</nav>";
     }
 
     private String renderDashboardHtml(List<View> views) {
