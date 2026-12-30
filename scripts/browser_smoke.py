@@ -1,6 +1,7 @@
 """Exercise generated ESRS pages directly from disk in offline Chromium."""
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -20,6 +21,37 @@ VIEWS = {
     "dimension-chord": "#pairs table",
     "report-coverage": "button[data-step]",
     "arelle-results": ".grid article h2",
+}
+
+JAVA_VIEWS = {
+    "tree": "#hierarchyRoot .role > summary",
+    "graph": "#dependencyGraph circle[data-n]",
+    "layer": ".layout-table tbody details summary",
+    "matrix": "#conceptIndex .search-card",
+    "flow": ".flow-step .count",
+    "hypercube": ".role[open] .binding-list code",
+    "hypercube-3d": "#hypercube3dTable tr code",
+    "coverage": ".coverage-row code",
+    "enumeration": ".enum-card .node-meta",
+    "reference": ".reference-card .node-meta",
+    "calculation": ".calc-row code",
+    "intersection": ".intersection-row code",
+    "validation": ".validation-row",
+    "allocation": ".allocation-row code",
+    "stats": '.layout-table tbody tr td:last-child:has-text("%")',
+    "complexity": ".complexity-row code",
+    "impact-heatmap": ".impact-row[data-score] code",
+    "hypercube-dimension-inventory": ".hdi-row[data-members] code",
+    "mapping-flow": ".mapping-flow-row td:nth-child(3) code",
+    "concept-backlog": ".backlog-row code",
+    "scope-period-analysis": ".scope-row code",
+    "rule-coverage-matrix": ".rule-row code",
+    "intersection-risk": ".risk-row code",
+    "traceability-matrix": ".trace-row code",
+    "dimension-cooccurrence": ".co-row code",
+    "default-member-quality": ".def-row .legend-pill",
+    "enum-domain-validity": ".enum-domain-row code",
+    "external-schemas": "#externalSubstitutionTable .external-substitution-row code",
 }
 
 
@@ -60,7 +92,9 @@ def network(page: Page, directory: Path) -> None:
 
 
 def dashboard(page: Page, directory: Path) -> None:
-    page.goto((directory / "taxonomy-visualization-dashboard.html").as_uri())
+    filename = "taxonomy-visualization-dashboard.html"
+    page.locator(f'a[href="{filename}"]').click()
+    expect(page).to_have_url((directory / filename).as_uri())
     search = page.locator("#dashSearch")
     cards = page.locator(".dash-card:visible")
     expect(cards.first).to_be_visible()
@@ -73,6 +107,52 @@ def dashboard(page: Page, directory: Path) -> None:
     page.locator("#dashFocusStructure").check()
     expect(page.locator('.dash-card[data-group="struktur"]').first).to_be_visible()
     expect(page.locator('.dash-card:not([data-group="struktur"]):visible')).to_have_count(0)
+    page.locator("#dashFocusStructure").uncheck()
+    expect(cards).to_have_count(total)
+
+
+def java_views(page: Page, directory: Path) -> None:
+    overview = (directory / "taxonomy-visualization.html").as_uri()
+    page.goto(overview)
+    expect(page.locator("h1")).to_have_text("ESRS Taxonomie-Visualisierungen")
+    expect(page.locator(".summary .value").first).to_have_text(re.compile(r"[1-9]\d*"))
+    links = page.locator('.view-card a[href^="taxonomy-visualization-"]')
+    expect(links).to_have_count(len(JAVA_VIEWS))
+    for name in JAVA_VIEWS:
+        expect(page.locator(f'.view-card a[href="taxonomy-visualization-{name}.html"]')).to_have_count(1)
+
+    dashboard(page, directory)
+    hub = page.url
+    for name, selector in JAVA_VIEWS.items():
+        filename = f"taxonomy-visualization-{name}.html"
+        page.locator(f'.dash-card a[href="{filename}"]').click()
+        expect(page).to_have_url((directory / filename).as_uri())
+        # Large views expose controls before their trailing scripts attach handlers.
+        page.wait_for_load_state()
+        if directory.name == "2026-08-30" and name in ("validation", "rule-coverage-matrix"):
+            expect(page.locator("tbody td.muted").first).to_contain_text("keine Formula-Linkbases")
+            if name == "validation":
+                expect(page.locator("tbody .legend-pill").first).to_be_visible()
+        else:
+            result = page.locator(selector).first
+            expect(result).to_be_visible()
+            expect(result).to_contain_text(re.compile(r"\S"))
+            if name == "tree":
+                result.click()
+                expect(page.locator(".role[open] .node-children .taxonomy-node").first).to_be_visible()
+            elif name == "layer":
+                result.click()
+                expect(page.locator("details[open] .layout-row code").first).to_be_visible()
+            elif name == "hypercube-3d":
+                expect(page.locator("#hypercube3dCanvas")).to_be_visible()
+            elif name in ("coverage", "reference", "intersection"):
+                search = page.locator(f"#{name}Search")
+                search.fill("no-such-concept-smoke-test")
+                expect(result).to_be_hidden()
+                search.clear()
+                expect(result).to_be_visible()
+        page.go_back()
+        expect(page).to_have_url(hub)
 
 
 def main() -> int:
@@ -93,7 +173,7 @@ def main() -> int:
             comparison(page, output / "comparison")
             for date in ("2023-12-22", "2026-08-30"):
                 network(page, output / date)
-                dashboard(page, output / date)
+                java_views(page, output / date)
         except Exception:
             print(f"Smoke failed at {page.url}", file=sys.stderr)
             raise
@@ -103,7 +183,8 @@ def main() -> int:
                 print(error, file=sys.stderr)
     if errors:
         return 1
-    print(f"Offline Chromium passed: index, {len(VIEWS)} views, 2 networks, 2 dashboards")
+    print(f"Offline Chromium passed: index, {len(VIEWS)} comparison views, "
+          f"2 networks, 2 overviews, 2 dashboards, {2 * len(JAVA_VIEWS)} Java views")
     return 0
 
 
