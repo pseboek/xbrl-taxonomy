@@ -160,6 +160,8 @@ Die Dateien bleiben lokal unter `output/esef-2025/`, getrennt von der ESRS-Histo
 
 ### Fachliche Prüfungen und Nachweise
 
+Vor dem Start von Arelle und dem Schreiben von Nachweisen prüft die Assurance den [Prüfplan](schemas/assurance-plan.schema.json) und die [Regeln](schemas/assurance-rules.schema.json) gegen ihre JSON-Schemas. Strukturfehler nennen Datei und JSON-Pfad. Bei bestehenden Installationen `python -m pip install -r requirements.txt` wiederholen.
+
 Interne Plausibilität: `--rules <JSON>` ersetzt die versionierten Beispiele in `scripts/assurance/rules.json`. Je ESRS-Datum sind `minimum` mit `limit` und `sum` mit `parts` (Liste lokaler Konzeptnamen) möglich. Summen setzen eindeutige Komponenten, identische Entity, Periode, Dimensionen und Einheit voraus und berücksichtigen Rundungsintervalle.
 
 Optionaler Prüfplan: `--date 2026-08-30 --inputs scripts/assurance/synthetic.json` zeigt ausdrücklich synthetische Beispieldaten. Eigene JSON-Dateien müssen zum Datum passen. `disclosures` enthält Standard, Angabe, Paragraph, lokales Konzept und dokumentierte Anwendbarkeit (`anwendbar`, `nicht anwendbar`, `nicht wesentlich`, `Übergang`, `freiwillig`, `offen`). Keine automatische Ableitung einer Berichtspflicht.

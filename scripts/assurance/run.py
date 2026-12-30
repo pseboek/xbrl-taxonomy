@@ -9,6 +9,7 @@ from pathlib import Path
 
 from arelle.api.Session import Session
 from arelle.RuntimeOptions import RuntimeOptions
+from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 from model import extract, reconcile
 from business import article8, business_rules, cross_report, disclosures, materiality
 from audit import evidence, history, issues, regressions
@@ -169,10 +170,24 @@ def empty_result(date):
                 dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None, suite=None)
 
 
+def load_config(path: Path, schema_name: str) -> dict:
+    schema = ROOT / "schemas" / f"assurance-{schema_name}.schema.json"
+    validator = Draft202012Validator(json.loads(schema.read_text("utf8")), format_checker=FormatChecker())
+    try:
+        document = json.loads(path.read_text("utf-8-sig"))
+        validator.validate(document)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path}: {error}") from error
+    except ValidationError as error:
+        raise ValueError(f"{path}: {error.json_path}: {error.message}") from error
+    return document
+
+
 def analyze(args, date):
     base = args.output / date
     target = base / "assurance"
-    inputs = json.loads(args.inputs.read_text("utf-8-sig")) if args.inputs else {}
+    inputs = load_config(args.inputs, "plan") if args.inputs else {}
+    config = load_config(args.rules, "rules")
     if args.inputs and inputs["date"] != date:
         raise ValueError("Prüfplan und ESRS-Datum stimmen nicht überein")
     if inputs.get("synthetic"):
@@ -186,7 +201,6 @@ def analyze(args, date):
     if args.suite:
         validate(args.suite, "Suite", args, result)
     result["reconciliation"] = reconcile(result["facts"])
-    config = json.loads(args.rules.read_text("utf-8-sig"))
     result["business"] = list(business_rules(config, result["facts"], date))
     result["synthetic"] = inputs.get("synthetic", False)
     result["article8"] = list(article8(inputs["article8"])) if inputs.get("article8") else None

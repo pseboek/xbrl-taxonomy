@@ -6,13 +6,28 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from esef_reference import check_archive, suite_groups
-from run import findings, validate
+from run import analyze, findings, validate
 from model import reconcile
 from business import article8, business_rules, cross_report, esrs
 from audit import compare, issues
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_invalid_configuration_fails_before_validation_or_archiving(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            plan = base / "plan.json"
+            rules = base / "rules.json"
+            args = argparse.Namespace(output=base, inputs=plan, rules=rules)
+            plan.write_text('{"date":"2026-08-30","synthetic":"false"}', "utf8")
+            with self.assertRaisesRegex(ValueError, r"plan\.json: \$\.synthetic"):
+                analyze(args, "2026-08-30")
+            plan.write_text('{"date":"2026-08-30"}', "utf8")
+            rules.write_text('{"version":"demo","rules":[{}]}', "utf8")
+            with self.assertRaisesRegex(ValueError, r"rules\.json: \$\.rules\[0\]"):
+                analyze(args, "2026-08-30")
+            self.assertFalse((base / "2026-08-30").exists())
+
     def test_rejects_duplicate_parallel_groups(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "suite.zip"
