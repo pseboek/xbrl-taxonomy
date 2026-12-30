@@ -199,6 +199,16 @@ jobs:
       - name: Run local fast-path verification
         run: mvn -B test
 
+      - name: Mutation tests for XBRL contexts and facts
+        id: mutations
+        run: mvn -B -ntp -Ppitest test-compile pitest:mutationCoverage
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.mutations.outcome != 'skipped'
+        with:
+          name: pit-reports
+          path: target/pit-reports/
+          if-no-files-found: error
+
       - name: Run local quick pipeline execution
         shell: pwsh
         run: |
