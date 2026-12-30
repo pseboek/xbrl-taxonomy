@@ -9,7 +9,12 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import static org.esrs.pipeline.ixbrl.XmlText.escapeTemplateValue;
+import static org.esrs.pipeline.ixbrl.XmlText.escapeXml;
 import org.esrs.pipeline.xbrl.context.ContextKey;
 import org.esrs.pipeline.xbrl.fact.FactBuilder;
 import org.esrs.pipeline.xbrl.fact.XbrlFact;
@@ -20,6 +25,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class IxbrlEmbeddingService {
+    private static final Pattern FACT_MARKER = Pattern.compile("\\{\\{(?:fact:([^{}]+)|facts:all)\\}\\}");
     private static final String DEFAULT_ESRS_NAMESPACE = "https://xbrl.efrag.org/taxonomy/esrs/2023-12-22";
 
     public String embed(String renderedTemplate,
@@ -44,25 +50,27 @@ public class IxbrlEmbeddingService {
                         String schemaRefHref,
                         String esrsNamespace) throws IOException {
         Map<String, String> placeholderToField = loadLayout(layoutMappingPath);
-        Map<String, XbrlFact> byField = new HashMap<>();
+        Map<String, StringJoiner> byField = new HashMap<>();
         for (XbrlFact fact : facts) {
-            byField.put(fact.field(), fact);
+            byField.computeIfAbsent(fact.field(), field -> new StringJoiner("<br />")).add(asInlineFact(fact));
         }
 
-        String result = renderedTemplate.replace(
+        String template = renderedTemplate.replace(
             "xmlns:esrs=\"" + DEFAULT_ESRS_NAMESPACE + "\"",
-            "xmlns:esrs=\"" + esrsNamespace + "\""
+            "xmlns:esrs=\"" + escapeTemplateValue(esrsNamespace) + "\""
         );
-        for (Map.Entry<String, String> e : placeholderToField.entrySet()) {
-            String placeholder = "{{fact:" + e.getKey() + "}}";
-            XbrlFact fact = byField.get(e.getValue());
-            if (fact == null) {
-                result = result.replace(placeholder, "N/A");
-                continue;
+        String result = FACT_MARKER.matcher(template).replaceAll(match -> {
+            String key = match.group(1);
+            if (key == null) {
+                return Matcher.quoteReplacement(asInlineFactsTable(facts));
             }
-            result = result.replace(placeholder, asInlineFact(fact));
-        }
-        result = result.replace("{{facts:all}}", asInlineFactsTable(facts));
+            String field = placeholderToField.get(key);
+            if (field == null) {
+                return Matcher.quoteReplacement(match.group());
+            }
+            StringJoiner values = byField.get(field);
+            return values == null ? "N/A" : Matcher.quoteReplacement(values.toString());
+        });
         return injectInlineHeader(result, contexts, collectUnits(facts), schemaRefHref);
     }
 
@@ -72,24 +80,25 @@ public class IxbrlEmbeddingService {
     }
 
     private String asInlineFact(XbrlFact fact) {
-        String name = fact.conceptQname();
+        String name = escapeXml(fact.conceptQname());
+        String context = escapeXml(fact.contextRef());
         boolean nilFact = FactBuilder.NIL_SENTINEL.equals(fact.value());
         if (fact.numeric()) {
-            String decimals = fact.decimals() == null ? "INF" : fact.decimals();
+            String decimals = fact.decimals() == null ? "INF" : escapeXml(fact.decimals());
             if (nilFact) {
-                return "<ix:nonFraction name=\"" + name + "\" contextRef=\"" + fact.contextRef()
+                return "<ix:nonFraction name=\"" + name + "\" contextRef=\"" + context
                     + "\" xsi:nil=\"true\"></ix:nonFraction>";
             }
-            return "<ix:nonFraction name=\"" + name + "\" contextRef=\"" + fact.contextRef()
-                + "\" unitRef=\"" + fact.unitRef() + "\" decimals=\"" + decimals + "\">"
-                + fact.value() + "</ix:nonFraction>";
+            return "<ix:nonFraction name=\"" + name + "\" contextRef=\"" + context
+                + "\" unitRef=\"" + escapeXml(fact.unitRef()) + "\" decimals=\"" + decimals + "\">"
+                + escapeXml(fact.value()) + "</ix:nonFraction>";
         }
         if (nilFact) {
-            return "<ix:nonNumeric name=\"" + name + "\" contextRef=\"" + fact.contextRef()
+            return "<ix:nonNumeric name=\"" + name + "\" contextRef=\"" + context
                 + "\" xsi:nil=\"true\"></ix:nonNumeric>";
         }
-        return "<ix:nonNumeric name=\"" + name + "\" contextRef=\"" + fact.contextRef() + "\">"
-            + fact.value() + "</ix:nonNumeric>";
+        return "<ix:nonNumeric name=\"" + name + "\" contextRef=\"" + context + "\">"
+            + escapeXml(fact.value()) + "</ix:nonNumeric>";
     }
 
     private String injectInlineHeader(String xhtml,
@@ -227,18 +236,6 @@ public class IxbrlEmbeddingService {
         out.append("  </tbody>\n");
         out.append("</table>");
         return out.toString();
-    }
-
-    private String escapeXml(String input) {
-        if (input == null) {
-            return "";
-        }
-        return input
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&apos;");
     }
 
     private Map<String, String> loadLayout(Path path) throws IOException {
