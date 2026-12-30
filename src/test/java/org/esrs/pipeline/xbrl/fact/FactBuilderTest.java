@@ -67,6 +67,20 @@ class FactBuilderTest {
     }
 
     @Test
+    void shouldRejectUnknownOverrideBeforeSanitizingUnitRef() throws Exception {
+        String field = "company.totalEnergyConsumption";
+        ReportEnvelope envelope = new ReportEnvelope(
+            new ReportingEntity("scheme", "id", "entity"),
+            new ReportingPeriod(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-31"), false),
+            List.of(new DisclosureFact(field, "100", List.of(), "kWh-per-EUR", 2))
+        );
+        MappingRegistry registry = MappingRegistry.fromPath(Path.of("mapping/map-esrs-2023-12-22.json"));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+            () -> new FactBuilder().build(envelope, registry, Map.of(field + "#1", "c1")));
+        assertTrue(error.getMessage().contains("kWh-per-EUR"));
+    }
+
+    @Test
     void shouldRejectInvalidNumericValue() throws Exception {
         ReportEnvelope envelope = new ReportEnvelope(
             new ReportingEntity("scheme", "id", "entity"),

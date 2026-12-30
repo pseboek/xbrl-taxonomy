@@ -271,6 +271,7 @@ Zentrale Projektdateien:
 Hinweise:
 
 - Das Mapping steuert Konzept, Typ, Zeitraum, Einheit und Dimensionen.
+- Einheiten in Mapping und `unitOverride` müssen exakt einem Schlüssel im [Einheitenkatalog](src/main/java/org/esrs/pipeline/xbrl/unit/UnitCatalog.java) entsprechen. Unbekannte Einheiten brechen die Faktenerzeugung ab. Für dimensionslose Verhältnisse `ratio` verwenden.
 - Das Draft-Mapping deckt die direkt gegen die Revised-Taxonomie pruefbaren Felder des Draft-Beispielberichts ab.
   Nicht belegbare Set-1-Zuordnungen werden nicht automatisch uebernommen.
 - Das Template liefert die XHTML/iXBRL-Basisstruktur.
