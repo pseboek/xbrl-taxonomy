@@ -364,6 +364,8 @@ Im Backlog und in der Impact Heatmap enthält der TSV-Export nur die gefilterten
 
 ## 21) Graph
 
+Die Suche priorisiert direkte Treffer innerhalb der ausgewählten Layer. Gibt es im Kantensample keinen Treffer, bleibt der Graph leer. „Suche löschen“ stellt die Ansicht der ausgewählten Layer wieder her.
+
 **Was die Ansicht zeigt:**
 
 - Interaktiver Dependency-Graph aus Linkbase-Kanten mit Layer-Filtern.
