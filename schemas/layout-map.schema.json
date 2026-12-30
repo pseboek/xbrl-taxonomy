@@ -5,6 +5,29 @@
   "additionalProperties": false,
   "required": ["placeholders"],
   "properties": {
+    "formats": {
+      "type": "object",
+      "propertyNames": {"pattern": "\\S"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["format"],
+        "properties": {
+          "format": {"enum": ["num-comma-decimal", "num-dot-decimal", "date-day-month-year", "date-day-monthname-year-de", "boolean-de"]},
+          "scale": {"type": "integer", "minimum": -18, "maximum": 18},
+          "percentage": {"type": "boolean"},
+          "zeroAsDash": {"type": "boolean"}
+        },
+        "if": {"properties": {"format": {"enum": ["num-comma-decimal", "num-dot-decimal"]}}},
+        "then": {"not": {"required": ["scale", "percentage"]}},
+        "else": {"maxProperties": 1}
+      }
+    },
+    "analysisEnumLabels": {
+      "type": "object",
+      "propertyNames": {"pattern": "^\\S+#\\S+$"},
+      "additionalProperties": {"type": "string", "pattern": "\\S"}
+    },
     "placeholders": {
       "type": "object",
       "propertyNames": {"pattern": "\\S"},

@@ -4,11 +4,11 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.esrs.pipeline.mapping.MappingEntry;
 import org.esrs.pipeline.mapping.MappingRegistry;
@@ -47,12 +47,11 @@ public class FactBuilder {
             String decimals = resolveDecimals(entry, sourceFact);
             boolean numeric = "numeric".equalsIgnoreCase(entry.type());
             boolean enumeration = "enumeration".equalsIgnoreCase(entry.type());
-            boolean nilFact = NIL_SENTINEL.equals(normalized);
 
             if (contextRef == null || contextRef.isBlank()) {
                 throw new IllegalArgumentException("Missing context reference for field occurrence: " + occurrence);
             }
-            if (numeric && !nilFact && (unitRef == null || unitRef.isBlank())) {
+            if (numeric && (unitRef == null || unitRef.isBlank())) {
                 throw new IllegalArgumentException("Missing numeric unit for field: " + sourceFact.field());
             }
 
@@ -156,30 +155,17 @@ public class FactBuilder {
                 return "esrs:YesMember".equals(trimmed) ? "true" : "false";
             }
 
-            if (entry.allowedValues() != null && !entry.allowedValues().isEmpty()) {
-                List<String> setValues = parseEnumerationSetValues(trimmed);
-                if (setValues.size() > 1) {
-                    for (String setValue : setValues) {
-                        if (!entry.allowedValues().contains(setValue)) {
-                            throw new IllegalArgumentException("Invalid enumeration value for field " + entry.field() + ": " + value);
-                        }
-                    }
-                    return String.join(
-                        " ",
-                        canonicalizeEnumerationValues(
-                            new LinkedHashSet<>(setValues),
-                            entry.allowedValues(),
-                            esrsNamespace
-                        )
-                    );
-                }
-
-                if (!entry.allowedValues().contains(trimmed)) {
+            boolean restricted = entry.allowedValues() != null && !entry.allowedValues().isEmpty();
+            // Commas and semicolons can be part of a full URI; split URI sets only on whitespace.
+            List<String> values = trimmed.contains("#") ? List.of(trimmed.split("\\s+")) : parseEnumerationSetValues(trimmed);
+            Set<String> members = new TreeSet<>();
+            for (String member : values) {
+                if (restricted && !entry.allowedValues().contains(member)) {
                     throw new IllegalArgumentException("Invalid enumeration value for field " + entry.field() + ": " + value);
                 }
-                return canonicalizeEnumerationValue(trimmed, esrsNamespace);
+                members.add(canonicalizeEnumerationValue(member, esrsNamespace));
             }
-            return canonicalizeEnumerationValue(trimmed, esrsNamespace);
+            return String.join(" ", members);
         }
 
         if ("text".equalsIgnoreCase(entry.type())) {
@@ -232,18 +218,6 @@ public class FactBuilder {
             }
         }
         return trimmed;
-    }
-
-    private List<String> canonicalizeEnumerationValues(Set<String> values,
-                                                       List<String> allowedValues,
-                                                       String esrsNamespace) {
-        List<String> normalized = new ArrayList<>();
-        for (String allowedValue : allowedValues) {
-            if (values.contains(allowedValue)) {
-                normalized.add(canonicalizeEnumerationValue(allowedValue, esrsNamespace));
-            }
-        }
-        return normalized;
     }
 
     public record FactBuildResult(List<XbrlFact> facts, Map<String, String> unitByField) {

@@ -5,6 +5,7 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,8 +60,12 @@ public class IxbrlEmbeddingService {
                         String esrsNamespace) throws IOException {
         Map<String, String> placeholderToField = layout.placeholderMappings();
         Map<String, StringJoiner> byField = new HashMap<>();
+        List<String> rendered = new ArrayList<>(facts.size());
+        StringBuilder hidden = new StringBuilder();
         for (XbrlFact fact : facts) {
-            byField.computeIfAbsent(fact.field(), field -> new StringJoiner("<br />")).add(asInlineFact(fact));
+            String value = asInlineFact(fact, layout, hidden, rendered.size() + 1);
+            rendered.add(value);
+            byField.computeIfAbsent(fact.field(), field -> new StringJoiner("<br />")).add(value);
         }
 
         String template = renderedTemplate.replace(
@@ -70,7 +75,7 @@ public class IxbrlEmbeddingService {
         String result = FACT_MARKER.matcher(template).replaceAll(match -> {
             String key = match.group(1);
             if (key == null) {
-                return Matcher.quoteReplacement(asInlineFactsTable(facts));
+                return Matcher.quoteReplacement(asInlineFactsTable(facts, rendered));
             }
             String field = placeholderToField.get(key);
             if (field == null) {
@@ -79,7 +84,7 @@ public class IxbrlEmbeddingService {
             StringJoiner values = byField.get(field);
             return values == null ? "N/A" : Matcher.quoteReplacement(values.toString());
         });
-        return injectInlineHeader(result, contexts, collectUnits(facts), schemaRefHref);
+        return injectInlineHeader(result, contexts, collectUnits(facts), schemaRefHref, hidden.toString());
     }
 
     public void writeOutput(Path outputPath, String content) throws IOException {
@@ -87,47 +92,57 @@ public class IxbrlEmbeddingService {
         Files.writeString(outputPath, content, StandardCharsets.UTF_8);
     }
 
-    private String asInlineFact(XbrlFact fact) {
+    private String asInlineFact(XbrlFact fact, LayoutSnapshot layout, StringBuilder hidden, int index) {
         String name = escapeXml(fact.conceptQname());
         String context = escapeXml(fact.contextRef());
-        boolean nilFact = FactBuilder.NIL_SENTINEL.equals(fact.value());
+        String attributes = " name=\"" + name + "\" contextRef=\"" + context + "\"";
         if (fact.numeric()) {
-            String decimals = fact.decimals() == null ? "INF" : escapeXml(fact.decimals());
-            if (nilFact) {
-                return "<ix:nonFraction name=\"" + name + "\" contextRef=\"" + context
-                    + "\" xsi:nil=\"true\"></ix:nonFraction>";
+            attributes += " unitRef=\"" + escapeXml(fact.unitRef()) + "\"";
+        }
+        String tag = fact.numeric() ? "ix:nonFraction" : "ix:nonNumeric";
+        if (FactBuilder.NIL_SENTINEL.equals(fact.value())) {
+            return "<" + tag + attributes + " xsi:nil=\"true\"></" + tag + ">";
+        }
+        if (fact.numeric()) {
+            attributes += " decimals=\"" + (fact.decimals() == null ? "INF" : escapeXml(fact.decimals())) + "\"";
+        } else if (fact.enumeration() && !layout.analysisEnumLabels().isEmpty()) {
+            List<String> members = List.of(fact.value().split(" "));
+            if (layout.analysisEnumLabels().keySet().containsAll(members)) {
+                String id = "enum-" + index;
+                hidden.append("<ix:nonNumeric id=\"").append(id).append("\"").append(attributes).append(">")
+                    .append(escapeXml(fact.value())).append("</ix:nonNumeric>\n");
+                String labels = String.join(", ", members.stream().map(layout.analysisEnumLabels()::get).toList());
+                return "<span style=\"-esef-ix-hidden: " + id + ";\">" + escapeXml(labels) + "</span>";
             }
-            return "<ix:nonFraction name=\"" + name + "\" contextRef=\"" + context
-                + "\" unitRef=\"" + escapeXml(fact.unitRef()) + "\" decimals=\"" + decimals + "\">"
-                + escapeXml(fact.value()) + "</ix:nonFraction>";
         }
-        if (nilFact) {
-            return "<ix:nonNumeric name=\"" + name + "\" contextRef=\"" + context
-                + "\" xsi:nil=\"true\"></ix:nonNumeric>";
-        }
-        return "<ix:nonNumeric name=\"" + name + "\" contextRef=\"" + context + "\">"
-            + escapeXml(fact.value()) + "</ix:nonNumeric>";
+        InlineValue value = InlineValue.of(fact, layout.formats().get(fact.field()));
+        return value.prefix() + "<" + tag + attributes + value.attributes() + ">"
+            + escapeXml(value.text()) + "</" + tag + ">" + value.suffix();
     }
 
     private String injectInlineHeader(String xhtml,
                                       Map<ContextKey, String> contexts,
                                       Map<String, UnitDefinition> units,
-                                      String schemaRefHref) {
+                                      String schemaRefHref, String hidden) {
         String bodyStart = "<body>";
         int bodyIndex = xhtml.indexOf(bodyStart);
         if (bodyIndex < 0) {
             return xhtml;
         }
 
-        String header = buildHeader(contexts, units, schemaRefHref);
+        String header = buildHeader(contexts, units, schemaRefHref, hidden);
         int insertPos = bodyIndex + bodyStart.length();
         return xhtml.substring(0, insertPos) + "\n" + header + xhtml.substring(insertPos);
     }
 
-    private String buildHeader(Map<ContextKey, String> contexts, Map<String, UnitDefinition> units, String schemaRefHref) {
+    private String buildHeader(Map<ContextKey, String> contexts, Map<String, UnitDefinition> units,
+                               String schemaRefHref, String hidden) {
         StringWriter out = new StringWriter();
         out.append("<div style=\"display:none\">\n");
         out.append("<ix:header>\n");
+        if (!hidden.isEmpty()) {
+            out.append("    <ix:hidden>\n").append(hidden).append("    </ix:hidden>\n");
+        }
         out.append("    <ix:references>\n");
         out.append("        <link:schemaRef xlink:type=\"simple\" xlink:href=\"")
             .append(escapeXml(schemaRefHref))
@@ -227,18 +242,19 @@ public class IxbrlEmbeddingService {
         return unitMap;
     }
 
-    private String asInlineFactsTable(List<XbrlFact> facts) {
+    private String asInlineFactsTable(List<XbrlFact> facts, List<String> rendered) {
         StringWriter out = new StringWriter();
         out.append("<table class=\"facts-table\">\n");
         out.append("  <thead><tr><th>Feld</th><th>Konzept</th><th>Wert</th></tr></thead>\n");
         out.append("  <tbody>\n");
+        int index = 0;
         for (XbrlFact fact : facts) {
             out.append("    <tr><td>")
                 .append(escapeXml(fact.field()))
                 .append("</td><td>")
                 .append(escapeXml(fact.conceptQname()))
                 .append("</td><td>")
-                .append(asInlineFact(fact))
+                .append(rendered.get(index++))
                 .append("</td></tr>\n");
         }
         out.append("  </tbody>\n");
