@@ -2,3 +2,4 @@ arelle-release==2.48.1
 ixbrl-viewer==1.5.11
 bottle==0.13.5
 tinycss2==1.5.1
+jsonschema==4.21.1
