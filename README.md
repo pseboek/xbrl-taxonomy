@@ -305,7 +305,10 @@ Einzeltests:
 mvn -Dtest=FactBuilderTest test
 mvn '-Dtest=FactBuilderTest#shouldRejectInvalidNumericValue' test
 mvn '-Dtest=TaxonomyVisualizationExporterTest' test
+mvn '-Dtest=IxbrlEmbeddingServiceTest#rendersLargeRepeatedFieldWithoutLosingOccurrences' test
 ```
+
+Der letzte Test rendert 10.000 synthetische Werte eines Felds und prüft alle 20.000 Auszeichnungen in Übersicht und Tabelle auf Reihenfolge, Kontextreferenz und Inhalt. Die 30 Sekunden für Rendering, XML-Parsing und Prüfung sind eine Abbruchgrenze für Regressionen, keine Laufzeitgarantie für vollständige Berichte oder Arelle.
 
 ## Release- und Operations-Checkliste
 
