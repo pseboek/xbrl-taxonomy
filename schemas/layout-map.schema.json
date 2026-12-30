@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Report layout placeholders",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["placeholders"],
+  "properties": {
+    "placeholders": {
+      "type": "object",
+      "propertyNames": {"pattern": "\\S"},
+      "additionalProperties": {"type": "string", "pattern": "\\S"}
+    }
+  }
+}

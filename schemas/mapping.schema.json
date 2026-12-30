@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Field mappings and relative imports",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fieldMappings"],
+  "properties": {
+    "imports": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/text"}
+    },
+    "fieldMappings": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/text"},
+      "additionalProperties": {"$ref": "#/$defs/entry"}
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "qname": {"type": "string", "pattern": "^[^\\s:]+:[^\\s:]+$"},
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["concept", "type"],
+      "properties": {
+        "concept": {"$ref": "#/$defs/qname"},
+        "type": {"enum": ["numeric", "enumeration", "text"]},
+        "period": {"enum": ["instant", "duration"]},
+        "unit": {"$ref": "#/$defs/text"},
+        "decimals": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+        "enumerationDomain": {"$ref": "#/$defs/qname"},
+        "allowedValues": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/text"}
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["axis", "member"],
+            "properties": {
+              "axis": {"$ref": "#/$defs/qname"},
+              "member": {"$ref": "#/$defs/qname"}
+            }
+          }
+        }
+      }
+    }
+  }
+}
