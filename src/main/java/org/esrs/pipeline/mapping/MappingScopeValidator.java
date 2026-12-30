@@ -22,38 +22,54 @@ public class MappingScopeValidator {
         }
 
         JsonNode scopeRoot = objectMapper.readTree(Files.readString(scopeFilePath, StandardCharsets.UTF_8));
-        Set<String> mappedFields = new HashSet<>(mappingRegistry.all().keySet());
+        if (scopeRoot == null || !scopeRoot.isObject() || scopeRoot.isEmpty()) {
+            throw new IllegalArgumentException("Expected a non-empty mapping scope: " + scopeFilePath);
+        }
+        for (Iterator<String> fields = scopeRoot.fieldNames(); fields.hasNext();) {
+            String key = fields.next();
+            if (!Set.of("minimumMappedFields", "requiredFields", "requiredTemplateFields").contains(key)) {
+                throw new IllegalArgumentException("Unknown mapping scope key: " + key);
+            }
+        }
+        Set<String> mappedFields = mappingRegistry.all().keySet();
         Set<String> layoutFields = loadLayoutFields(layoutMapPath);
 
         List<String> errors = new ArrayList<>();
 
-        int minimumMappedFields = scopeRoot.path("minimumMappedFields").asInt(0);
-        if (mappedFields.size() < minimumMappedFields) {
-            errors.add("mapped fields below minimum: " + mappedFields.size() + " < " + minimumMappedFields);
-        }
-
-        JsonNode requiredFields = scopeRoot.path("requiredFields");
-        if (requiredFields.isArray()) {
-            for (JsonNode fieldNode : requiredFields) {
-                String field = fieldNode.asText();
-                if (!mappedFields.contains(field)) {
-                    errors.add("required mapping field missing: " + field);
-                }
+        JsonNode minimum = scopeRoot.get("minimumMappedFields");
+        if (minimum != null) {
+            if (!minimum.isIntegralNumber() || !minimum.canConvertToInt() || minimum.intValue() < 0) {
+                throw new IllegalArgumentException("Invalid minimumMappedFields: " + minimum);
+            }
+            if (mappedFields.size() < minimum.intValue()) {
+                errors.add("mapped fields below minimum: " + mappedFields.size() + " < " + minimum);
             }
         }
 
-        JsonNode requiredTemplateFields = scopeRoot.path("requiredTemplateFields");
-        if (requiredTemplateFields.isArray()) {
-            for (JsonNode fieldNode : requiredTemplateFields) {
-                String field = fieldNode.asText();
-                if (!layoutFields.contains(field)) {
-                    errors.add("required template field missing in layout map: " + field);
-                }
-            }
-        }
+        checkRequired(scopeRoot, "requiredFields", mappedFields, "required mapping field missing: ", errors);
+        checkRequired(scopeRoot, "requiredTemplateFields", layoutFields, "required template field missing in layout map: ", errors);
 
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException("Mapping scope validation failed: " + String.join(" | ", errors));
+        }
+    }
+
+    private void checkRequired(JsonNode scope, String key, Set<String> available, String message, List<String> errors) {
+        JsonNode fields = scope.get(key);
+        if (fields == null) {
+            return;
+        }
+        if (!fields.isArray()) {
+            throw new IllegalArgumentException(key + " must be an array");
+        }
+        Set<String> seen = new HashSet<>();
+        for (JsonNode field : fields) {
+            if (!field.isTextual() || field.textValue().isBlank() || !seen.add(field.textValue())) {
+                throw new IllegalArgumentException("Invalid or duplicate field in " + key + ": " + field);
+            }
+            if (!available.contains(field.textValue())) {
+                errors.add(message + field.textValue());
+            }
         }
     }
 

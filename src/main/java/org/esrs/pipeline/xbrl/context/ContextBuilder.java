@@ -34,6 +34,9 @@ public class ContextBuilder {
         Map<String, String> dims = new LinkedHashMap<>();
         if (dimensions != null) {
             for (DimensionSelection d : dimensions) {
+                if (dims.containsKey(d.axisQname())) {
+                    throw new IllegalArgumentException("Repeated dimension axis: " + d.axisQname());
+                }
                 dims.put(d.axisQname(), d.memberQname());
             }
         }
