@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Assurance input plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["date"],
+  "properties": {
+    "date": {"type": "string", "format": "date"},
+    "synthetic": {"type": "boolean"},
+    "article8": {"type": "array", "items": {"$ref": "#/$defs/kpi"}},
+    "topics": {"type": "array", "items": {"$ref": "#/$defs/topic"}},
+    "disclosures": {"type": "array", "items": {"$ref": "#/$defs/disclosure"}},
+    "pairs": {"type": "array", "items": {"$ref": "#/$defs/pair"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "concept": {"type": "string", "pattern": "^[^\\s:{}]+$"},
+    "score": {"type": "number", "minimum": 0, "maximum": 5},
+    "topic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standard", "topic", "impact", "financial", "owner", "iro"],
+      "properties": {
+        "standard": {"$ref": "#/$defs/text"},
+        "topic": {"$ref": "#/$defs/text"},
+        "impact": {"$ref": "#/$defs/score"},
+        "financial": {"$ref": "#/$defs/score"},
+        "owner": {"$ref": "#/$defs/text"},
+        "iro": {"$ref": "#/$defs/text"}
+      }
+    },
+    "disclosure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standard", "requirement", "paragraph", "concept", "decision"],
+      "properties": {
+        "standard": {"$ref": "#/$defs/text"},
+        "requirement": {"$ref": "#/$defs/text"},
+        "paragraph": {"$ref": "#/$defs/text"},
+        "concept": {"$ref": "#/$defs/concept"},
+        "decision": {"enum": ["anwendbar", "nicht anwendbar", "nicht wesentlich", "Übergang", "freiwillig", "offen"]},
+        "reason": {"type": "string"}
+      }
+    },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["esrs", "ifrs"],
+      "properties": {
+        "esrs": {"$ref": "#/$defs/concept"},
+        "ifrs": {"type": "string", "pattern": "^\\{[^\\s{}]+\\}[^\\s:{}]+$"},
+        "tolerance": {"type": "number", "minimum": 0}
+      }
+    },
+    "kpi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kpi", "currency", "total", "activities"],
+      "properties": {
+        "kpi": {"enum": ["Turnover", "CapEx", "OpEx"]},
+        "currency": {"$ref": "#/$defs/text"},
+        "total": {"type": "number"},
+        "activities": {"type": "array", "items": {"$ref": "#/$defs/activity"}}
+      }
+    },
+    "activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "amount"],
+      "if": {"properties": {"category": {"const": "aligned"}}},
+      "then": {"required": ["nace"]},
+      "properties": {
+        "category": {"enum": ["aligned", "eligibleOnly", "other"]},
+        "amount": {"type": "number"},
+        "nace": {"$ref": "#/$defs/text"},
+        "objective": {"$ref": "#/$defs/text"},
+        "dnsh": {"type": "boolean"},
+        "safeguards": {"type": "boolean"}
+      }
+    }
+  }
+}

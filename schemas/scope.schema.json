@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mapping scope",
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 1,
+  "properties": {
+    "minimumMappedFields": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+    "requiredFields": {"$ref": "#/$defs/fields"},
+    "requiredTemplateFields": {"$ref": "#/$defs/fields"}
+  },
+  "$defs": {
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "\\S"}
+    }
+  }
+}

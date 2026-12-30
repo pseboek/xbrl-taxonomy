@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Report envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entity", "period", "facts"],
+  "properties": {
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "identifier", "name"],
+      "properties": {
+        "scheme": {"$ref": "#/$defs/text"},
+        "identifier": {"$ref": "#/$defs/text"},
+        "name": {"$ref": "#/$defs/text"}
+      }
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startDate", "endDate", "instant"],
+      "properties": {
+        "startDate": {"type": "string", "format": "date"},
+        "endDate": {"type": "string", "format": "date"},
+        "instant": {"type": "boolean"}
+      }
+    },
+    "facts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "value"],
+        "properties": {
+          "field": {"$ref": "#/$defs/text"},
+          "value": {"$ref": "#/$defs/text"},
+          "unitOverride": {"type": ["string", "null"], "pattern": "\\S"},
+          "decimalsOverride": {"type": ["integer", "null"], "minimum": -2147483648, "maximum": 2147483647},
+          "dimensions": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["axisQname", "memberQname"],
+              "properties": {
+                "axisQname": {"$ref": "#/$defs/qname"},
+                "memberQname": {"$ref": "#/$defs/qname"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "qname": {"type": "string", "pattern": "^[^\\s:]+:[^\\s:]+$"}
+  }
+}
