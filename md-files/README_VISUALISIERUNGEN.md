@@ -390,6 +390,8 @@ Im Backlog und in der Impact Heatmap enthält der TSV-Export nur die gefilterten
 
 ## 21) Graph
 
+Die [Graphsteuerung](../src/main/resources/org/esrs/pipeline/visualization/dependency-graph.js) ist eine Java-Ressource. Nach Änderungen `mvn compile` ausführen und die Ansicht neu erzeugen. Der Export bettet das Skript in die HTML-Datei ein; der Browser benötigt keine separate JavaScript-Datei für den Graphen.
+
 Die Suche priorisiert direkte Treffer innerhalb der ausgewählten Layer. Gibt es im Kantensample keinen Treffer, bleibt der Graph leer. „Suche löschen“ stellt die Ansicht der ausgewählten Layer wieder her.
 
 **Was die Ansicht zeigt:**
