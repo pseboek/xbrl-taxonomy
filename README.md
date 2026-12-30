@@ -346,7 +346,7 @@ python -B -m unittest discover -s scripts\assurance
 
 `verify` prüft Java einschließlich Tests, Coverage und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich die Taxonomie-Einstiegspunkte für Set 1 (`esrs_all.xsd`) und Draft (`esrs.xsd`) sowie beide Berichtsprofile mit Arelle. Die Paketprüfung validiert Formula-Regeln, ohne sie auf einen leeren Bericht anzuwenden. Der separate Job `assurance-tests` führt die Python-Tests mit Python 3.12, Arelle und `tinycss2` aus. Externe ESEF-Referenzdaten sind nicht Bestandteil dieser Tests.
 
-Der CI-Job `python-coverage` kombiniert die Messungen aus Dokumentationsprüfung, Unit-Tests, Offline-Ansichten, Roundtrip und synthetischer Assurance. Die gemeinsame Anweisungs- und Zweigabdeckung der Python-Skripte muss mindestens 80 % erreichen. Das Artefakt `python-coverage` enthält `coverage.xml`.
+Der CI-Job `python-coverage` kombiniert die Messungen aus Dokumentationsprüfung, Unit-Tests, Offline-Ansichten, Roundtrip und synthetischer Assurance. Die gemeinsame Anweisungs- und Zweigabdeckung der Python-Skripte muss mindestens 93 % erreichen. Das Artefakt `python-coverage` wird vor der Schwellenprüfung hochgeladen. Es enthält `coverage.xml` und einen HTML-Bericht. Zum Anzeigen das gesamte Archiv entpacken und `coverage-html/index.html` öffnen. Ein Klick auf ein Modul zeigt die nicht ausgeführten Zeilen und Zweige.
 
 Der Job `assurance-tests` erfasst mit `COVERAGE_PATCH=subprocess` auch die isolierten Arelle-Prozesse der Zusatzprofile. Nach `python -m coverage combine` prüft er für [supplementary.py](scripts/supplementary.py) separat mindestens 90 % Abdeckung.
 
