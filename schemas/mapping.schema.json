@@ -38,10 +38,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["axis", "member"],
+            "required": ["axis"],
+            "oneOf": [{"required": ["member"]}, {"required": ["typedDomain"]}],
             "properties": {
               "axis": {"$ref": "#/$defs/qname"},
-              "member": {"$ref": "#/$defs/qname"}
+              "member": {"$ref": "#/$defs/qname"},
+              "typedDomain": {"enum": ["esrs:TYP", "esrs:LIT", "esrs:esrs_TYP"]}
             }
           }
         }

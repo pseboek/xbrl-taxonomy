@@ -1,0 +1,19 @@
+{
+  "fieldMappings": {
+    "scope3.purchasedGoods": {
+      "concept": "esrs:AbsoluteSignificantGrossScope3GhgEmissionsGeneratedDuringTheReportingPeriod",
+      "type": "numeric",
+      "period": "duration",
+      "unit": "tCO2e",
+      "decimals": 0,
+      "dimensions": [
+        {"axis": "esrs:SignificantScope3GhgEmissionsCategoryGhgProtocolAxis", "member": "esrs:PurchasedGoodsAndServicesMember"},
+        {"axis": "esrs:SourceTypeTypedAxis", "typedDomain": "esrs:esrs_TYP"},
+        {"axis": "esrs:SubsidiaryTypedAxis", "typedDomain": "esrs:esrs_TYP"},
+        {"axis": "esrs:EconomicActivityTypedAxis", "typedDomain": "esrs:esrs_TYP"},
+        {"axis": "esrs:OperatingSegmentsTypedAxis", "typedDomain": "esrs:esrs_TYP"},
+        {"axis": "esrs:GeographyTypedAxis", "typedDomain": "esrs:esrs_TYP"}
+      ]
+    }
+  }
+}

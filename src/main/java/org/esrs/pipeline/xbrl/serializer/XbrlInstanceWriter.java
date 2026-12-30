@@ -75,7 +75,7 @@ public class XbrlInstanceWriter {
             writer.writeNamespace("xsi", NS_XSI);
 
             writeSchemaRef(writer, schemaRefHref);
-            writeContexts(writer, contexts);
+            writeContexts(writer, contexts, esrsNamespace);
             writeUnits(writer, units);
             writeFacts(writer, facts, esrsNamespace);
 
@@ -94,7 +94,8 @@ public class XbrlInstanceWriter {
         writer.writeAttribute("xlink", NS_XLINK, "href", schemaRefHref);
     }
 
-    private void writeContexts(XMLStreamWriter writer, Map<ContextKey, String> contexts) throws XMLStreamException {
+    private void writeContexts(XMLStreamWriter writer, Map<ContextKey, String> contexts,
+                               String esrsNamespace) throws XMLStreamException {
         for (Map.Entry<ContextKey, String> e : contexts.entrySet()) {
             ContextKey key = e.getKey();
             String id = e.getValue();
@@ -133,7 +134,7 @@ public class XbrlInstanceWriter {
             writer.writeCharacters("\n    ");
             writer.writeEndElement();
 
-            if (!key.dimensions().isEmpty()) {
+            if (key.hasDimensions()) {
                 writer.writeCharacters("\n    ");
                 writer.writeStartElement("xbrli", "scenario", NS_XBRLI);
                 for (Map.Entry<String, String> d : key.dimensions().entrySet()) {
@@ -141,6 +142,15 @@ public class XbrlInstanceWriter {
                     writer.writeStartElement("xbrldi", "explicitMember", NS_XBRLDI);
                     writer.writeAttribute("dimension", d.getKey());
                     writer.writeCharacters(d.getValue());
+                    writer.writeEndElement();
+                }
+                for (var dim : key.typedDimensions().values()) {
+                    writer.writeCharacters("\n      ");
+                    writer.writeStartElement("xbrldi", "typedMember", NS_XBRLDI);
+                    writer.writeAttribute("dimension", dim.axisQname());
+                    writer.writeStartElement("esrs", dim.typedDomainQname().substring("esrs:".length()), esrsNamespace);
+                    writer.writeCharacters(dim.typedValue());
+                    writer.writeEndElement();
                     writer.writeEndElement();
                 }
                 writer.writeCharacters("\n    ");

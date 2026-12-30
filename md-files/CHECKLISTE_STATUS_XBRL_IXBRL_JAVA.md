@@ -145,3 +145,32 @@ XBRL, iXBRL, Arelle-Validierung, Viewer-Export, 30 Java-Visualisierungen, zwölf
 Vergleichsansichten, Referenznetz und Assurance Center sind reproduzierbare Artefakte.
 Offen bleibt vor allem die fachlich kontrollierte Erweiterung der Mappings; offen ist
 außerdem ausdrücklich jede regulatorische oder fachliche Freigabe.
+
+## I. Typisierte Dimensionen und Vergleichsperioden
+
+`src/test/resources/report-chapter3.json` und `mapping-chapter3.json` im selben Ordner
+bilden das Scope-3-Beispiel aus [Kapitel 3](xbrl/Kapitel_03_iXBRL_Markup_und_Extensions.md)
+mit einer expliziten und fünf typisierten Achsen ab. Der Wert `145000` ist bereits in
+t CO₂e angegeben (im Kapitel: `145` mit `scale="3"`). Ein zweiter Fakt zeigt das Vorjahr.
+
+- Im Mapping steht je Achse entweder `member` oder `typedDomain`, etwa
+  `{"axis":"esrs:GeographyTypedAxis","typedDomain":"esrs:esrs_TYP"}`.
+  Im Fakt steht dazu `{"axisQname":"esrs:GeographyTypedAxis","typedDomainQname":"esrs:esrs_TYP","typedValue":"Europa"}`.
+  `typedValue` ist Text, kein XML. Set 1 verwendet je nach Achse `esrs:TYP` oder
+  `esrs:LIT` (ein Link-Identifier ohne Komma), der Draft `esrs:esrs_TYP`.
+  Die Prüfung gegen das lokale Kernschema vergleicht die Element-ID mit `xbrldt:typedDomainRef`.
+  Die Zulässigkeit der Kombination im Hypercube prüft Arelle.
+- Optional überschreibt `facts[].period` die Berichtsperiode, etwa
+  `{"startDate":"2025-01-01","endDate":"2025-12-31","instant":false}`.
+  Beginn nach Ende und Widersprüche zum Periodentyp des Mappings sind unzulässig.
+  Ohne Überschreibung gelten wie bisher die Daten des Berichts und der Periodentyp
+  des Mappings. Für Stichtage zählt nur `endDate`. Achsen dürfen nicht doppelt vorkommen;
+  ihre Reihenfolge ist für die Kontextidentität unerheblich, typisierte Werte dagegen nicht.
+
+Nach einem Strict-Lauf mit gefülltem Arelle-Cache sind beide Ausgaben lokal prüfbar:
+
+```powershell
+mvn "-Dtest=TypedContextTest" test
+arelleCmdLine --file target\chapter3\report.xbrl --workOffline --validate --utr --validationExitCode
+arelleCmdLine --file target\chapter3\report.xhtml --workOffline --validate --utr --validationExitCode
+```
