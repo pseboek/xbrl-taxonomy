@@ -32,7 +32,9 @@ Für Set 1 `draft` durch `set1` und das Ausgabedatum durch `2023-12-22` ersetzen
 Für die vollständige Auswertung Python 3.12 verwenden. `arelleCmdLine` muss für das folgende Beispiel im PATH liegen. Das Windows-Bundle allein installiert kein Python-Modul. `tinycss2` wird für das ESEF-Plugin benötigt, `bottle` für den Viewer.
 
 ```powershell
-python -m pip install "arelle-release==2.48.1" "ixbrl-viewer==1.5.11" bottle tinycss2
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 arelleCmdLine --version
 
 # 1. Beide Berichte mit echten Arelle-Logs erzeugen, große HTML-Exporte noch auslassen.
