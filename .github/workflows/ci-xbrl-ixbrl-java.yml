@@ -50,6 +50,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: ESRS Set 1 2023-12-22
+            taxonomyRoot: specifications/ESRS Set 1 XBRL Taxonomy
+            entryPoint: specifications/ESRS Set 1 XBRL Taxonomy/xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd
           - name: Revised ESRS Draft 2026-08-30
             taxonomyRoot: specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026
             entryPoint: specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd
@@ -57,6 +60,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
 
       - name: Setup Python and Arelle 2.48.1
         shell: pwsh
