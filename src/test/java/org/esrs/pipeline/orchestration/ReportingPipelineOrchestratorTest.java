@@ -7,9 +7,13 @@ import java.nio.file.Path;
 import org.esrs.pipeline.config.PipelineConfig;
 import org.esrs.pipeline.support.TestTaxonomyFixture;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ReportingPipelineOrchestratorTest {
     @Test
@@ -88,14 +92,12 @@ class ReportingPipelineOrchestratorTest {
         assertTrue(thrown.getMessage().contains("Validation gate failed"));
     }
 
-    @Test
-    void shouldGenerateDraftReportAgainstConsolidatedTaxonomy() throws Exception {
+    private PipelineConfig draftConfig(Path outputDir, Path scope, boolean enforceScope) {
         Path root = Path.of(".").toAbsolutePath().normalize();
-        Path outputDir = Files.createTempDirectory("esrs-output-draft");
         Path taxonomyRoot = root.resolve(
             "specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026"
         );
-        PipelineConfig config = new PipelineConfig(
+        return new PipelineConfig(
             root,
             root.resolve("src/main/resources/testdata/fictive-esrs-input-draft.json"),
             root.resolve("mapping/map-esrs-2026-08-30.json"),
@@ -103,20 +105,24 @@ class ReportingPipelineOrchestratorTest {
             root.resolve("mapping/report-layout-map.json"),
             outputDir,
             taxonomyRoot,
-            root.resolve("mapping/scopes/esrs-draft-scope.json"),
+            scope,
             "2.48.1",
             "arelleCmdLine",
             true,
             false,
             false,
-            true,
+            enforceScope,
             null,
             null,
             null,
             "iXBRLViewerPlugin",
             true
         );
+    }
 
+    @Test
+    void shouldGenerateDraftReportAgainstConsolidatedTaxonomy(@TempDir Path outputDir) throws Exception {
+        PipelineConfig config = draftConfig(outputDir, Path.of("mapping/scopes/esrs-draft-scope.json"), true);
         ReportingPipelineOrchestrator.PipelineResult result =
             new ReportingPipelineOrchestrator(config).run(
                 config.inputJson(),
@@ -135,6 +141,66 @@ class ReportingPipelineOrchestratorTest {
         assertTrue(ixbrl.contains("https://xbrl.efrag.org/taxonomy/esrs/2026-08-30"));
         assertTrue(ixbrl.contains("AbsoluteGrossScope1GhgEmissionsGeneratedDuringTheReportingPeriod"));
         assertTrue(Files.exists(result.interactiveHtmlPath()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "report.json, value",
+        "date.json, startDate",
+        "mapping.json, imports",
+        "imported.json, concept",
+        "scope.json, requiredFields",
+        "layout.json, placeholders"
+    })
+    void rejectsInvalidCustomInputsBeforeWriting(String file, String field, @TempDir Path dir) throws Exception {
+        Path invalid = dir.resolve(file);
+        PipelineConfig config = draftConfig(dir.resolve("output"), dir.resolve("scope.json"), file.equals("scope.json"));
+        Path report = config.inputJson();
+        Path mapping = config.mappingFile();
+        Path layout = config.layoutMap();
+        switch (file) {
+            case "report.json" -> report = Files.writeString(invalid,
+                Files.readString(report).replace("\"1250000.50\"", "1250000.50"));
+            case "date.json" -> report = Files.writeString(invalid,
+                Files.readString(report).replace("2025-01-01", "2025-02-29"));
+            case "mapping.json" -> mapping = Files.writeString(invalid, """
+                {"imports":"ignored.json","fieldMappings":{}}
+                """);
+            case "imported.json" -> {
+                mapping = Files.writeString(dir.resolve("parent.json"), """
+                    {"imports":["imported.json"],"fieldMappings":{"x":{"concept":"esrs:Valid","type":"text"}}}
+                    """);
+                Files.writeString(invalid, """
+                    {"fieldMappings":{"x":{"concept":"badQName","type":"text"}}}
+                    """);
+            }
+            case "scope.json" -> Files.writeString(invalid, """
+                {"requiredFields":["company.totalEnergyConsumption","company.totalEnergyConsumption"]}
+                """);
+            case "layout.json" -> layout = Files.writeString(invalid, """
+                {"placeholders":{"energy":42}}
+                """);
+            default -> throw new AssertionError(file);
+        }
+        assertRejected(config, report, mapping, layout, invalid, field);
+    }
+
+    private void assertRejected(PipelineConfig config, Path report, Path mapping, Path layout, Path invalid, String field) {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () ->
+            new ReportingPipelineOrchestrator(config).run(report, mapping, config.templateFile(), layout,
+                config.outputDir(), config.taxonomyRoot(), true));
+        assertTrue(error.getMessage().contains(invalid.toString()), error::getMessage);
+        assertTrue(error.getMessage().contains(field), error::getMessage);
+        assertFalse(Files.exists(config.outputDir()));
+    }
+
+    @Test
+    void ignoresInvalidScopeWhenDisabled(@TempDir Path dir) throws Exception {
+        Path scope = Files.writeString(dir.resolve("scope.json"), "{\"unknown\":true}");
+        PipelineConfig config = draftConfig(dir.resolve("output"), scope, false);
+        var result = new ReportingPipelineOrchestrator(config).run(config.inputJson(), config.mappingFile(),
+            config.templateFile(), config.layoutMap(), config.outputDir(), config.taxonomyRoot(), true);
+        assertTrue(Files.exists(result.ixbrlPath()));
     }
 
     @Test

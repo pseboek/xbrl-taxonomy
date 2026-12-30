@@ -15,14 +15,12 @@ import java.util.regex.Pattern;
 
 import static org.esrs.pipeline.ixbrl.XmlText.escapeTemplateValue;
 import static org.esrs.pipeline.ixbrl.XmlText.escapeXml;
+import org.esrs.pipeline.mapping.LayoutSnapshot;
 import org.esrs.pipeline.xbrl.context.ContextKey;
 import org.esrs.pipeline.xbrl.fact.FactBuilder;
 import org.esrs.pipeline.xbrl.fact.XbrlFact;
 import org.esrs.pipeline.xbrl.unit.UnitCatalog;
 import org.esrs.pipeline.xbrl.unit.UnitCatalog.UnitDefinition;
-
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class IxbrlEmbeddingService {
     private static final Pattern FACT_MARKER = Pattern.compile("\\{\\{(?:fact:([^{}]+)|facts:all)\\}\\}");
@@ -49,7 +47,17 @@ public class IxbrlEmbeddingService {
                         Map<ContextKey, String> contexts,
                         String schemaRefHref,
                         String esrsNamespace) throws IOException {
-        Map<String, String> placeholderToField = loadLayout(layoutMappingPath);
+        return embed(renderedTemplate, facts, LayoutSnapshot.fromPath(layoutMappingPath),
+            contexts, schemaRefHref, esrsNamespace);
+    }
+
+    public String embed(String renderedTemplate,
+                        List<XbrlFact> facts,
+                        LayoutSnapshot layout,
+                        Map<ContextKey, String> contexts,
+                        String schemaRefHref,
+                        String esrsNamespace) throws IOException {
+        Map<String, String> placeholderToField = layout.placeholderMappings();
         Map<String, StringJoiner> byField = new HashMap<>();
         for (XbrlFact fact : facts) {
             byField.computeIfAbsent(fact.field(), field -> new StringJoiner("<br />")).add(asInlineFact(fact));
@@ -236,17 +244,5 @@ public class IxbrlEmbeddingService {
         out.append("  </tbody>\n");
         out.append("</table>");
         return out.toString();
-    }
-
-    private Map<String, String> loadLayout(Path path) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode root = mapper.readTree(Files.readString(path, StandardCharsets.UTF_8));
-        JsonNode placeholders = root.path("placeholders");
-        if (!placeholders.isObject()) {
-            throw new IOException("Layout mapping must define object 'placeholders'");
-        }
-        Map<String, String> result = new HashMap<>();
-        placeholders.fields().forEachRemaining(entry -> result.put(entry.getKey(), entry.getValue().asText()));
-        return result;
     }
 }

@@ -1,9 +1,9 @@
 package org.esrs.pipeline.api;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.esrs.pipeline.model.ReportEnvelope;
+import org.esrs.pipeline.validation.InputSchema;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -13,11 +13,10 @@ public class ApiIngestionService {
 
     public ApiIngestionService() {
         this.objectMapper = new ObjectMapper()
-            .registerModule(new JavaTimeModule())
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            .registerModule(new JavaTimeModule());
     }
 
     public ReportEnvelope loadFromJson(Path inputPath) throws IOException {
-        return objectMapper.readValue(inputPath.toFile(), ReportEnvelope.class);
+        return objectMapper.treeToValue(InputSchema.REPORT.read(inputPath), ReportEnvelope.class);
     }
 }

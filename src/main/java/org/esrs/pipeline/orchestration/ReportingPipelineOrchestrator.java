@@ -14,6 +14,7 @@ import org.esrs.pipeline.config.PipelineConfig;
 import org.esrs.pipeline.ixbrl.embedding.IxbrlEmbeddingService;
 import org.esrs.pipeline.ixbrl.template.IxbrlTemplateRenderer;
 import org.esrs.pipeline.ixbrl.viewer.IxbrlViewerExporter;
+import org.esrs.pipeline.mapping.LayoutSnapshot;
 import org.esrs.pipeline.mapping.MappingRegistry;
 import org.esrs.pipeline.mapping.MappingScopeValidator;
 import org.esrs.pipeline.mapping.MappingTaxonomyValidator;
@@ -117,12 +118,11 @@ public class ReportingPipelineOrchestrator {
             skipArelle,
             failOnValidationIssues,
             requireViewerPlugin);
-        Files.createDirectories(outputDir);
-
         ReportEnvelope envelope = ingestionService.loadFromJson(inputJson);
         MappingRegistry mappingRegistry = MappingRegistry.fromPath(mappingFile);
+        LayoutSnapshot layout = LayoutSnapshot.fromPath(layoutMap);
         if (config.enforceMappingScope()) {
-            mappingScopeValidator.validate(mappingRegistry, layoutMap, config.mappingScopeFile());
+            mappingScopeValidator.validate(mappingRegistry, layout, config.mappingScopeFile());
         }
         mappingTaxonomyValidator.validate(mappingRegistry, taxonomyRoot);
 
@@ -135,6 +135,7 @@ public class ReportingPipelineOrchestrator {
             taxonomySchema.namespace()
         );
 
+        Files.createDirectories(outputDir);
         Path xbrlOut = outputDir.resolve("report-instance.xml");
         xbrlInstanceWriter.write(
             xbrlOut,
@@ -149,7 +150,7 @@ public class ReportingPipelineOrchestrator {
         String ixbrl = embeddingService.embed(
             renderedTemplate,
             facts.facts(),
-            layoutMap,
+            layout,
             contexts.contexts(),
             taxonomySchema.schemaRefHref(),
             taxonomySchema.namespace()
@@ -193,7 +194,7 @@ public class ReportingPipelineOrchestrator {
             TaxonomyVisualizationExporter.VisualizationResult visualizationResult = visualizationExporter.export(
                 mappingRegistry,
                 taxonomyRoot,
-                layoutMap,
+                layout,
                 taxonomyVisualizationOut
             );
             LOG.info("Taxonomy visualization written to {} (fields={}, concepts={}, placeholders={})",

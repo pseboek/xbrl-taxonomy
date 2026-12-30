@@ -14,13 +14,11 @@ import java.util.Map;
 import java.util.Set;
 
 import org.esrs.pipeline.model.DimensionSelection;
+import org.esrs.pipeline.validation.InputSchema;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class MappingRegistry {
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-
     private final Map<String, MappingEntry> mappingByField;
 
     private MappingRegistry(Map<String, MappingEntry> mappingByField) {
@@ -37,14 +35,9 @@ public class MappingRegistry {
             if (inputStream == null) {
                 throw new IOException("Mapping resource not found: " + resourcePath);
             }
-            return fromStream(inputStream);
+            JsonNode root = InputSchema.MAPPING.read(inputStream, resourcePath);
+            return new MappingRegistry(Collections.unmodifiableMap(parseFieldMappings(root)));
         }
-    }
-
-    private static MappingRegistry fromStream(InputStream inputStream) throws IOException {
-        JsonNode root = OBJECT_MAPPER.readTree(inputStream);
-        Map<String, MappingEntry> entries = parseFieldMappings(root);
-        return new MappingRegistry(Collections.unmodifiableMap(entries));
     }
 
     private static Map<String, MappingEntry> loadFromPath(Path mappingPath, Set<Path> visited) throws IOException {
@@ -55,10 +48,7 @@ public class MappingRegistry {
             throw new IOException("Cyclic mapping import detected: " + mappingPath);
         }
 
-        JsonNode root;
-        try (InputStream inputStream = Files.newInputStream(mappingPath)) {
-            root = OBJECT_MAPPER.readTree(inputStream);
-        }
+        JsonNode root = InputSchema.MAPPING.read(mappingPath);
 
         Map<String, MappingEntry> entries = new HashMap<>();
         JsonNode imports = root.path("imports");
@@ -75,11 +65,8 @@ public class MappingRegistry {
         return entries;
     }
 
-    private static Map<String, MappingEntry> parseFieldMappings(JsonNode root) throws IOException {
+    private static Map<String, MappingEntry> parseFieldMappings(JsonNode root) {
         JsonNode fieldMappings = root.path("fieldMappings");
-        if (!fieldMappings.isObject()) {
-            throw new IOException("fieldMappings must be an object");
-        }
 
         Map<String, MappingEntry> entries = new HashMap<>();
         Iterator<Map.Entry<String, JsonNode>> it = fieldMappings.fields();
