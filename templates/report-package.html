@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report Package Explorer · Filing Readiness Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f7;color:#153349;font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+main,header>div{max-width:70rem;margin:auto;padding:clamp(1rem,3vw,2rem)}
+header{background:#12354a;color:white;border-bottom:5px solid #31bca8}
+h1,h2,h3,p{margin:0 0 .7rem}h1{font-size:clamp(1.5rem,4vw,2.3rem)}
+header a{color:#b1ffeb}a{color:#095d66}section{margin-bottom:2rem}
+article,details{background:white;border:1px solid #cfdde4;padding:1rem;border-radius:.75rem;margin:.65rem 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.7rem}
+input,select,button{max-width:100%;font:inherit;padding:.55rem;border-radius:.4rem;border:1px solid #7493a2;background:white;color:inherit}
+button,summary{cursor:pointer}button{text-align:left;width:100%;margin-bottom:.4rem;overflow-wrap:anywhere}
+button[aria-pressed=true]{background:#085b60;color:white}
+strong{color:#056452}[data-state=Fehler]{color:#af2438}[data-state=Warnung],[data-state=Offen]{color:#864b03}
+pre{white-space:pre-wrap;max-height:28rem;overflow:auto;padding:1rem;background:#112e40;color:#e0f2ef;border-radius:.5rem}
+label{display:inline-block;max-width:100%;margin:.25rem .6rem .25rem 0}
+:focus-visible{outline:3px solid #de8100;outline-offset:3px}
+@media(min-width:48rem){.split{display:grid;grid-template-columns:1fr 2fr;gap:1rem}.split>*{min-width:0}}
+</style>
+<header><div>
+  <p id="edition"></p><h1>Filing Readiness Dashboard</h1>
+  <p>Lokale technische Momentaufnahme · keine ESEF-Prüfung oder Einreichungsfreigabe.</p>
+  <a href="#explorer">Report Package Explorer ↓</a> · <a href="results.json" download>Prüfdaten</a>
+</div></header>
+<main>
+<section>
+  <h2 id="title"></h2>
+  <label>Prüfstatus <select id="filter"><option>Alle</option><option>Fehler</option><option>Warnung</option><option>Offen</option><option>OK</option></select></label>
+  <div id="checks" class="grid" aria-live="polite"></div>
+  <details><summary id="summary"></summary><div id="log"></div></details>
+</section>
+<section id="explorer">
+  <h2>Report Package Explorer</h2>
+  <article>
+    <a id="archive" download></a><p>SHA-256 · <code id="digest"></code></p>
+    <label>Lokale Kopie vergleichen <input type="file" id="file"></label>
+    <output id="match" aria-live="polite"></output>
+  </article>
+  <div class="split">
+    <div><h3>Archivpfade</h3><div id="members"></div></div>
+    <div>
+      <p id="meta"></p>
+      <label>Zeilen filtern <input type="search" id="query" placeholder="z. B. schemaRef"></label>
+      <output id="count"></output><pre id="source" tabindex="0"></pre>
+    </div>
+  </div>
+</section>
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+const get=id=>document.getElementById(id);
+const data=JSON.parse(get("data").textContent), validation=data.validation;
+function add(parent,tag,text){
+  const node=document.createElement(tag);
+  node.textContent=text;
+  parent.append(node);
+  return node;
+}
+get("edition").textContent=`ESRS ${data.version} · ${data.checked}`;
+get("title").textContent=`Arelle: ${validation.status} · ${data.facts} Inline-Facts`;
+function filter(){
+  const container=get("checks");
+  container.replaceChildren();
+  for(const {name,status,detail} of data.checks){
+    if(!["Alle",status].includes(get("filter").value)) continue;
+    const card=add(container,"article","");
+    add(card,"strong",status).dataset.state=status;
+    add(card,"h3",name);
+    add(card,"div",detail);
+  }
+  if(!container.childElementCount) container.textContent="Keine passenden Prüfungen.";
+}
+get("filter").onchange=filter;
+filter();
+get("summary").textContent=`Arelle-Protokoll (${validation.log.length}) und Fehlercodes`;
+for(const error of validation.errors) add(get("log"),"p",String(error));
+for(const entry of validation.log) add(get("log"),"p",`${entry.level} · ${entry.code} · ${entry.message.text}`);
+get("archive").textContent=get("archive").href=data.archive;
+get("digest").textContent=data.sha256;
+get("file").onchange=async event=>{
+  const file=event.target.files[0];
+  get("match").textContent="";
+  if(!file)return;
+  try{
+    const bytes=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
+    const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+    if(file===event.target.files[0])get("match").textContent=hash===data.sha256?"Identischer SHA-256":"Abweichender SHA-256";
+  }catch{get("match").textContent="Vergleich nicht verfügbar."}
+};
+function choose(member){
+  for(const button of get("members").children) button.setAttribute("aria-pressed",button.textContent===member.path);
+  get("meta").textContent=`${member.size} Bytes · SHA-256 ${member.hash}`;
+  const lines=member.content.split("\n");
+  const input=get("query");
+  input.value="";
+  input.oninput=()=>{
+    const matches=lines.filter(line=>line.toLowerCase().includes(input.value.toLowerCase()));
+    get("count").textContent=`${matches.length} / ${lines.length} Zeilen`;
+    get("source").textContent=matches.join("\n");
+  };
+  input.oninput();
+}
+for(const member of data.files) add(get("members"),"button",member.path).onclick=()=>choose(member);
+choose(data.files[0]);
+</script>
+</html>
