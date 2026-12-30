@@ -3,13 +3,16 @@
 ## 1. Aufbau eines Hypercubes (Beispiel ESRS E1 Treibhausgasemissionen)
 
 In XBRL wird eine komplexe mehrdimensionale Tabelle als **Hypercube** über die Definition Linkbase (`*_def.xml`) abgebildet:
-1. **Primary Items (Messgrößen):** z. B. `esrs:GrossScope1GreenhouseGasEmissions` oder `esrs:GrossScope3GreenhouseGasEmissions` (Einheit: Tonnen CO₂e).
+1. **Primary Items (Messgrößen):** Im Revised Draft z. B. `esrs:AbsoluteSignificantGrossScope3GhgEmissionsGeneratedDuringTheReportingPeriod` (Einheit: Tonnen CO₂e).
 2. **Dimensions / Axes (Aufschlüsselungs-Kriterien):**
-   * *Explicit Dimensions* (feste Auswahlliste): z. B. `ScopesAxis` (`Scope1Member`, `Scope3Member`) oder `Scope3CategoriesAxis` (`PurchasedGoodsAndServicesMember`).
+   * *Explicit Dimensions* (feste Auswahlliste): z. B. `SignificantScope3GhgEmissionsCategoryGhgProtocolAxis` mit `PurchasedGoodsAndServicesMember`.
    * *Typed Dimensions* (freie unternehmensspezifische Werte): z. B. einzelne Standorte.
-3. **Hypercube (`Table`):** Der Container (z. B. `GreenhouseGasEmissionsTable`), der zulässige Kombinationen definiert.
+3. **Hypercube (`Table`):** Der Container (z. B. `GrossScope3GhgEmissionsTable`), der zulässige Kombinationen definiert.
 
 ### Minimalistisches iXBRL-Grundgerüst (`test_csrd.xhtml`)
+
+Unter `target/test_csrd.xhtml` speichern, damit der relative Schema-Verweis zum lokalen Paket passt. Nach dem Strict-Lauf mit gefülltem Cache: `arelleCmdLine --file target/test_csrd.xhtml --workOffline --validate --utr --validationExitCode`.
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml"
@@ -24,7 +27,7 @@ In XBRL wird eine komplexe mehrdimensionale Tabelle als **Hypercube** über die 
       xmlns:esrs="https://xbrl.efrag.org/taxonomy/esrs/2026-08-30"
       xml:lang="de">
 <head>
-  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Type" content="application/xhtml+xml; charset=UTF-8" />
   <title>CSRD Bericht 2026</title>
 </head>
 <body>
@@ -32,23 +35,28 @@ In XBRL wird eine komplexe mehrdimensionale Tabelle als **Hypercube** über die 
     <ix:header>
       <ix:references>
         <link:schemaRef xlink:type="simple" 
-                        xlink:href="https://xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" />
+                        xlink:href="../specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026/xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" />
       </ix:references>
       <ix:resources>
         <xbrli:context id="ctx_2026_Scope3_Cat1">
           <xbrli:entity>
             <xbrli:identifier scheme="http://standards.iso.org/iso/17442">529900T8BM49AURSDO55</xbrli:identifier>
-            <xbrli:segment>
-              <xbrldi:explicitMember dimension="esrs:Scope3CategoriesAxis">esrs:PurchasedGoodsAndServicesMember</xbrldi:explicitMember>
-            </xbrli:segment>
           </xbrli:entity>
           <xbrli:period>
             <xbrli:startDate>2026-01-01</xbrli:startDate>
             <xbrli:endDate>2026-12-31</xbrli:endDate>
           </xbrli:period>
+          <xbrli:scenario>
+            <xbrldi:explicitMember dimension="esrs:SignificantScope3GhgEmissionsCategoryGhgProtocolAxis">esrs:PurchasedGoodsAndServicesMember</xbrldi:explicitMember>
+            <xbrldi:typedMember dimension="esrs:SourceTypeTypedAxis"><esrs:esrs_TYP>Lieferantendaten</esrs:esrs_TYP></xbrldi:typedMember>
+            <xbrldi:typedMember dimension="esrs:SubsidiaryTypedAxis"><esrs:esrs_TYP>Muster GmbH</esrs:esrs_TYP></xbrldi:typedMember>
+            <xbrldi:typedMember dimension="esrs:EconomicActivityTypedAxis"><esrs:esrs_TYP>Herstellung</esrs:esrs_TYP></xbrldi:typedMember>
+            <xbrldi:typedMember dimension="esrs:OperatingSegmentsTypedAxis"><esrs:esrs_TYP>Industrie</esrs:esrs_TYP></xbrldi:typedMember>
+            <xbrldi:typedMember dimension="esrs:GeographyTypedAxis"><esrs:esrs_TYP>Europa</esrs:esrs_TYP></xbrldi:typedMember>
+          </xbrli:scenario>
         </xbrli:context>
         <xbrli:unit id="u_tonnes">
-          <xbrli:measure>utr:t</xbrli:measure>
+          <xbrli:measure>utr:tCO2e</xbrli:measure>
         </xbrli:unit>
       </ix:resources>
     </ix:header>
@@ -56,7 +64,7 @@ In XBRL wird eine komplexe mehrdimensionale Tabelle als **Hypercube** über die 
 
   <p>
     Emissionen Kategorie 1: 
-    <ix:nonFraction name="esrs:GrossScope3GreenhouseGasEmissions" 
+    <ix:nonFraction name="esrs:AbsoluteSignificantGrossScope3GhgEmissionsGeneratedDuringTheReportingPeriod"
                     contextRef="ctx_2026_Scope3_Cat1" 
                     unitRef="u_tonnes" 
                     decimals="0" 

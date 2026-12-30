@@ -4,14 +4,14 @@
 
 * **Eingabe & Pakete:** `--file=FILE` (`-f`), `--packages=FILE` (`|`-getrennt), `--import=FILE` (`-i`), `--diff=DTS` (`-d`), `--report=FILE` (`-r`).
 * **Validierung & Regulatorik:** `--validate` (`-v`), `--disclosureSystem=esef`, `--calc=c11r` (Calc 1.1 round-to-nearest), `--validateDuplicateFacts=inconsistent`, `--validateXmlOim`, `--utr`, `--reportPackage`, `--requireInlineXbrl`, `--validationExitCode` (`0` = valide, `3` = Fehler).
-* **Exporte & Viewer:** `--facts=FILE`, `--factTable=FILE`, `--concepts=FILE`, `--pre=FILE`, `--cal=FILE`, `--dim=FILE`, `--anch=FILE`, `--formulae=FILE`, `--taxonomyLang=de`, `--save-viewer=FILE` (mit `--plugins="ixbrl-viewer"`), `--saveOIMinstance=FILE` (mit `--plugins="saveOIMinstance"`), `--saveInstance=FILE` (mit `--plugins="inlineXbrlDocumentSet"`).
+* **Exporte & Viewer:** `--facts=FILE`, `--factTable=FILE`, `--concepts=FILE`, `--pre=FILE`, `--cal=FILE`, `--dim=FILE`, `--anch=FILE`, `--formulae=FILE`, `--taxonomyLang=de`, `--save-viewer=FILE` (mit `--plugins="iXBRLViewerPlugin"`), `--saveLoadableOIM=FILE` (mit `--plugins="saveLoadableOIM"`), `--saveInstance=FILE` (mit `--plugins="inlineXbrlDocumentSet"`).
 * **Formula-Engine:** `--formula=run|validate|none`, `--formulaCacheSize=-1`, `--formulaReportTimeout=300`, `--formulaAsserResultCounts`, `--formulaUnsatisfiedAsser`, `--formulaVarSetTiming`.
 * **Logging & Betrieb:** `--logFile=FILE` (`.xml` oder `logToPrint`), `--logLevel=LEVEL`, `--workOffline`, `--optionsFile=config.json`, `--webserver=127.0.0.1:8080`, `--plugins=LIST`.
 
 ### Praxis-Beispiele für die Kommandozeile
 ```cmd
-:: 1. Gatekeeper-Validierung (ESEF / CSRD) + Viewer-Generierung
-arelleCmdLine.exe --file="529900T8BM49AURSDO55-2026-12-31-de.zip" --packages="EFRAG-Revised-ESRS-Draft-2026-09-17.zip" --plugins="validate/ESEF|ixbrl-viewer" --disclosureSystem=esef --reportPackage --workOffline --validate --calc=c11r --utr --validateDuplicateFacts=inconsistent --save-viewer="viewer.html" --logFile="log.xml" --validationExitCode
+:: 1. Separates ESEF-Filing, kein ESRS-Konformitätsnachweis. Profil dem Berichtsjahr anpassen.
+arelleCmdLine.exe --file="filing.zip" --plugins="validate/ESEF|iXBRLViewerPlugin" --disclosureSystem=esef-2025 --reportPackage --workOffline --validate --calc=c11r --utr --validateDuplicateFacts=inconsistent --save-viewer="viewer.html" --logFile="log.xml" --validationExitCode
 
 :: 2. Taxonomie-Vergleich (Set 1 vs. September-Draft 2026)
 arelleCmdLine.exe --packages="Set1_2024.zip|Draft_2026.zip" --internetConnectivity=offline --file="https://xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd" --diff="https://xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" --report="vergleich.xml"
@@ -20,17 +20,17 @@ arelleCmdLine.exe --packages="Set1_2024.zip|Draft_2026.zip" --internetConnectivi
 arelleCmdLine.exe --packages="Draft_2026.zip" --workOffline --file="https://xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" --taxonomyLang=de --concepts="konzepte.csv" --dim="dimensionen.csv" --relationshipCols="Name,Namespace,LocalName,Documentation,References"
 
 :: 4. Taxonomie aus Excel bauen (Plugins: loadFromExcel & saveDTS)
-arelleCmdLine.exe --plugins="loadFromExcel|saveDTS" --packages="Draft_2026.zip" --workOffline --file="meine_extension.xlsx" --package-DTS="extension_fertig.zip"
+arelleCmdLine.exe --plugins="loadFromExcel|saveDTS" --packages="Draft_2026.zip" --workOffline --file="meine_extension.xlsx" --save-Excel-DTS-directory="extension" --package-dts
 
 :: 5. Konvertierung in xBRL-JSON (OIM)
-arelleCmdLine.exe --file="bericht.zip" --packages="Draft_2026.zip" --plugins="saveOIMinstance" --workOffline --validateXmlOim --saveOIMinstance="bericht_oim.json"
+arelleCmdLine.exe --file="output\2026-08-30\report-instance.xml" --plugins="saveLoadableOIM" --workOffline --validateXmlOim --saveLoadableOIM="bericht_oim.json" --validationExitCode
 ```
 
 ---
 
 ## 2. Open Information Model (`xBRL-JSON`) & Python-Automatisierung
 
-Das [Open Information Model 1.0](https://specifications.xbrl.org/spec-group-index-open-information-model.html) und [xBRL-JSON 1.0](https://www.xbrl.org/Specification/xbrl-json/REC-2021-10-13/xbrl-json-REC-2021-10-13.html) überführen XBRL verlustfrei in flache JSON-Objekte ohne XML-Overhead (Zahlen als Strings, Mitternachts-ISO-Zeiträume wie `"2026-01-01T00:00:00/2027-01-01T00:00:00"`):
+Das [Open Information Model 1.0](https://specifications.xbrl.org/spec-group-index-open-information-model.html) und [xBRL-JSON 1.0](https://www.xbrl.org/Specification/xbrl-json/REC-2021-10-13/xbrl-json-REC-2021-10-13.html) bilden unterstützte XBRL-Fakten ab, nicht das ursprüngliche Layout oder beliebige XML-Strukturen. Das folgende Beispiel benötigt zusätzlich `pandas`.
 
 ```python
 import json
