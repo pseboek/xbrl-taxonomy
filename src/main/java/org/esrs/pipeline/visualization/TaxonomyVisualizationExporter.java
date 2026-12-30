@@ -2,14 +2,9 @@ package org.esrs.pipeline.visualization;
 
 import java.io.IOException;
 import java.io.Writer;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -33,6 +28,10 @@ import org.esrs.pipeline.mapping.MappingRegistry;
 import org.esrs.pipeline.model.DimensionSelection;
 import org.esrs.pipeline.visualization.DimensionalAnalysis.HypercubeCube;
 import org.esrs.pipeline.visualization.DimensionalAnalysis.HypercubeMetadata;
+import org.esrs.pipeline.visualization.ExternalSchemaAnalysis.ExternalSchemaEdge;
+import org.esrs.pipeline.visualization.ExternalSchemaAnalysis.ExternalSchemaReference;
+import org.esrs.pipeline.visualization.ExternalSchemaAnalysis.ExternalSchemaSubstitution;
+import org.esrs.pipeline.visualization.ExternalSchemaAnalysis.ExternalSchemaType;
 import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationArc;
 import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationForest;
 import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationRoleGraph;
@@ -46,11 +45,6 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 public class TaxonomyVisualizationExporter {
-    private static final HttpClient EXTERNAL_SCHEMA_CLIENT = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(3))
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .build();
-    private static final String XS_NS = "http://www.w3.org/2001/XMLSchema";
     private static final Pattern XSD_ELEMENT_TAG_PATTERN = Pattern.compile("<(?:xsd|xs):element\\b[^>]*>");
     private static final Pattern XSD_NAME_ATTR_PATTERN = Pattern.compile("\\bname=\"([^\"]+)\"");
     private static final Pattern XSD_TYPE_ATTR_PATTERN = Pattern.compile("\\btype=\"([^\"]+)\"");
@@ -59,11 +53,6 @@ public class TaxonomyVisualizationExporter {
     private static final Pattern FORMULA_ESRS_QNAME_PATTERN = Pattern.compile("\\besrs:[A-Za-z0-9_]+");
     private static final Pattern SLUG_SEPARATOR = Pattern.compile("[^a-z0-9]+");
     private static final Pattern SLUG_BOUNDARY = Pattern.compile("^-+|-+$");
-    private static final Pattern NUMERIC_TYPE = Pattern.compile(".*(decimal|integer|int|long|short|byte|double|float|number|amount|percent).*");
-    private static final Pattern DATE_TYPE = Pattern.compile(".*(date|time|year|duration).*");
-    private static final Pattern BOOLEAN_TYPE = Pattern.compile(".*(boolean|bool).*");
-    private static final Pattern REFERENCE_TYPE = Pattern.compile(".*(qname|uri|href|reference).*");
-    private static final Pattern TEXT_TYPE = Pattern.compile(".*(string|text|token|normalized).*");
 
     public VisualizationResult export(MappingRegistry mappingRegistry,
                                       Path taxonomyRoot,
@@ -253,7 +242,7 @@ public class TaxonomyVisualizationExporter {
         Map<String, Set<String>> formulaConceptsByFileRaw = new TreeMap<>();
         Map<String, TaxonomyConcept> taxonomyConceptsByQname = new TreeMap<>();
         DimensionalAnalysis dimensions = new DimensionalAnalysis();
-        Map<String, ExternalSchemaReference> externalSchemaReferencesByNamespace = new TreeMap<>();
+        ExternalSchemaAnalysis schemas = new ExternalSchemaAnalysis();
 
         try (Stream<Path> stream = Files.walk(taxonomyBase)) {
             for (Path file : stream.filter(Files::isRegularFile).toList()) {
@@ -266,7 +255,7 @@ public class TaxonomyVisualizationExporter {
                     collectTaxonomyConceptsFromText(xsdText, taxonomyConceptsByQname);
                     collectHrefTargetsFromText(xsdText, hrefTargets);
                     collectEnumerationConceptsFromText(xsdText, taxonomyEnumerationsByConcept);
-                    collectExternalSchemaReferences(file, xsdText, externalSchemaReferencesByNamespace);
+                    schemas.collectReferences(file, xsdText);
                     continue;
                 }
 
@@ -275,7 +264,7 @@ public class TaxonomyVisualizationExporter {
                 }
 
                 String xmlText = Files.readString(file, StandardCharsets.UTF_8);
-                collectExternalSchemaReferences(file, xmlText, externalSchemaReferencesByNamespace);
+                schemas.collectReferences(file, xmlText);
                 String layer = detectLayer(fileName);
                 fileCountByLayer.merge(layer, 1L, Long::sum);
 
@@ -367,12 +356,7 @@ public class TaxonomyVisualizationExporter {
         for (Map.Entry<String, Set<String>> entry : formulaConceptsByFileRaw.entrySet()) {
             formulaConceptsByFile.put(entry.getKey(), new ArrayList<>(entry.getValue()));
         }
-        List<ExternalSchemaReference> externalSchemaReferences = externalSchemaReferencesByNamespace.values().stream()
-            .sorted(Comparator.comparing(ExternalSchemaReference::namespace).thenComparing(ExternalSchemaReference::schemaLocation))
-            .toList();
-        ExternalSchemaAnalysis externalSchemaAnalysis = analyzeExternalSchemas(externalSchemaReferences);
-        List<ExternalSchemaType> mergedTypes = mergeExternalSchemaTypes(externalSchemaAnalysis.types(), taxonomyBase);
-        List<ExternalSchemaSubstitution> substitutions = mergeExternalSchemaSubstitutions(externalSchemaAnalysis.substitutions(), taxonomyBase);
+        ExternalSchemaAnalysis.Inventory inventory = schemas.analyze(taxonomyBase);
 
         return new TaxonomyMetadata(
             xsdElementCount,
@@ -386,10 +370,10 @@ public class TaxonomyVisualizationExporter {
             formulaConceptsByFile,
             hypercubeMetadata,
             domainMembersByDomain,
-            externalSchemaReferences,
-            mergedTypes,
-            externalSchemaAnalysis.edges(),
-            substitutions,
+            inventory.references(),
+            inventory.types(),
+            inventory.edges(),
+            inventory.substitutions(),
             taxonomyConceptsByQname
         );
     }
@@ -446,365 +430,6 @@ public class TaxonomyVisualizationExporter {
         while (matcher.find()) {
             concepts.add(matcher.group());
         }
-    }
-
-    private void collectExternalSchemaReferences(Path file,
-                                                String xsdText,
-                                                Map<String, ExternalSchemaReference> externalSchemaReferencesByNamespace) {
-        if (xsdText == null || xsdText.isBlank()) {
-            return;
-        }
-
-        Matcher xmlnsMatcher = Pattern.compile("xmlns(?::([A-Za-z0-9_-]+))?=\"([^\"]+)\"").matcher(xsdText);
-        while (xmlnsMatcher.find()) {
-            String namespace = xmlnsMatcher.group(2).trim();
-            if (namespace == null || namespace.isBlank()) {
-                continue;
-            }
-            if (namespace.startsWith("http://www.w3.org/2001/XMLSchema")
-                || namespace.startsWith("https://xbrl.efrag.org/taxonomy/esrs/")
-                || namespace.startsWith("http://www.efrag.org/esrs")) {
-                continue;
-            }
-            String defaultHint = inferSchemaLocationHint(namespace);
-            externalSchemaReferencesByNamespace.computeIfAbsent(namespace, key -> new ExternalSchemaReference(
-                namespace,
-                defaultHint,
-                classifyExternalSchema(namespace),
-                file.getFileName().toString()
-            ));
-        }
-
-        Matcher schemaLocationMatcher = Pattern.compile("(?:<xsd:import|<xs:import|<xsd:include|<xs:include)[^>]*schemaLocation=\"([^\"]+)\"[^>]*>").matcher(xsdText);
-        while (schemaLocationMatcher.find()) {
-            String schemaLocation = schemaLocationMatcher.group(1).trim();
-            if (schemaLocation == null || schemaLocation.isBlank()) {
-                continue;
-            }
-            String namespace = namespaceForSchemaLocation(schemaLocation);
-            if (namespace == null || namespace.isBlank()) {
-                continue;
-            }
-            externalSchemaReferencesByNamespace.computeIfAbsent(namespace, key -> new ExternalSchemaReference(
-                namespace,
-                schemaLocation,
-                classifyExternalSchema(namespace),
-                file.getFileName().toString()
-            ));
-        }
-    }
-
-    private List<ExternalSchemaType> mergeExternalSchemaTypes(List<ExternalSchemaType> externalTypes, Path taxonomyBase) {
-        Map<String, ExternalSchemaType> uniqueTypes = new TreeMap<>();
-        if (externalTypes != null) {
-            for (ExternalSchemaType type : externalTypes) {
-                uniqueTypes.putIfAbsent(type.namespace() + "|" + type.name(), type);
-            }
-        }
-
-        if (taxonomyBase != null && Files.exists(taxonomyBase)) {
-            try (Stream<Path> stream = Files.walk(taxonomyBase)) {
-                for (Path file : stream.filter(Files::isRegularFile).filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".xsd")).toList()) {
-                    try {
-                        String xsdText = Files.readString(file, StandardCharsets.UTF_8);
-                        Document document = parseXmlText(xsdText, file.toString());
-                        String targetNamespace = document.getDocumentElement().getAttribute("targetNamespace");
-                        if (targetNamespace == null || targetNamespace.isBlank()) {
-                            targetNamespace = file.toUri().toString();
-                        }
-                        List<ExternalSchemaType> localTypes = new ArrayList<>();
-                        collectExternalSchemaTypes(document, targetNamespace, file.toString(), localTypes, new ArrayList<>());
-                        for (ExternalSchemaType type : localTypes) {
-                            uniqueTypes.putIfAbsent(type.namespace() + "|" + type.name(), type);
-                        }
-                    } catch (IOException ignored) {
-                        // ignore malformed local schema files for the overview
-                    }
-                }
-            } catch (IOException ignored) {
-                // ignore walk failures for the overview
-            }
-        }
-
-        List<ExternalSchemaType> merged = new ArrayList<>(uniqueTypes.values());
-        merged.sort(Comparator.comparing(ExternalSchemaType::namespace).thenComparing(ExternalSchemaType::name));
-        return merged;
-    }
-
-    private List<ExternalSchemaSubstitution> mergeExternalSchemaSubstitutions(List<ExternalSchemaSubstitution> externalSubstitutions,
-                                                                                Path taxonomyBase) {
-        Map<String, ExternalSchemaSubstitution> unique = new TreeMap<>();
-        if (externalSubstitutions != null) {
-            for (ExternalSchemaSubstitution substitution : externalSubstitutions) {
-                unique.putIfAbsent(substitution.namespace() + "|" + substitution.element() + "|" + substitution.substitutionGroup(), substitution);
-            }
-        }
-        if (taxonomyBase != null && Files.exists(taxonomyBase)) {
-            try (Stream<Path> stream = Files.walk(taxonomyBase)) {
-                for (Path file : stream.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".xsd")).toList()) {
-                    try {
-                        Document document = parseXmlText(Files.readString(file, StandardCharsets.UTF_8), file.toString());
-                        String namespace = document.getDocumentElement().getAttribute("targetNamespace");
-                        List<ExternalSchemaSubstitution> local = new ArrayList<>();
-                        collectExternalSchemaSubstitutions(document.getElementsByTagNameNS(XS_NS, "element"), namespace, file.toString(), local);
-                        for (ExternalSchemaSubstitution substitution : local) {
-                            unique.putIfAbsent(substitution.namespace() + "|" + substitution.element() + "|" + substitution.substitutionGroup(), substitution);
-                        }
-                    } catch (IOException ignored) {
-                        // ignore malformed local schema files for the overview
-                    }
-                }
-            } catch (IOException ignored) {
-                // ignore walk failures for the overview
-            }
-        }
-        return new ArrayList<>(unique.values());
-    }
-
-    private ExternalSchemaAnalysis analyzeExternalSchemas(List<ExternalSchemaReference> references) {
-        List<ExternalSchemaType> types = new ArrayList<>();
-        List<ExternalSchemaEdge> edges = new ArrayList<>();
-        List<ExternalSchemaSubstitution> substitutions = new ArrayList<>();
-        Map<String, String> responseCache = new HashMap<>();
-        for (ExternalSchemaReference reference : references) {
-            String location = reference.schemaLocation();
-            if (location == null || !location.startsWith("http")) {
-                continue;
-            }
-            String xsdText = responseCache.get(location);
-            String status = "loaded";
-            if (xsdText == null) {
-                try {
-                    HttpRequest request = HttpRequest.newBuilder(URI.create(location))
-                        .timeout(Duration.ofSeconds(5))
-                        .header("Accept", "application/xml, text/xml, */*")
-                        .GET()
-                        .build();
-                    HttpResponse<String> response = EXTERNAL_SCHEMA_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                    if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                        xsdText = response.body();
-                        responseCache.put(location, xsdText);
-                    } else {
-                        status = "HTTP " + response.statusCode();
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    status = "interrupted";
-                } catch (IOException | IllegalArgumentException e) {
-                    status = "unavailable";
-                }
-            }
-            if (xsdText == null || xsdText.isBlank()) {
-                types.add(new ExternalSchemaType(reference.namespace(), "(Schema nicht geladen)", "unbekannt", "-", location, "-", status));
-                continue;
-            }
-            try {
-                Document document = parseXmlText(xsdText, location);
-                Element root = document.getDocumentElement();
-                String targetNamespace = root.getAttribute("targetNamespace");
-                if (targetNamespace == null || targetNamespace.isBlank()) targetNamespace = reference.namespace();
-                collectExternalSchemaEdges(document, targetNamespace, location, edges);
-                collectExternalSchemaTypes(document, targetNamespace, location, types, substitutions);
-            } catch (IOException e) {
-                types.add(new ExternalSchemaType(reference.namespace(), "(XSD nicht parsebar)", "unbekannt", "-", location, "-", "parse error"));
-            }
-        }
-        Map<String, ExternalSchemaType> uniqueTypes = new TreeMap<>();
-        for (ExternalSchemaType type : types) {
-            uniqueTypes.putIfAbsent(type.namespace() + "|" + type.name(), type);
-        }
-        Map<String, ExternalSchemaEdge> uniqueEdges = new TreeMap<>();
-        for (ExternalSchemaEdge edge : edges) {
-            uniqueEdges.putIfAbsent(edge.source() + "|" + edge.target() + "|" + edge.relation(), edge);
-        }
-        List<ExternalSchemaType> deduplicatedTypes = new ArrayList<>(uniqueTypes.values());
-        List<ExternalSchemaEdge> deduplicatedEdges = new ArrayList<>(uniqueEdges.values());
-        Map<String, ExternalSchemaSubstitution> uniqueSubstitutions = new TreeMap<>();
-        for (ExternalSchemaSubstitution substitution : substitutions) {
-            uniqueSubstitutions.putIfAbsent(substitution.namespace() + "|" + substitution.element() + "|" + substitution.substitutionGroup(), substitution);
-        }
-        List<ExternalSchemaSubstitution> deduplicatedSubstitutions = new ArrayList<>(uniqueSubstitutions.values());
-        deduplicatedTypes.sort(Comparator.comparing(ExternalSchemaType::namespace).thenComparing(ExternalSchemaType::name));
-        deduplicatedEdges.sort(Comparator.comparing(ExternalSchemaEdge::source).thenComparing(ExternalSchemaEdge::target));
-        deduplicatedSubstitutions.sort(Comparator.comparing(ExternalSchemaSubstitution::substitutionGroup)
-            .thenComparing(ExternalSchemaSubstitution::namespace).thenComparing(ExternalSchemaSubstitution::element));
-        return new ExternalSchemaAnalysis(deduplicatedTypes, deduplicatedEdges, deduplicatedSubstitutions);
-    }
-
-    private void collectExternalSchemaTypes(Document document,
-                                             String namespace,
-                                             String source,
-                                             List<ExternalSchemaType> types,
-                                             List<ExternalSchemaSubstitution> substitutions) {
-        collectExternalSchemaTypeNodes(document.getElementsByTagNameNS(XS_NS, "simpleType"), namespace, source, types, false);
-        collectExternalSchemaTypeNodes(document.getElementsByTagNameNS(XS_NS, "complexType"), namespace, source, types, true);
-        collectExternalSchemaElementNodes(document.getElementsByTagNameNS(XS_NS, "element"), namespace, source, types);
-        collectExternalSchemaSubstitutions(document.getElementsByTagNameNS(XS_NS, "element"), namespace, source, substitutions);
-    }
-
-    private void collectExternalSchemaTypes(Document document,
-                                             String namespace,
-                                             String source,
-                                             List<ExternalSchemaType> types) {
-        collectExternalSchemaTypes(document, namespace, source, types, new ArrayList<>());
-    }
-
-    private void collectExternalSchemaTypeNodes(NodeList nodes,
-                                                String namespace,
-                                                String source,
-                                                List<ExternalSchemaType> types,
-                                                boolean complex) {
-        for (int i = 0; i < nodes.getLength(); i++) {
-            Element typeElement = (Element) nodes.item(i);
-            String name = typeElement.getAttribute("name");
-            if (name == null || name.isBlank()) continue;
-            NodeList restrictions = typeElement.getElementsByTagNameNS(XS_NS, "restriction");
-            NodeList extensions = typeElement.getElementsByTagNameNS(XS_NS, "extension");
-            String base = restrictions.getLength() > 0 ? ((Element) restrictions.item(0)).getAttribute("base")
-                : extensions.getLength() > 0 ? ((Element) extensions.item(0)).getAttribute("base") : "-";
-            NodeList enumerations = typeElement.getElementsByTagNameNS(XS_NS, "enumeration");
-            String facets = enumerations.getLength() > 0 ? "enumeration(" + enumerations.getLength() + ")" : collectFacetSummary(typeElement);
-            String category = classifyExternalType(name, base, complex, enumerations.getLength() > 0);
-            types.add(new ExternalSchemaType(namespace, name, category, base, source, facets, "loaded"));
-        }
-    }
-
-    private void collectExternalSchemaElementNodes(NodeList nodes,
-                                                  String namespace,
-                                                  String source,
-                                                  List<ExternalSchemaType> types) {
-        for (int i = 0; i < nodes.getLength(); i++) {
-            Element element = (Element) nodes.item(i);
-            String name = element.getAttribute("name");
-            if (name == null || name.isBlank()) continue;
-            String type = element.getAttribute("type");
-            String substitutionGroup = element.getAttribute("substitutionGroup");
-            String base = (!type.isBlank()) ? type : (!substitutionGroup.isBlank()) ? substitutionGroup : "-";
-            String category = classifyExternalType(name, base, false, false);
-            if (!substitutionGroup.isBlank()) {
-                category = "element/substitution";
-            } else if (!type.isBlank()) {
-                category = "element";
-            }
-            String facets = element.hasAttribute("abstract") && Boolean.parseBoolean(element.getAttribute("abstract")) ? "abstract" : "-";
-            types.add(new ExternalSchemaType(namespace, name, category, base, source, facets, "loaded"));
-        }
-    }
-
-    private void collectExternalSchemaSubstitutions(NodeList nodes,
-                                                     String namespace,
-                                                     String source,
-                                                     List<ExternalSchemaSubstitution> substitutions) {
-        for (int i = 0; i < nodes.getLength(); i++) {
-            Element element = (Element) nodes.item(i);
-            String substitutionGroup = element.getAttribute("substitutionGroup");
-            if (substitutionGroup == null || substitutionGroup.isBlank()) continue;
-            substitutions.add(new ExternalSchemaSubstitution(
-                namespace,
-                element.getAttribute("name"),
-                element.getAttribute("type"),
-                substitutionGroup,
-                Boolean.parseBoolean(element.getAttribute("abstract")),
-                source
-            ));
-        }
-    }
-
-    private String collectFacetSummary(Element typeElement) {
-        List<String> facets = new ArrayList<>();
-        for (String facet : List.of("length", "minLength", "maxLength", "pattern", "minInclusive", "maxInclusive", "fractionDigits")) {
-            if (typeElement.getElementsByTagNameNS(XS_NS, facet).getLength() > 0) facets.add(facet);
-        }
-        return facets.isEmpty() ? "-" : String.join(", ", facets);
-    }
-
-    private String classifyExternalType(String name, String base, boolean complex, boolean enumeration) {
-        String value = (name + " " + base).toLowerCase(Locale.ROOT);
-        if (enumeration) return "enumeration";
-        if (NUMERIC_TYPE.matcher(value).matches()) return "numerisch";
-        if (DATE_TYPE.matcher(value).matches()) return "datum/zeit";
-        if (BOOLEAN_TYPE.matcher(value).matches()) return "boolean";
-        if (REFERENCE_TYPE.matcher(value).matches()) return "referenz/qname";
-        if (complex) return "komplex";
-        if (TEXT_TYPE.matcher(value).matches()) return "string/text";
-        return "unbekannt";
-    }
-
-    private void collectExternalSchemaEdges(Document document,
-                                             String sourceNamespace,
-                                             String source,
-                                             List<ExternalSchemaEdge> edges) {
-        for (String localName : List.of("import", "include")) {
-            NodeList nodes = document.getElementsByTagNameNS(XS_NS, localName);
-            for (int i = 0; i < nodes.getLength(); i++) {
-                Element element = (Element) nodes.item(i);
-                String target = element.getAttribute("namespace");
-                if (target == null || target.isBlank()) target = element.getAttribute("schemaLocation");
-                if (target != null && !target.isBlank()) edges.add(new ExternalSchemaEdge(sourceNamespace, target, localName, source));
-            }
-        }
-    }
-
-    private Document parseXmlText(String xml, String source) throws IOException {
-        return TaxonomySource.parseXmlText(xml, "external schema: " + source);
-    }
-
-    private String inferSchemaLocationHint(String namespace) {
-        if (namespace == null || namespace.isBlank()) {
-            return "-";
-        }
-        if (namespace.contains("/dtr/type/")) {
-            return "https://www.xbrl.org/dtr/type/2022-03-31/types.xsd";
-        }
-        if (namespace.contains("/2003/linkbase")) {
-            return "https://www.xbrl.org/2003/xbrl-linkbase-2003-12-31.xsd";
-        }
-        if (namespace.contains("/1999/xlink")) {
-            return "https://www.w3.org/1999/xlink.xsd";
-        }
-        if (namespace.contains("/2005/xbrldt")) {
-            return "http://www.xbrl.org/2005/xbrldt-2005.xsd";
-        }
-        return "-";
-    }
-
-    private String classifyExternalSchema(String namespace) {
-        if (namespace == null || namespace.isBlank()) {
-            return "external";
-        }
-        if (namespace.contains("/dtr/type/")) {
-            return "DTR type namespace";
-        }
-        if (namespace.contains("/2003/linkbase")) {
-            return "XBRL linkbase namespace";
-        }
-        if (namespace.contains("/1999/xlink")) {
-            return "XLink namespace";
-        }
-        if (namespace.contains("/2005/xbrldt")) {
-            return "XBRL dimensions namespace";
-        }
-        return "external schema reference";
-    }
-
-    private String namespaceForSchemaLocation(String schemaLocation) {
-        if (schemaLocation == null || schemaLocation.isBlank()) {
-            return null;
-        }
-        if (schemaLocation.contains("dtr/type/2022-03-31")) {
-            return "http://www.xbrl.org/dtr/type/2022-03-31";
-        }
-        if (schemaLocation.contains("xbrl-linkbase-2003") || schemaLocation.contains("/2003/linkbase")) {
-            return "http://www.xbrl.org/2003/linkbase";
-        }
-        if (schemaLocation.contains("1999/xlink")) {
-            return "http://www.w3.org/1999/xlink";
-        }
-        if (schemaLocation.contains("xbrldt")) {
-            return "http://xbrl.org/2005/xbrldt";
-        }
-        return null;
     }
 
     private void collectEnumerationConceptsFromText(String xsdText,
@@ -5817,40 +5442,6 @@ public class TaxonomyVisualizationExporter {
     private record TaxonomyEnumeration(boolean multiValued,
                                        String domain,
                                        String linkrole) {
-    }
-
-    private record ExternalSchemaReference(String namespace,
-                                           String schemaLocation,
-                                           String kind,
-                                           String source) {
-    }
-
-    private record ExternalSchemaType(String namespace,
-                                      String name,
-                                      String category,
-                                      String base,
-                                      String source,
-                                      String facets,
-                                      String status) {
-    }
-
-    private record ExternalSchemaSubstitution(String namespace,
-                                              String element,
-                                              String type,
-                                              String substitutionGroup,
-                                              boolean abstractElement,
-                                              String source) {
-    }
-
-    private record ExternalSchemaEdge(String source,
-                                      String target,
-                                      String relation,
-                                      String location) {
-    }
-
-    private record ExternalSchemaAnalysis(List<ExternalSchemaType> types,
-                                          List<ExternalSchemaEdge> edges,
-                                          List<ExternalSchemaSubstitution> substitutions) {
     }
 
     public record VisualizationResult(Path outputPath,
