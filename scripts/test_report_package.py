@@ -52,6 +52,16 @@ class ReportPackageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 rp.write_package(rp.ROOT, name, INPUT)
 
+    def test_dashboard_keeps_validation_failures_and_escapes_data(self):
+        with TemporaryDirectory(dir=rp.ROOT) as directory:
+            target = rp.Path(directory)
+            result = dict(files=[dict(path="example")], facts=1, schema="test",
+                          validation=dict(status="Fehler", models=0, facts=0, log=["</script><script>"]))
+            rp.publish(target, result)
+            self.assertNotIn("</script><script>", (target / "index.html").read_text("utf8"))
+            checks = json.loads((target / "results.json").read_text("utf8"))["checks"]
+            self.assertIn("Fehler", [check["status"] for check in checks])
+
     @patch.object(rp, "Session")
     def test_validator_does_not_infer_success_from_exit_alone(self, session):
         run = session.return_value.__enter__.return_value

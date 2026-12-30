@@ -1,7 +1,7 @@
 """Export a standalone Inline Report Package from a generated ESRS example."""
 
 import argparse
-from datetime import date
+from datetime import date, datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -159,6 +159,28 @@ def validate_offline(archive, version, expected):
     return validate(archive, taxonomy, expected)
 
 
+def publish(target, result):
+    files = result["files"]
+    validation = result["validation"]
+    longest = max(len(file["path"]) for file in files)
+    result["checked"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    result["checks"] = [
+        dict(name="Paketstruktur", status="OK",
+             detail=f"{len(files)} ZIP-Einträge bytegenau zurückgelesen · {longest} / 128 Zeichen · {TYPE}"),
+        dict(name="Berichtsressourcen", status="OK",
+             detail="XHTML und CSS gegen das lokale Positivprofil geprüft. Einzige Schema-Referenz: "
+                    + result["schema"]),
+        dict(name="Arelle · offline · c11r", status=validation["status"],
+             detail=f'{validation["models"]} Modell(e) · {validation["facts"]} von {result["facts"]} Facts geladen.'),
+        dict(name="Fachliche Freigabe", status="Offen",
+             detail="Sichtprüfung, inhaltliche Vollständigkeit und Vorgaben der Annahmestelle separat klären."),
+    ]
+    payload = json.dumps(result, indent=2)
+    (target / "results.json").write_text(payload, "utf8")
+    template = (ROOT / "templates" / "report-package.html").read_text("utf8")
+    (target / "index.html").write_text(template.replace("{{data}}", payload.replace("<", "\\u003c")), "utf8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", choices=SCHEMAS, default="2023-12-22")
@@ -179,7 +201,7 @@ def main():
         validation = dict(status="Fehler", models=0, facts=0, errors=[str(exc)], log=[])
     result = dict(archive=archive.name, sha256=digest, files=files, version=args.date,
                   schema=uri, facts=facts, validation=validation)
-    (target / "results.json").write_text(json.dumps(result, indent=2), "utf8")
+    publish(target, result)
     print(archive, digest, "Arelle:", validation["status"])
     return int(validation["status"] == "Fehler")
 

@@ -69,3 +69,20 @@ df = pd.DataFrame(rows)
 * [ ] **Hidden & Enumerations:** `enum2`-URIs alphabetisch sortiert in `ix:hidden` ablegen und im Body per `style="-esef-ix-hidden: id;"` verknüpfen.
 * [ ] **Paketierung:** Ordnerstruktur `{LEI}-{YYYY-MM-DD}-{lang}/{META-INF,reports}` einhalten; Pfadlänge < 128 Zeichen; keinerlei externe Links oder Skripte.
 * [ ] **Qualitätssicherung & Abgabe:** Arelle-Gatekeeper-Check (`--disclosureSystem=esef --validate --calc=c11r --utr`), Sichtprüfung im `ixbrl-viewer`, DE/EN-Konsistenzabgleich, SHA-256-Hash für den Prüfer und Upload beim Unternehmensregister.
+
+## 5. Report Package Explorer und Filing Readiness Dashboard
+
+Nach der Erzeugung der ESRS-Beispiele mit der Python-Umgebung aus `requirements.txt`:
+
+```powershell
+python -B scripts\report_package.py --date 2023-12-22
+python -B scripts\report_package.py --date 2026-08-30
+python -B -m unittest discover -s scripts -p test_report_package.py
+```
+
+`--date` wählt die Taxonomie, **nicht** das Berichtsjahr. Standardquelle ist `output/<Datum>/report-ixbrl.xhtml`; alternativ `--input <XHTML>`. Nur vertrauenswürdige, vom Projekt generierte Berichte verwenden. Pro Version ein eigenes Zielverzeichnis (`--output <Verzeichnis>`, standardmäßig `output/<Datum>/report-package`) verwenden: Bei gleicher Entity, Sprache und gleichem Periodenende sind die Paketnamen identisch.
+
+* Das separate ZIP-Archiv mit Endung `.xbri` folgt dem Inline-Profil von [Report Package 1.0](https://www.xbrl.org/Specification/report-package/REC-2023-09-22/report-package-REC-2023-09-22.html). Unter `<Entity>-<letztes Periodenende>-<Sprache>` stehen nur `META-INF/reportPackage.json` und `reports/report.xhtml`. Die Entity wird auf das 20-stellige Format geprüft, nicht im LEI-Register. Die ursprüngliche XHTML-Datei bleibt unverändert.
+* Der Export entfernt das bekannte `assets/report.js`, bettet das Projekt-CSS ein und erlaubt nur die unterstützten Elemente, Attribute und CSS-Funktionen. Unbekannte Ressourcen und Pfade über 128 Zeichen werden abgewiesen. Die kanonische HTTPS-`schemaRef` identifiziert die EFRAG-Taxonomie, sie ist kein anklickbarer Weblink. Das Archiv enthält **keine** Basistaxonomie. Arelle lädt das Archiv offline mit dem aus `specifications` erzeugten lokalen Taxonomiepaket unter `cache/`. Bei anderen Empfängern müssen die passende Taxonomie und transitive Abhängigkeiten ebenfalls verfügbar sein.
+* `index.html` lokal öffnen: Prüfstatus filtern, Arelle-Protokoll aufklappen, Archivmitglieder auswählen, Quelltextzeilen suchen und eine lokale Kopie per SHA-256 vergleichen. `*.xbri.sha256` enthält die Prüfsumme der fertigen Archivbytes, keine Signatur. HTML und `results.json` enthalten Berichtsinhalt und ggf. lokale Pfade. Weder sie noch der Cache gehören ins Filing.
+* Exitcode 2: Export abgebrochen, ggf. noch vorhandene Ausgaben früherer Läufe nicht verwenden. Exitcode 1: Arelle-Fehler, fehlendes Modell oder abweichende Fact-Anzahl; Archiv nur zur Diagnose. Exitcode 0: keine solchen Fehler, Warnungen separat prüfen. Die Prüfung umfasst Arelle-Standardvalidierung mit `c11r`, **kein** ESEF-Disclosure-System, keine fachliche Vollständigkeitsprüfung und keine Bestätigung der Annahme durch ein Register.
