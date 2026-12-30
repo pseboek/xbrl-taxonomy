@@ -185,6 +185,10 @@ class TaxonomyVisualizationExporterTest {
 
         String graph = Files.readString(graphHtml, StandardCharsets.UTF_8);
         assertTrue(graph.contains("layer-toggle"));
+        assertTrue(graph.contains("const edges=["));
+        assertTrue(graph.contains("const nodeMeta={"));
+        assertTrue(graph.contains("window.addEventListener('DOMContentLoaded',drawGraph);\n</script>"));
+        assertTrue(graph.contains("`hsl(${hue} ${sat}% ${lig}%)`"));
 
         String layer = Files.readString(layerHtml, StandardCharsets.UTF_8);
         assertTrue(layer.contains("Unterelemente einblenden"));
