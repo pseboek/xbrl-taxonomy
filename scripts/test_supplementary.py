@@ -1,5 +1,7 @@
 """Synthetic local taxonomy packages; no official packages or network required."""
 
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 from pathlib import Path
 from shutil import rmtree
@@ -8,6 +10,8 @@ import sys
 import unittest
 from uuid import uuid4
 from zipfile import ZipFile
+
+import supplementary
 
 
 def package(root, name):
@@ -96,6 +100,59 @@ class ProfileTests(unittest.TestCase):
         code, data = self.run_cli("--vsme", package(self.root, "vsme"), "--report", self.report(vsme="bad"))
         self.assertEqual(1, code)
         self.assertTrue(data["findings"])
+
+    def test_rejects_incomplete_package_manifests(self):
+        path = self.root / "invalid.zip"
+        for manifest, message in [
+            (None, "Expected one package manifest"),
+            ("<taxonomyPackage/>", "Missing taxonomy package identifier or entry points"),
+            ('<taxonomyPackage xmlns="http://xbrl.org/2016/taxonomy-package">'
+             '<entryPoints><entryPoint><entryPointDocument/></entryPoint></entryPoints>'
+             '</taxonomyPackage>', "Missing entry point document"),
+        ]:
+            with self.subTest(message=message):
+                with ZipFile(path, "w") as archive:
+                    if manifest:
+                        archive.writestr("profile/META-INF/taxonomyPackage.xml", manifest)
+                with self.assertRaisesRegex(ValueError, message):
+                    supplementary.discover(path)
+
+    def test_schema_is_not_a_report(self):
+        source = package(self.root, "vsme")
+        schema = self.root / "main.xsd"
+        with ZipFile(source) as archive:
+            schema.write_bytes(archive.read("vsme/schemas/main.xsd"))
+        code, data = self.run_cli("--vsme", source, "--report", schema)
+        self.assertEqual(1, code)
+        self.assertFalse(data["passed"])
+        self.assertIn("Expected one loaded XBRL or inline report", data["error"])
+
+    def test_rejects_invalid_profile_and_report_inputs(self):
+        source = package(self.root, "vsme")
+        args = ["--vsme", source]
+        for options, message in [
+            ([*args, "--esrs", source], "--esrs requires --article8"),
+            ([*args, "--mapping", "fields.json"], "--mapping requires --report"),
+            (["--article8", source, "--esrs", source], "Use distinct packages"),
+            ([*args, "--report", str(self.root / "missing.xbrl")], "missing.xbrl"),
+        ]:
+            with self.subTest(options=options), redirect_stderr(StringIO()) as stderr:
+                with self.assertRaises(SystemExit) as error:
+                    supplementary.main(options)
+                self.assertEqual(2, error.exception.code)
+                self.assertIn(message, stderr.getvalue())
+
+    def test_rejects_empty_mapping_wrong_profile_and_prefixed_name(self):
+        mapping = self.root / "mapping.json"
+        for fields, message in [
+            ({}, "non-empty fieldMappings"),
+            ({"x": {"profile": "esrs", "concept": "{urn:test}Metric"}}, "selected profile"),
+            ({"x": {"profile": "vsme", "concept": "vsme:Metric"}}, "Clark QName"),
+        ]:
+            with self.subTest(fields=fields):
+                mapping.write_text(json.dumps({"fieldMappings": fields}), "utf8")
+                with self.assertRaisesRegex(ValueError, message):
+                    supplementary.read_mapping(mapping, {"vsme"})
 
     def test_unresolved_reference_fails_offline_even_with_profile_fact(self):
         report = self.report(vsme="true", unknown=None)
