@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class PipelineConfigTest {
     @Test
@@ -78,6 +79,57 @@ class PipelineConfigTest {
             root.resolve("specifications/Revised-ESRS-Draft-XBRL-Taxonomy-September-2026"),
             config.taxonomyRoot()
         );
+    }
+
+    @Test
+    void shouldApplyPathOverridesWithoutLosingDraftDefaults() throws Exception {
+        Path root = Path.of(".").toAbsolutePath().normalize();
+        PipelineConfig config = PipelineConfig.load(root, Map.of(
+            "PIPELINE_PROFILE", "Draft",
+            "PIPELINE_INPUT_JSON", "custom/input.json",
+            "PIPELINE_TEMPLATE_FILE", "custom/template.xhtml",
+            "PIPELINE_OUTPUT_DIR", root.resolve("exports").toString()
+        ));
+
+        assertEquals(root.resolve("custom/input.json"), config.inputJson());
+        assertEquals(root.resolve("custom/template.xhtml"), config.templateFile());
+        assertEquals(root.resolve("exports"), config.outputDir());
+        assertEquals(root.resolve("mapping/map-esrs-2026-08-30.json"), config.mappingFile());
+    }
+
+    @Test
+    void shouldUseDefaultBundleForBlankVersionAndValidateRequiredViewer(@TempDir Path root) throws Exception {
+        Path command = root.resolve("arelle/arelle-win-2.48.1/arelleCmdLine.exe");
+        Files.createDirectories(command.getParent());
+        Files.createFile(command);
+        PipelineConfig config = PipelineConfig.load(root, Map.of(
+            "ARELLE_VERSION", " ", "SKIP_ARELLE", "false", "REQUIRE_VIEWER_PLUGIN", "true"
+        ));
+
+        assertEquals(command.toString(), config.arelleCommand());
+        config.validate();
+    }
+
+    @Test
+    void shouldRejectBlankRequiredViewerEvenWhenSkippingArelle() throws Exception {
+        PipelineConfig config = PipelineConfig.load(Path.of("."), Map.of(
+            "SKIP_ARELLE", "true", "ARELLE_CMD", "", "REQUIRE_VIEWER_PLUGIN", "true", "IXBRL_VIEWER_PLUGIN", " "
+        ));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, config::validate);
+        assertTrue(error.getMessage().contains("IXBRL_VIEWER_PLUGIN"));
+    }
+
+    @Test
+    void shouldRejectMissingRootEvenWithValidationDisabled(@TempDir Path parent) throws Exception {
+        Path missing = parent.resolve("missing");
+        PipelineConfig config = PipelineConfig.load(missing, Map.of(
+            "FAIL_ON_VALIDATION_ISSUES", " ", "SKIP_ARELLE", "true", "ARELLE_CMD", ""
+        ));
+
+        assertFalse(config.failOnValidationIssues());
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, config::validate);
+        assertTrue(error.getMessage().contains(missing.toString()));
     }
 
     @Test
