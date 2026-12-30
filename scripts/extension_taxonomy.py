@@ -37,7 +37,8 @@ def add(parent, tag, **attrs):
 
 
 def link(parent, tag, kind, **attrs):
-    return add(parent, "link:" + tag, **{f"{{{NS['xlink']}}}{k}": v for k, v in {"type": kind, **attrs}.items()})
+    name = tag if tag.startswith("{") else f"{{{NS['link']}}}{tag}"
+    return xml.SubElement(parent, name, {f"{{{NS['xlink']}}}{k}": v for k, v in {"type": kind, **attrs}.items()})
 
 
 def parse_dts(rows, heading, anchored):
@@ -166,7 +167,49 @@ def linkbase(kind, arcs, locations, entry, role):
     return root
 
 
-def taxonomy_package(dts, title, concepts, anchors):
+def bounds_linkbase(bounds, prefix, namespace, concepts):
+    schemas = {
+        "gen": ("generic", "generic-link"), "variable": ("variable", "variable"),
+        "va": ("assertion/value", "value-assertion"), "cf": ("filter/concept", "concept-filter"),
+    }
+    ns = {key: "http://xbrl.org/2008/" + path for key, (path, _) in schemas.items()}
+    require(prefix not in ns and prefix != "xsi", "Reserved formula prefix")
+    root = xml.Element(f"{{{NS['link']}}}linkbase", nsmap={**NS, **ns, prefix: namespace})
+    root.set("{http://www.w3.org/2001/XMLSchema-instance}schemaLocation", " ".join(
+        f"{ns[key]} http://www.xbrl.org/2008/{file}.xsd" for key, (_, file) in schemas.items()))
+    role = "http://www.xbrl.org/2008/role/link"
+    link(root, "roleRef", "simple", href="http://www.xbrl.org/2008/generic-link.xsd#standard-link-role").set("roleURI", role)
+    for kind in ("variable-set", "variable-filter"):
+        ref = link(root, "arcroleRef", "simple", href=f"http://www.xbrl.org/2008/variable.xsd#{kind}")
+        ref.set("arcroleURI", "http://xbrl.org/arcrole/2008/" + kind)
+    available = {f"{prefix}:{row[2]}" for row in concepts if row[3] in NUMERIC and not row[6]}
+    for row in bounds:
+        concept, low, high = row["concept"], row["minimum"], row["maximum"]
+        require(concept in available, f"Expected unique numeric concept: {concept}")
+        available.remove(concept)
+        require(type(low) in (int, float) and type(high) in (int, float) and low <= high,
+                f"Invalid bounds: {concept}")
+        network = link(root, f"{{{ns['gen']}}}link", "extended", role=role)
+        assertion = link(network, f"{{{ns['va']}}}valueAssertion", "resource", label="check")
+        assertion.attrib.update(dict(id="bounds_" + concept.split(":")[1],
+                                     aspectModel="dimensional", implicitFiltering="true",
+                                     test=f"$value ge {Decimal(str(low)):f} and $value le {Decimal(str(high)):f}"))
+        variable = link(network, f"{{{ns['variable']}}}factVariable", "resource", label="fact")
+        variable.attrib.update(dict(bindAsSequence="false", nils="false"))
+        cf = f"{{{ns['cf']}}}"
+        selector = link(network, cf + "conceptName", "resource", label="selector")
+        xml.SubElement(xml.SubElement(selector, cf + "concept"), cf + "qname").text = concept
+        for tag, kind, start, end, attrs in (
+            ("variableArc", "variable-set", "check", "fact", {"name": "value"}),
+            ("variableFilterArc", "variable-filter", "fact", "selector", {"cover": "true", "complement": "false"}),
+        ):
+            arc = link(network, f"{{{ns['variable']}}}{tag}", "arc", to=end, **{"from": start},
+                       arcrole="http://xbrl.org/arcrole/2008/" + kind)
+            arc.attrib.update(attrs)
+    return root
+
+
+def taxonomy_package(dts, title, concepts, anchors, bounds=()):
     (prefix, entry, namespace), base, files, role = parse_dts(dts, title, bool(anchors))
     arcs = validate_concepts(concepts, prefix)
     schema = xml.Element(f"{{{NS['xs']}}}schema", targetNamespace=namespace,
@@ -204,6 +247,11 @@ def taxonomy_package(dts, title, concepts, anchors):
     xml.SubElement(point, f"{{{TP}}}name").text = title
     xml.SubElement(point, f"{{{TP}}}entryPointDocument", href=url + entry)
     documents = {"META-INF/catalog.xml": catalog, "META-INF/taxonomyPackage.xml": package, "taxonomy/" + entry: schema}
+    if bounds:
+        filename = Path(entry).stem + "_for.xml"
+        require(filename.lower() not in {f.lower() for f in files.values()}, "Duplicate formula filename")
+        link(info, "linkbaseRef", "simple", href=filename, arcrole="http://www.w3.org/1999/xlink/properties/linkbase")
+        documents["taxonomy/" + filename] = bounds_linkbase(bounds, prefix, namespace, concepts)
     for kind, filename in files.items():
         documents["taxonomy/" + filename] = linkbase(kind, arcs[kind], locations, entry, role)
     buffer = BytesIO()
