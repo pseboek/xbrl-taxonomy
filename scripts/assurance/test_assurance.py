@@ -74,6 +74,34 @@ class AssuranceTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 validate(path.with_suffix(".missing"), "XBRL", args, result)
 
+    def test_active_esef_model_exposes_statements_and_extension_anchors(self):
+        concept = SimpleNamespace(qname=qname("{ext}Cash"), isItem=True, isAbstract=False,
+                                  label=lambda lang: "Cash")
+        ctx = SimpleNamespace(isForeverPeriod=True, qnameDims={}, entityIdentifier=("scheme", "id"))
+        fact = SimpleNamespace(qname=concept.qname, concept=concept, objectIndex=1, context=ctx,
+                               contextID="c", unit=None, unitID=None, isNil=False, isNumeric=False,
+                               value="reported", xValue="reported", xValid=VALID, id="f", sourceline=1,
+                               xmlLang="en", decimals=None)
+        tree = SimpleNamespace(linkRoleUris=["balance"], rootConcepts=[concept],
+                               fromModelObject=lambda node: [], modelRelationships=[])
+        manager = SimpleNamespace(validateDisclosureSystem=True, disclosureSystem=SimpleNamespace(names=["esef"]))
+        model = SimpleNamespace(modelManager=manager, modelDocument=object(), factsInInstance=[fact],
+                                factsByQname={concept.qname: [fact]}, qnameConcepts={concept.qname: concept},
+                                relationshipSet=lambda *args: tree, roleTypes={}, hasXDT=False,
+                                contexts={}, units={}, urlDocs={})
+        with patch("run.Session") as session, patch("model.getDuplicateFactSets", return_value=[]):
+            engine = session.return_value.__enter__.return_value
+            engine.run.return_value = True
+            engine.get_models.return_value = [model]
+            engine.get_logs.return_value = '{"log":[{"level":"error","code":"demo","message":{"text":"issue"}}]}'
+            result = empty_result("demo")
+            args = argparse.Namespace(profile="esef", package=[], extension=["ext"])
+            validate(Path(__file__), "ESEF", args, result)
+        self.assertEqual("ERROR · Meldungen prüfen", result["esef"][0]["status"])
+        self.assertEqual("reported", result["statements"][0]["value"])
+        self.assertEqual("{ext}Cash", result["anchors"][0]["concept"])
+        self.assertIn("ohne direkten Anchor", result["anchors"][0]["status"])
+
     def test_roundtrip_rejects_errors_value_changes_and_wrong_counts(self):
         fact = dict(concept="K", entity=["A"], period="P", dimensions={}, unit="EUR",
                     language="", numeric=True, valid=True, nil=False, value="1", decimals="0", line=1)
@@ -104,6 +132,13 @@ class AssuranceTests(unittest.TestCase):
             html = (folder / "213800FKA5MF17RJKT63.html").read_text("utf8")
             self.assertIn("kein ESRS-Prüfergebnis", html)
             self.assertNotIn("</script>example", html)
+            synthetic = target / "synthetic"
+            synthetic.mkdir(parents=True)
+            (synthetic / "index.html").touch()
+            links = reference_links(target)
+            for key in ("article8", "disclosures", "materiality"):
+                self.assertEqual(f"synthetic/index.html#{key}", links[key][0]["href"])
+            self.assertEqual(1, len(links["statements"]))
 
     def test_typed_context_excludes_explicit_axes(self):
         member = SimpleNamespace(tag="{ns}Code", stringValue="001", sourceline=7)
@@ -202,6 +237,12 @@ class AssuranceTests(unittest.TestCase):
             rules.write_text('{"version":"demo","rules":[{}]}', "utf8")
             with self.assertRaisesRegex(ValueError, r"rules\.json: \$\.rules\[0\]"):
                 analyze(args, "2026-08-30")
+            rules.write_text("{", "utf8")
+            with self.assertRaisesRegex(ValueError, r"rules\.json: .*line 1"):
+                analyze(args, "2026-08-30")
+            args.rules = Path(__file__).with_name("rules.json")
+            with self.assertRaisesRegex(ValueError, "Datum stimmen nicht"):
+                analyze(args, "2023-12-22")
             self.assertFalse((base / "2026-08-30").exists())
 
     def test_rejects_duplicate_parallel_groups(self):

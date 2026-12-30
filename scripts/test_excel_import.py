@@ -4,13 +4,16 @@ from io import BytesIO, StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from jsonschema import ValidationError
 from lxml import etree as xml
 from openpyxl import Workbook, load_workbook
 
+import check_extension
 import excel_import
 from extension_taxonomy import NS, TP, WIDER
 
@@ -41,6 +44,24 @@ class ExcelTests(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "scripts")
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
+
+    def test_formula_check_rejects_failed_session_and_unexpected_results(self):
+        with patch("check_extension.Session") as session:
+            engine = session.return_value.__enter__.return_value
+            engine.run.return_value = False
+            engine.get_logs.return_value = "validation interrupted"
+            with self.assertRaisesRegex(RuntimeError, "validation interrupted"):
+                check_extension.check(self.folder)
+            engine.get_models.assert_not_called()
+
+            engine.run.return_value = True
+            passed = SimpleNamespace(id="bounds_VerpackungGesamt", countSatisfied=1, countNotSatisfied=0)
+            failed = SimpleNamespace(id="bounds_VerpackungNeu", countSatisfied=0, countNotSatisfied=1)
+            for assertions, errors in [([passed], []), ([passed, failed], ["xbrl:invalid"])]:
+                with self.subTest(errors=errors):
+                    engine.get_models.return_value = [SimpleNamespace(modelVariableSets=assertions, errors=errors)]
+                    with self.assertRaisesRegex(ValueError, "Unexpected assertion results"):
+                        check_extension.check(self.folder)
 
     def test_report_cli(self):
         source = self.folder / "input.xlsx"
