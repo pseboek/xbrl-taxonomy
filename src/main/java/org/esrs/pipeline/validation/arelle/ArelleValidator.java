@@ -5,13 +5,15 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.esrs.pipeline.model.ValidationIssue;
 
 public class ArelleValidator {
-    private final String command;
+    private final List<String> command;
+    private final Duration timeout;
     private final String disclosureSystem;
     private final String logFormat;
     private final String internetConnectivity;
@@ -25,16 +27,22 @@ public class ArelleValidator {
     }
 
     public ArelleValidator(String command, String disclosureSystem, String logFormat, String internetConnectivity) {
-        this.command = command;
+        this(List.of(command), disclosureSystem, logFormat, internetConnectivity, Duration.ofMinutes(5));
+    }
+
+    ArelleValidator(List<String> command, String disclosureSystem, String logFormat, String internetConnectivity, Duration timeout) {
+        this.command = List.copyOf(command);
+        this.timeout = timeout;
         this.disclosureSystem = disclosureSystem;
         this.logFormat = logFormat;
         this.internetConnectivity = internetConnectivity;
     }
 
     public List<ValidationIssue> validate(Path reportFile, Path taxonomyPackageRoot, Path logFile) throws IOException, InterruptedException {
-        Files.createDirectories(logFile.getParent());
-        List<String> cmd = new ArrayList<>();
-        cmd.add(command);
+        Path directory = logFile.toAbsolutePath().getParent();
+        Files.createDirectories(directory);
+        Files.deleteIfExists(logFile);
+        List<String> cmd = new ArrayList<>(command);
         cmd.add("--file");
         cmd.add(reportFile.toString());
         cmd.add("--validate");
@@ -60,29 +68,42 @@ public class ArelleValidator {
             cmd.add("--internetConnectivity=" + internetConnectivity);
         }
 
+        Path output = Files.createTempFile(directory, "arelle-stdout-", ".txt");
+        try {
+            return run(cmd, logFile, output);
+        } finally {
+            Files.deleteIfExists(output);
+        }
+    }
+
+    private List<ValidationIssue> run(List<String> cmd, Path logFile, Path output) throws IOException, InterruptedException {
         Process process;
         try {
-            process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            process = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(output.toFile()).start();
         } catch (IOException e) {
             return List.of(new ValidationIssue("ERROR", "ARELLE_EXEC", "Arelle command failed to start: " + e.getMessage()));
         }
 
+        try {
+            if (!process.waitFor(timeout)) {
+                return List.of(new ValidationIssue("ERROR", "ARELLE_TIMEOUT", "Arelle exceeded " + timeout + "."));
+            }
+        } finally {
+            if (process.isAlive()) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.destroyForcibly().waitFor(Duration.ofSeconds(5));
+            }
+        }
+
         String processOutput;
-        try (InputStream inputStream = process.getInputStream()) {
-            processOutput = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+        try (InputStream inputStream = Files.newInputStream(output)) {
+            processOutput = new String(inputStream.readNBytes(4096), StandardCharsets.UTF_8);
         }
 
-        int code = process.waitFor();
-        ValidationReportParser parser = new ValidationReportParser();
-
-        if ((!Files.exists(logFile) || Files.readString(logFile, StandardCharsets.UTF_8).isBlank()) && !processOutput.isBlank()) {
-            Files.writeString(logFile, processOutput, StandardCharsets.UTF_8);
-        }
-
-        List<ValidationIssue> parsed = parser.parse(logFile);
+        int code = process.exitValue();
+        List<ValidationIssue> parsed = new ArrayList<>(new ValidationReportParser().parse(logFile));
 
         if (code != 0) {
-            parsed = new ArrayList<>(parsed);
             parsed.add(0, new ValidationIssue(
                 "ERROR",
                 "ARELLE_EXIT",
@@ -92,7 +113,6 @@ public class ArelleValidator {
         }
 
         if (hasCode(parsed, "ARELLE_LOG_MISSING") || hasCode(parsed, "ARELLE_LOG_EMPTY")) {
-            parsed = new ArrayList<>(parsed);
             parsed.add(0, new ValidationIssue(
                 "ERROR",
                 "ARELLE_EVIDENCE_MISSING",
@@ -101,7 +121,6 @@ public class ArelleValidator {
         }
 
         if (!processOutput.isBlank()) {
-            parsed = new ArrayList<>(parsed);
             parsed.add(new ValidationIssue("INFO", "ARELLE_STDOUT", compact(processOutput)));
         }
         return parsed;
