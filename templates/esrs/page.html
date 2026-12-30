@@ -65,7 +65,7 @@ function controls(extra='',version=true,search=true){
 const current=()=>data[$('version').selectedIndex];
 const matches=(...values)=>values.join(' ').toLowerCase().includes($('q').value.trim().toLowerCase());
 function table(headers,rows){
-  return `<div class="scroll"><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`+
+  return `<div class="scroll" tabindex="0" role="region" aria-label="${esc(headers.join(' · '))}"><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`+
     rows.map(row=>`<tr>${row.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')+
     `</tbody></table>${rows.length?'':'<p>Keine Treffer</p>'}</div>`;
 }
