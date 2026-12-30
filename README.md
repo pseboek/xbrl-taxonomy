@@ -239,7 +239,7 @@ Danach findest du die Set-1-Dateien unter `output/2023-12-22/`. Draft-Visualisie
 
 Die [Standardwerte](src/main/resources/pipeline-defaults.properties) gelten ohne Überschreibungen. PowerShell behält `$env:`-Werte bis zum Sitzungsende. Das Strict-Skript setzt `SKIP_ARELLE=false`, `FAIL_ON_VALIDATION_ISSUES=true` und `REQUIRE_VIEWER_PLUGIN=true`. Für einen unabhängigen Lauf eine neue Sitzung öffnen.
 
-- `PIPELINE_PROFILE`: `set1` oder `draft`. Einzelpfade haben Vorrang vor dem Profil.
+- `PIPELINE_PROFILE`: `set1` oder `draft`. Nur bei fehlender Variable gilt automatisch `set1`. Leere oder unbekannte Profile brechen den Lauf ab. Einzelpfade haben Vorrang vor den Profilpfaden.
 - `PIPELINE_INPUT_JSON`, `PIPELINE_MAPPING_FILE`, `PIPELINE_MAPPING_SCOPE_FILE`, `PIPELINE_TAXONOMY_ROOT`: zusammenpassende Daten, Zuordnungen, Scope und Paketwurzel
 - `PIPELINE_TEMPLATE_FILE`, `PIPELINE_LAYOUT_MAP`, `PIPELINE_OUTPUT_DIR`: Vorlage, Platzhalter und Ausgabeordner; die Vergleichsseiten erwarten die Standardordner.
 - `ENFORCE_MAPPING_SCOPE` (Standard `true`): Mapping gegen den Projektscope prüfen

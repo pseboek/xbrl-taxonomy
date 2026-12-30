@@ -35,6 +35,9 @@ public record PipelineConfig(
     static PipelineConfig load(Path root, Map<String, String> env) throws IOException {
         Properties defaults = loadDefaults();
         String profile = get(defaults, env, "pipeline.profile", "PIPELINE_PROFILE");
+        if (!"set1".equalsIgnoreCase(profile) && !"draft".equalsIgnoreCase(profile)) {
+            throw new IllegalArgumentException("PIPELINE_PROFILE must be set1 or draft, got: " + profile);
+        }
         String prefix = "draft".equalsIgnoreCase(profile) ? "pipeline.draft." : "pipeline.";
 
         Path resolvedRoot = root.toAbsolutePath().normalize();
