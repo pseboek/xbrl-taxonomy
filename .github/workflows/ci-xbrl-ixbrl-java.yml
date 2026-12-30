@@ -264,6 +264,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-test.txt
 
+      - name: Verify detached CMS signatures and reject changed content
+        run: ./scripts/test-package-signature.ps1
       - name: Run strict production gate
         shell: pwsh
         env:

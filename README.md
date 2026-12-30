@@ -121,6 +121,16 @@ Report Coverage: Der Trichter verknüpft Mapping, `requiredFields` der Projekt-S
 
 Arelle Results liest beim Generieren `arelle-xbrl.log` und `arelle-ixbrl.log` aus beiden Ausgabeordnern. Laufzeiten und Meldungen stammen aus diesen lokalen Dateien, nicht aus einem neuen Validierungslauf. Unbekannte Codes bleiben unklassifiziert. Vor Weitergabe auf vertrauliche Log- und Berichtsdaten prüfen.
 
+## Technische Paketsignatur
+
+Optional mit PowerShell 7: `.\scripts\package-signature.ps1 -Package $pfad -Certificate $zertifikat -Sign`
+erzeugt neben der unveränderten Datei eine abgetrennte CMS-Signatur (`.p7s`).
+`$zertifikat` ist ein vom Betreiber gewähltes X509Certificate2 mit privatem Schlüssel.
+Ohne `-Sign` wird gegen das unabhängig bereitgestellte erwartete Zertifikat geprüft
+(öffentlicher Teil genügt). Vorhandene Signaturen werden nicht überschrieben.
+Keine Ketten-, Sperr- oder Zeitstempelprüfung, keine D6- oder eIDAS-Freigabe.
+CI verwendet ausschließlich einen kurzlebigen Testschlüssel.
+
 ## Assurance mit Arelle
 
 ```powershell
