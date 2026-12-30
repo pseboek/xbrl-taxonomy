@@ -21,6 +21,20 @@ meter{width:100%;display:block}p{color:#48647e}pre{white-space:pre-wrap;overflow
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:15px 0}
 .metric{background:#edf4fa;border-radius:10px;padding:14px}.metric b{display:block;font-size:26px;color:#066b63}
 #extra{overflow-wrap:anywhere}
+.visual{margin:14px 0;padding:12px;background:#f1f6fa;border-radius:10px}
+.visual select{display:block;margin:6px 0 12px;width:100%}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:8px}
+.tile{background:white;flex:1 1 150px;min-width:0;padding:10px;border-left:4px solid #096f67}
+.tile strong{display:block;color:#075951}
+.track{position:relative;height:18px;background:#dde7f0;margin:4px 0 10px}
+.segment{position:absolute;height:100%;background:#096f67;min-width:2px}
+.segment.down{background:#a63822}.segment.total{background:#314c90}
+.map{display:flex;flex-wrap:wrap;max-height:135px;overflow:auto;gap:4px;padding:4px}
+.map button{font-size:12px;padding:5px 8px}.map [aria-pressed=true]{outline:3px solid #19344f}
+.visual mark{background:#ffe28a;color:#19344f;padding:2px}
+.visual blockquote{margin:12px 0;padding:12px;background:white;white-space:pre-wrap}
+:focus-visible{outline:3px solid #934d00;outline-offset:2px}
+@media(max-width:600px){.flow{flex-direction:column;align-items:stretch}.tile{flex:auto}.flow .arrow{align-self:center;transform:rotate(90deg)}}
 @media(max-width:800px){main{display:block}nav{display:flex;overflow-x:auto;margin-bottom:10px}nav button{white-space:nowrap}}
 @media print{nav,.tools,button{display:none}main{display:block}.scroll{max-height:none;overflow:visible}td,th{min-width:0;font-size:9px}tr{break-inside:avoid}}
 </style>
@@ -29,19 +43,156 @@ meter{width:100%;display:block}p{color:#48647e}pre{white-space:pre-wrap;overflow
 <h2 id="title"></h2><p id="description"></p>
 <div class="tools"><input id="search" type="search" placeholder="Alle Felder durchsuchen …" aria-label="Suche">
 <select id="filter" aria-label="Status"></select><button id="download">JSON exportieren</button></div>
-<div class="chips" id="chips"></div><div id="extra"></div>
-<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div><p id="empty"></p>
+<div class="chips" id="chips" role="status"></div><div id="extra"></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Datensätze"><table><thead id="head"></thead><tbody id="body"></tbody></table></div><p id="empty" role="status"></p>
 </article></main>
 <script id="data" type="application/json">{{data}}</script>
 <script>
 'use strict';
 const panels=JSON.parse(document.getElementById('data').textContent);
+for(const p of panels)if(p.reference)p.rows=panels.find(other=>other.id===p.reference).rows;
 const $=id=>document.getElementById(id);
 function node(tag,text){const el=document.createElement(tag);el.textContent=text;return el}
 const statusOf=r=>r.status||r.level||r.source||'';
 const text=x=>x==null?'–':typeof x==='object'?JSON.stringify(x):String(x);
 let panel,filtered;
 const states=['Offen','In Prüfung','Korrigiert','Verifiziert'];
+const short=name=>name.split('}').pop();
+function box(type,content=''){
+  const el=node('div',content);el.className=type;return el;
+}
+function tile(label,value){
+  const card=box('tile');card.append(node('strong',label),text(value));return card;
+}
+function flow(...cards){
+  const line=box('flow');
+  for(const card of cards){
+    if(line.childElementCount)line.append(box('arrow','→'));
+    line.append(card);
+  }
+  return line;
+}
+function chooser(root,label,items,describe,display){
+  const select=node('select',''),detail=box('detail');
+  select.setAttribute('aria-label',label);detail.setAttribute('aria-live','polite');
+  items.forEach((item,i)=>select.add(new Option(`${i+1} · ${describe(item)}`,i)));
+  select.onchange=()=>{
+    detail.replaceChildren();display(detail,items[select.selectedIndex],select.selectedIndex);
+  };
+  root.append(node('strong',label),select,detail);select.onchange();
+  return select;
+}
+function track(start,end,type=''){
+  const rail=box('track'),bar=box('segment '+type);
+  rail.setAttribute('aria-hidden','true');
+  bar.style.left=Math.min(99.5,Math.min(start,end))+'%';bar.style.width=Math.abs(end-start)+'%';
+  rail.append(bar);return rail;
+}
+function timeline(root,rows){
+  const intervals=rows.map(r=>{
+    const dates=r.period.split('/').map(s=>Date.parse(/(Z|[+-]\d\d:\d\d)$/.test(s)?s:s+'Z'));
+    return {r,start:dates[0],end:dates.at(-1)};
+  }).sort((a,b)=>(Number.isFinite(a.start)?a.start:Infinity)-(Number.isFinite(b.start)?b.start:Infinity));
+  const dated=intervals.filter(i=>Number.isFinite(i.start)&&Number.isFinite(i.end));
+  const min=dated.reduce((m,i)=>Math.min(m,i.start),Infinity);
+  const max=dated.reduce((m,i)=>Math.max(m,i.end),-Infinity);
+  const pos=n=>max===min?50:100*(n-min)/(max-min);
+  if(dated.length)root.append(node('strong',`${new Date(min).toISOString()} – ${new Date(max).toISOString()}`));
+  for(const {r,start,end} of intervals){
+    const entry=node('details','');
+    entry.append(node('summary',`${r.source} · ${r.context} · ${r.period} · ${r.count} Facts`),
+                 tile('Entity',r.entity),tile('Dimensionen',r.dimensions));
+    root.append(entry);
+    if(Number.isFinite(start)&&Number.isFinite(end))root.append(track(pos(start),pos(end)));
+  }
+}
+function waterfall(detail,r){
+  const steps=r.components;
+  const low=steps.reduce((n,c)=>Math.min(n,+c.end),Math.min(0,+r.value));
+  const high=steps.reduce((n,c)=>Math.max(n,+c.end),Math.max(0,+r.value));
+  const pos=x=>100*(x-low)/(high-low||1);
+  const bar=(start,end,type)=>{
+    if(Number.isFinite(high-low)&&start!==end)detail.append(track(pos(start),pos(end),type));
+  };
+  detail.append(node('strong',`${r.status} · ${r.role}`));
+  for(const c of steps){
+    detail.append(box('',`${short(c.name)} · ${c.weight} × ${c.value} = ${c.change} · ${c.start} → ${c.end}`));
+    bar(+c.start,+c.end,+c.change<0?'down':'');
+  }
+  if(r.missing.length)detail.append(box('warn','Fehlend/mehrdeutig: '+r.missing.map(short).join(', ')));
+  if(steps.length)detail.append(box('',`Erfasste Beiträge: ${r.subtotal} · Rundungsintervall: ${text(r.interval)}`));
+  if(r.value!==null){
+    detail.append(node('strong','Gemeldet: '+r.value));bar(0,+r.value,'total');
+  }
+}
+function graph(detail,r){
+  const center=()=>tile('Extension · '+r.count+' Facts',r.concept);
+  if(!r.anchors.length)detail.append(center(),box('warn',r.status));
+  for(const [direction,target,role] of r.anchors){
+    const other=tile(direction==='enger'?'Enger':'Weiter',target);
+    const index=filtered.findIndex(row=>row.concept===target);
+    if(index>=0){
+      const jump=node('button','Als Zentrum öffnen');
+      jump.onclick=()=>{
+        const select=detail.parentElement.querySelector('select');
+        select.selectedIndex=index;select.onchange();select.focus();
+      };
+      other.append(node('br',''),jump);
+    }
+    detail.append(direction==='enger'?flow(center(),other):flow(other,center()),node('small',role));
+  }
+}
+function overlay(root,rows){
+  const map=box('map');root.append(map);
+  const select=chooser(root,'Markierung',rows,r=>`${r.source} · Z. ${r.line} · ${short(r.concept)}`,(detail,r,i)=>{
+    for(const b of map.children)b.setAttribute('aria-pressed',String(+b.value===i));
+    const quote=node('blockquote','');
+    quote.append(r.before+' ',node('mark',r.raw||'∅'),' '+r.after);
+    detail.append(node('strong',`${r.document} · ${r.element} · Z. ${r.line} · ${r.status}`),quote,
+                  tile(`${r.context} · ${r.unit}`,r.concept),tile('Wert',r.value));
+  });
+  rows.forEach((r,i)=>{
+    const b=node('button',`${r.hidden?'H · ':''}${r.line} · ${r.context}`);
+    b.value=i;b.setAttribute('aria-label',select.options[i].text);b.setAttribute('aria-pressed',String(i===0));
+    b.onclick=()=>{select.selectedIndex=i;select.onchange()};map.append(b);
+  });
+}
+function transformation(detail,r){
+  const attrs=Object.entries(r.attributes).map(([key,value])=>`${key}: ${value}`).join(' · ');
+  detail.append(node('strong',`${r.status} · ${r.document} · Z. ${r.line} · ${r.context}`),
+                flow(tile('Inline',r.raw),tile('Attribute',attrs||'–'),tile('Arelle',r.value)),
+                box('',`Einheit: ${r.unit||'–'} · Dezimalstellen: ${text(r.decimals)}`));
+}
+function comparison(detail,r){
+  const pair=box('flow');
+  for(const side of ['DE','EN']){
+    const column=tile(side,`${r[side].length} Facts`);
+    for(const f of r[side]){
+      column.append(node('p',`${f.language||'–'} · ${f.context} · Z. ${f.line} · decimals ${text(f.decimals)}`),
+                    node('strong',f.nil?'Nil':text(f.value)));
+    }
+    pair.append(column);
+  }
+  detail.append(node('strong',r.status),box('',`${r.period} · ${r.unit} · ${text(r.dimensions)}`),pair);
+  if(r.delta!=null)detail.append(tile('Differenz EN − DE',r.delta));
+}
+function visualize(id,rows){
+  if(!rows.length)return;
+  const root=box('visual');
+  const renderers={anchorGraph:graph,waterfall,transformations:transformation,languages:comparison};
+  if(id==='timeline')timeline(root,rows);
+  else if(id==='overlay')overlay(root,rows);
+  else if(id==='typed'){
+    chooser(root,'Achse',[...new Set(rows.map(r=>r.axis))],axis=>axis,(detail,axis)=>{
+      for(const r of rows.filter(r=>r.axis===axis)){
+        detail.append(flow(tile(short(r.domain),r.value),tile(`${r.source} · ${r.context} · ${r.count} Facts`,r.period)));
+      }
+    });
+  }else if(renderers[id]){
+    chooser(root,'Konzept / Vorkommen',rows,r=>[r.source,r.context,short(r.concept),r.status].filter(Boolean).join(' · '),renderers[id]);
+  }else return;
+  $('extra').append(root);
+}
 function editIssues(){
   const file=node('input','');file.type='file';file.accept='.json';file.setAttribute('aria-label','Bearbeitungsstand importieren');
   file.onchange=async()=>{
@@ -67,6 +218,7 @@ function draw(){
   filtered=rows.filter(r=>(!$('filter').value||statusOf(r)===$('filter').value)&&Object.values(r).some(v=>text(v).toLowerCase().includes(q)));
   const keys=[...new Set(filtered.flatMap(Object.keys))];
   $('head').replaceChildren();$('body').replaceChildren();$('extra').replaceChildren();
+  visualize(panel.id,filtered);
   if(panel.id==='management'){
     const m=panel.metrics;
     const metrics=node('div','');metrics.className='metrics';
@@ -141,7 +293,10 @@ function openPanel(){
   $('search').value='';$('filter').replaceChildren(new Option('Alle',''));
   if(panel.id==='issues')for(const r of panel.rows){r.owner??='';r.comment??=''}
   for(const s of new Set((panel.rows||[]).map(statusOf)))if(s)$('filter').add(new Option(s,s));
-  for(const b of $('nav').children)b.classList.toggle('active',b.dataset.id===panel.id);
+  for(const b of $('nav').children){
+    b.classList.toggle('active',b.dataset.id===panel.id);
+    b.setAttribute('aria-current',b.dataset.id===panel.id?'page':'false');
+  }
   draw();
 }
 for(const p of panels){

@@ -722,3 +722,45 @@ Die Suche nach Hypercube oder Dimension filtert Szene und Tabelle gemeinsam. Aus
 2. Vergleiche auffällige Werte anschließend mit der zugehörigen Quelle, Tabelle oder Beziehung.
 
 **Beispiel:** Ein fehlerfreies synthetisches Modell belegt nur den geprüften Testfall; die Managementansicht darf nicht mit einer vollständigen regulatorischen Freigabe verwechselt werden.
+
+### Sieben Detailansichten im Assurance Center
+
+Nach der Berichtserzeugung `python -B scripts\assurance\run.py` ausführen und
+`output\<Datum>\assurance\index.html` lokal öffnen. Suche und Status-/Quellenfilter
+steuern Grafik, Tabelle und JSON-Export gemeinsam. Die Auswahl innerhalb einer Grafik
+ändert nur das hervorgehobene Detail. Die Tabelle enthält auch die vollständigen QNames.
+Alle Bedienelemente sind per Tastatur erreichbar. Fehlende Eingaben („Nicht geprüft“)
+sind von einer ausgewerteten, aber leeren Datenmenge zu unterscheiden.
+
+- **Typed Dimension Explorer:** Achse wählen, Domain-Element, konkreten Textwert,
+  Kontext, Zeitraum und Fact-Anzahl vergleichen. Explizite Member erscheinen hier nicht.
+- **Transformation Inspector:** Vorkommen wählen und Inline-Rohtext, Attribute
+  (etwa `format`, `sign`, `scale`) und von Arelle gelesenen Wert nebeneinander prüfen.
+- **Context Timeline:** Balken zeigen Zeiträume mit exklusivem Ende, Punkte Stichtage.
+  Kontext aufklappen, um Entity und Dimensionen zu sehen. `forever` hat keine Zeitposition.
+- **Extension & Anchoring Graph:** Mit `--date`, `--esef`, `--profile` und wiederholt
+  `--extension <Namespace>` erzeugen. Pfeile führen vom weiteren zum engeren Konzept.
+  Weitere Extensions können als Zentrum gewählt werden. Ohne direkten Anchor ist eine
+  fachliche Prüfung nötig, nicht automatisch ein Fehler festgestellt.
+- **Calculation Waterfall:** Gewicht × Wert verändert den laufenden Stand. Grün zeigt
+  Zuwachs, Rot Abzug, Blau die gemeldete Summe. Fehlende oder mehrdeutige Beiträge
+  bleiben offen; nur bei vollständigen Daten das Rundungsintervall beurteilen.
+- **Tagging Overlay:** Zeilenmarke auswählen (H = `ix:hidden`), um den markierten
+  Rohtext mit benachbartem Text bzw. Tabellenzelle, Quelldatei, Kontext und extrahiertem
+  Wert zu sehen. Die Ansicht gibt die Markup-Reihenfolge wieder, nicht die CSS-Position.
+- **Sprachvergleich DE ↔ EN:** Die normale iXBRL-Datei ist die DE-Seite, eine
+  zusätzliche lokale XBRL- oder iXBRL-Datei die EN-Seite. Beispiel:
+
+  ```powershell
+  python -B scripts\assurance\run.py --date 2026-08-30 --compare-en .\berichte\report-en.xhtml
+  ```
+
+  Der Abgleich gruppiert nach Konzept, Entity, Periode, Dimensionen und Einheit,
+  nicht nach Kontext-ID oder Sprache. `languages` in `results.json` enthält beide
+  Seiten samt Fundstellen und `differences` für fehlende Facts, Anzahl, Text/Wert,
+  Nil/Genauigkeit oder unerwartetes `xml:lang`. `delta` ist EN minus DE bei einem
+  eindeutigen gültigen numerischen Wertepaar. Andere Einheiten ergeben getrennte
+  Gruppen. Ein unterschiedlicher Text ist kein Urteil über die Übersetzung. Auch
+  Wiederholungen in Zusammenfassung und Tabelle zählen. Die zusätzliche Quelle
+  `EN` geht in Fact Explorer, Befunde und Nachweise ein, aber nicht in den normalen
+  XBRL↔iXBRL-Abgleich. Nur vertrauenswürdige lokale Dateien verwenden.

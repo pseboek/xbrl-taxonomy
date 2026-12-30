@@ -13,6 +13,7 @@ from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 from model import extract, reconcile
 from business import article8, business_rules, cross_report, disclosures, materiality
 from audit import evidence, history, issues, regressions
+from views import language_comparison, waterfall
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = ("2023-12-22", "2026-08-30")
@@ -43,7 +44,15 @@ PANELS = {
     "models": ("Modelle", "Tatsächlich von Arelle geladene Daten."),
     "facts": ("Fact Explorer", "Normalisierte Werte. Zeitintervalle verwenden das exklusive Ende gemäß XBRL."),
     "documents": ("DTS Explorer", "Geladene Dokumente und ihre direkten Referenzen."),
+    "typed": ("Typed Dimension Explorer", "Nur typisierte Achsen. Werte und Domain-Elemente nach Kontext, keine expliziten Member."),
+    "transformations": ("Transformation Inspector", "Inline-Text → Format, Vorzeichen und Skalierung → von Arelle gelesener Wert. Direkt = ohne Attribute."),
+    "timeline": ("Context Timeline", "Kontexte auf einer gemeinsamen Zeitachse. Punkte markieren Stichtage; Enden sind exklusiv."),
+    "anchorGraph": ("Extension & Anchoring Graph", "Direkte ESEF-Beziehungen von weiter nach enger. Benötigt --esef mit --extension und --profile."),
+    "waterfall": ("Calculation Waterfall", "Gewichtete Beiträge und gemeldete Summe. Fehlende oder mehrdeutige Komponenten sind nicht als null angesetzt."),
+    "overlay": ("Tagging Overlay", "Markierungen in Quellreihenfolge mit Zeile und Textumfeld. Kein CSS-Layout; Hidden bezeichnet ix:hidden."),
+    "languages": ("Sprachvergleich DE ↔ EN", "iXBRL (DE) und --compare-en nach Konzept, Entity, Periode, Dimensionen und Einheit. Unterschiede sind keine Übersetzungsbewertung."),
 }
+SHARED_ROWS = {"transformations": "tagging", "timeline": "contexts", "anchorGraph": "anchors", "overlay": "tagging"}
 
 
 def summarize(result):
@@ -57,7 +66,9 @@ def summarize(result):
 
 def render(target, result):
     template = (ROOT / "templates" / "assurance" / "center.html").read_text("utf8")
-    panels = [dict(id=k, title=t, description=desc, rows=result[k]) for k, (t, desc) in PANELS.items()]
+    panels = [dict(id=k, title=t, description=desc,
+                   **({"reference": SHARED_ROWS[k]} if k in SHARED_ROWS else {"rows": result[k]}))
+              for k, (t, desc) in PANELS.items()]
     panels[0]["metrics"] = result["history"][0]
     data = json.dumps(panels, separators=(",", ":")).replace("<", "\\u003c")
     label = result["date"] + (" · SYNTHETISCHER TEST" if result["synthetic"] else "")
@@ -151,7 +162,7 @@ def management(result):
     for key, (title, _) in PANELS.items():
         if key in ("management", "history", "issues", "levels"):
             continue
-        rows = result[key]
+        rows = result[SHARED_ROWS.get(key, key)]
         count = sum(r["count"] for r in result["issues"] if r["category"] == key)
         if rows is None:
             status = "Nicht geprüft"
@@ -167,6 +178,7 @@ def management(result):
 
 def empty_result(date):
     return dict(date=date, logs={}, findings=[], facts=[], models=[], documents=[], duplicates=[], esef=None,
+                typed=[], languages=None,
                 dimensions=[], calculations=[], contexts=[], units=[], anchors=None, tagging=[], statements=None, suite=None)
 
 
@@ -200,6 +212,10 @@ def analyze(args, date):
         validate(args.esef, "ESEF", args, result)
     if args.suite:
         validate(args.suite, "Suite", args, result)
+    if args.compare_en:
+        validate(args.compare_en, "EN", args, result)
+        result["languages"] = list(language_comparison(result["facts"]))
+    result["waterfall"] = list(waterfall(result["calculations"]))
     result["reconciliation"] = reconcile(result["facts"])
     result["business"] = list(business_rules(config, result["facts"], date))
     result["synthetic"] = inputs.get("synthetic", False)
@@ -237,10 +253,13 @@ def main():
     parser.add_argument("--package", action="append", type=Path, default=[])
     parser.add_argument("--fail-on-new", action="store_true", help="Exit 2 bei fehlender Baseline oder neuen/häufigeren Befunden")
     parser.add_argument("--esef", type=Path, help="Zusätzliches lokales ESEF-Paket")
+    parser.add_argument("--compare-en", type=Path, help="Lokale englische XBRL/iXBRL-Fassung zum Vergleich mit iXBRL (DE)")
     parser.add_argument("--suite", type=Path, help="Lokale ESEF-Testsuite: Index-XML oder einfache ZIP mit index.xml")
     parser.add_argument("--extension", action="append", default=[], help="Extension-Namespace des Emittenten")
     parser.add_argument("--profile", help="Arelle Disclosure System, z. B. esef-2024")
     args = parser.parse_args()
+    if args.compare_en and not args.date:
+        parser.error("--compare-en benötigt --date")
     if args.inputs and not args.date:
         parser.error("--inputs benötigt --date")
     if args.extension and not args.esef:
