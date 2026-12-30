@@ -88,6 +88,28 @@ Unter `target/test_csrd.xhtml` speichern, damit der relative Schema-Verweis zum 
 * Das äußere Textblock-Tag (`ix:nonNumeric` + `ix:continuation`) umschließt die getrennten `<table>`-Tags pro Seite.
 * Wiederholte Spaltenköpfe auf Seite 2 werden **innerhalb** der `<th>`-Zellen mit `<ix:exclude>` ausgeblendet (niemals `ix:`-Tags direkt zwischen `<table>` und `<tr>` setzen!).
 
+#### Opt-in im Java-Template
+
+Im Layout verweist `note` auf ein Feld mit Mapping-Typ `text` und Textblock-Konzept, `count` auf das Zahlenfeld (hier `12`). Pro Feld ist genau ein nicht-nil Fakt erforderlich. Im XHTML-Template auf Blockebene:
+
+```html
+{{textblock:note}}<p><strong>R&amp;D</strong></p>{{/textblock}}
+<p>Seite 2</p>
+{{textblock:note}}<table><tr><th>Count</th></tr></table>{{/textblock}}
+<p>Seite 3</p>
+{{textblock:note}}<table><tr><th>{{exclude:Count}}</th></tr><tr><td>{{fact:count}}</td></tr></table>{{/textblock}}
+```
+
+Der erste Abschnitt erzeugt `ix:nonNumeric` mit `escape="true"`, weitere Abschnitte desselben Schlüssels bilden in Dokumentreihenfolge eine `continuedAt`-Kette (reserviertes ID-Präfix `ix_text_page_`). Seitenangaben und `{{exclude:…}}` bleiben sichtbar, zählen aber nicht zum Wert. `{{fact:…}}` bettet einen Zahlen- oder Textfakt ein. Der äußere Wert enthält dessen sichtbare Darstellung, nicht das `ix:`-Tag.
+
+Der `value` des Textfelds muss exakt dem zusammengesetzten XHTML entsprechen, einschließlich Leerzeichen, XML-Escaping und leerer Kopfzelle. Bei Abweichungen bricht der Export ab, damit iXBRL und XBRL denselben Wert liefern:
+
+```html
+<p><strong>R&amp;D</strong></p><table><tr><th>Count</th></tr></table><table><tr><th></th></tr><tr><td>12</td></tr></table>
+```
+
+Zulässig sind attributlose Absätze (`p`) und Tabellen (`table`, `thead`, `tbody`, `tr`, `th`, `td`), darin `strong` und `em` in Absätzen und Zellen. Jeder Abschnitt muss für sich geschlossen sein. Normale `{{fact:…}}`-Platzhalter interpretieren Eingabedaten weiterhin nicht als Markup. `mvn "-Dtest=TextBlockRendererTest" test` erzeugt das Beispiel als `target/textblock.xhtml` und `target/textblock.xbrl` für Arelle.
+
 ### C. Nullwerte und Gedankenstriche (`ixt:fixed-zero` vs. `xsi:nil="true"`)
 | Bedeutung | Technische Umsetzung | Erlaubte / Pflicht-Attribute | Extrahierter Wert |
 | :--- | :--- | :--- | :--- |

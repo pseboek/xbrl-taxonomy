@@ -67,7 +67,14 @@ public class IxbrlEmbeddingService {
             "xmlns:esrs=\"" + DEFAULT_ESRS_NAMESPACE + "\"",
             "xmlns:esrs=\"" + escapeTemplateValue(esrsNamespace) + "\""
         );
-        String result = FACT_MARKER.matcher(template).replaceAll(match -> {
+        String result = TextBlockRenderer.render(template, placeholderToField, facts,
+            part -> renderFacts(part, placeholderToField, facts, byField));
+        return injectInlineHeader(result, contexts, collectUnits(facts), schemaRefHref);
+    }
+
+    private String renderFacts(String part, Map<String, String> placeholderToField,
+                               List<XbrlFact> facts, Map<String, StringJoiner> byField) {
+        return FACT_MARKER.matcher(part).replaceAll(match -> {
             String key = match.group(1);
             if (key == null) {
                 return Matcher.quoteReplacement(asInlineFactsTable(facts));
@@ -79,7 +86,6 @@ public class IxbrlEmbeddingService {
             StringJoiner values = byField.get(field);
             return values == null ? "N/A" : Matcher.quoteReplacement(values.toString());
         });
-        return injectInlineHeader(result, contexts, collectUnits(facts), schemaRefHref);
     }
 
     public void writeOutput(Path outputPath, String content) throws IOException {
