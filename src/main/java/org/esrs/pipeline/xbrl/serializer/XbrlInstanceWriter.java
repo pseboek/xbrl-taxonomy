@@ -1,5 +1,6 @@
 package org.esrs.pipeline.xbrl.serializer;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -48,7 +49,8 @@ public class XbrlInstanceWriter {
         Map<String, UnitDefinition> units = collectUnits(facts);
 
         XMLOutputFactory xmlOutputFactory = XMLOutputFactory.newFactory();
-        try (OutputStream outputStream = Files.newOutputStream(outputFile)) {
+        // The JDK StAX UTF-8 writer can emit individual bytes to the stream.
+        try (OutputStream outputStream = new BufferedOutputStream(Files.newOutputStream(outputFile))) {
             XMLStreamWriter writer = xmlOutputFactory.createXMLStreamWriter(outputStream, "UTF-8");
             writer.writeStartDocument("UTF-8", "1.0");
             writer.writeCharacters("\n");
