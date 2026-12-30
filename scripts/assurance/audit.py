@@ -54,7 +54,7 @@ def evidence(args, result, base):
                profile=run["profile"], calculation="c11r", connectivity="offline",
                plugin="validate/ESEF (gebündelt)" if args.esef or args.suite else "–")
     paths = [base / "report-instance.xml", base / "report-ixbrl.xhtml", args.rules,
-             args.inputs, args.esef, args.suite, *args.package]
+             args.inputs, args.esef, args.suite, args.compare_en, *args.package]
     for path in paths:
         if path is not None:
             yield dict(type="Eingabe", file=str(path.resolve()), sha256=digest(path))
@@ -97,7 +97,7 @@ def compare(old, new):
 
 def regressions(target, result):
     current, *previous = result["history"]
-    current["scope"] = sorted(k for k in ("esef", "suite", "disclosures", "article8", "crossReport", "anchors")
+    current["scope"] = sorted(k for k in ("esef", "suite", "disclosures", "article8", "crossReport", "anchors", "languages")
                               if result[k] is not None)
     for run in previous:
         if run["profile"] == current["profile"] and run.get("scope") == current["scope"]:

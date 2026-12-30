@@ -35,6 +35,27 @@ def dimensions(ctx):
             for q, dim in sorted(ctx.qnameDims.items(), key=lambda item: item[0].clarkNotation)}
 
 
+def typed_members(ctx, source, count):
+    for axis, dim in ctx.qnameDims.items():
+        if dim.isExplicit:
+            continue
+        member = dim.typedMember
+        yield dict(source=source, axis=axis.clarkNotation, domain=member.tag,
+                   value=member.stringValue, context=ctx.id, entity=ctx.entityIdentifier,
+                   period=period(ctx), line=member.sourceline, count=count)
+
+
+def surroundings(fact):
+    parent = fact.getparent()
+    previous = fact.getprevious()
+    before = previous.tail if previous is not None else parent.text
+    element = parent.tag.rsplit("}", 1)[-1]
+    if not (before or "").strip() and element == "td" and parent.getprevious() is not None:
+        before = "".join(parent.getprevious().itertext())
+    return dict(document=fact.modelDocument.basename, element=element,
+                before=(before or "").strip()[-140:], after=(fact.tail or "").strip()[:140])
+
+
 def unit_text(unit):
     if unit is None:
         return ""
@@ -169,6 +190,7 @@ def extract(model, source, result, extensions):
     contexts = Counter(f.contextID for f in facts)
     units = Counter(f.unitID for f in facts)
     for key, ctx in model.contexts.items():
+        result["typed"].extend(typed_members(ctx, source, contexts[key]))
         result["contexts"].append(dict(source=source, context=key, count=contexts[key], entity=ctx.entityIdentifier,
                                        period=period(ctx), dimensions=dimensions(ctx), line=ctx.sourceline))
     for key, unit in model.units.items():
@@ -184,7 +206,8 @@ def extract(model, source, result, extensions):
             result["tagging"].append(dict(status=status, source=source, concept=row["concept"],
                                           raw=fact.rawValue, value=row["value"], attributes=attrs,
                                           hidden=hidden, language=row["language"], decimals=row["decimals"],
-                                          line=row["line"], id=row["id"]))
+                                          line=row["line"], id=row["id"], number=row["number"],
+                                          context=row["context"], unit=row["unit"], **surroundings(fact)))
         state = "Nicht geprüft"
         if model.hasXDT and fact.context is not None and fact.concept is not None and fact.isItem:
             state = "Zulässig" if isFactDimensionallyValid(model, fact) else "ERROR · unzulässig"

@@ -274,6 +274,7 @@ def java_views(page: Page, directory: Path) -> None:
 
 
 def assurance(page: Page, directory: Path, fact_count: int) -> None:
+    result = json.loads((directory / "results.json").read_text(encoding="utf8"))
     page.goto((directory / "index.html").as_uri())
     header = expect(page.locator("header"))
     if directory.name == "synthetic":
@@ -281,13 +282,37 @@ def assurance(page: Page, directory: Path, fact_count: int) -> None:
     else:
         header.not_to_contain_text("SYNTHETISCHER TEST")
     buttons = page.locator("#nav button")
-    expect(buttons.first).to_be_visible()
+    expect(buttons).to_have_count(33)
     for button in buttons.all():
         button.click()
         expect(page.locator("#title")).to_have_text(button.inner_text())
         expect(page.locator("#chips strong")).to_have_text(re.compile(r"\d+ / \d+"))
+    page.set_viewport_size({"width": 390, "height": 800})
+    for key in ("typed", "timeline", "overlay", "transformations", "anchorGraph", "waterfall", "languages"):
+        page.locator(f'#nav [data-id="{key}"]').click()
+        expect(page.locator("#nav [aria-current=page]")).to_have_attribute("data-id", key)
+        if not page.locator("#body tr").count():
+            expect(page.locator("#empty")).not_to_be_empty()
+            continue
+        chart = page.locator("#extra .visual")
+        expect(chart).to_be_visible()
+        if key == "timeline":
+            chart.locator("summary").first.click()
+            expect(chart.locator("details .tile").first).to_be_visible()
+        elif key == "overlay":
+            chart.locator("button").nth(1).press("Enter")
+            expect(chart.locator("mark")).to_have_text(result["tagging"][1]["raw"])
+        elif chart.locator("option").count() > 1:
+            chart.locator("select").select_option(index=1)
+            expect(chart.locator(".detail")).not_to_be_empty()
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            raise AssertionError(f"{directory}: {key} overflows mobile viewport")
+        page.locator("#search").fill("no-such-fact-smoke-test")
+        expect(chart).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 720})
     page.locator('#nav [data-id="facts"]').click()
     rows = page.locator("#body tr")
+    fact_count += sum(row["source"] not in ("XBRL", "iXBRL") for row in result["facts"])
     expect(rows).to_have_count(fact_count)
     page.locator("#search").fill("no-such-fact-smoke-test")
     expect(rows).to_have_count(0)
@@ -297,7 +322,7 @@ def assurance(page: Page, directory: Path, fact_count: int) -> None:
     with page.expect_download() as download:
         page.locator("#download").click()
     exported = json.loads(download.value.path().read_text(encoding="utf8"))
-    if exported != json.loads((directory / "results.json").read_text(encoding="utf8"))["facts"]:
+    if exported != result["facts"]:
         raise AssertionError(f"{directory}: Fact Explorer export differs from assurance results")
 
 

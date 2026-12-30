@@ -3,16 +3,54 @@ import argparse
 import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from zipfile import ZipFile
+
+from arelle.ModelValue import qname
 
 from esef_reference import check_archive, suite_groups
 from run import analyze, findings, validate
-from model import reconcile
+from model import reconcile, typed_members
+from views import language_comparison, waterfall
 from business import article8, business_rules, cross_report, esrs
 from audit import compare, issues
 
 
 class AssuranceTests(unittest.TestCase):
+    def test_typed_context_excludes_explicit_axes(self):
+        member = SimpleNamespace(tag="{ns}Code", stringValue="001", sourceline=7)
+        ctx = SimpleNamespace(id="a", entityIdentifier=("scheme", "id"), isForeverPeriod=True,
+                              qnameDims={qname("{ns}Axis"): SimpleNamespace(isExplicit=False, typedMember=member),
+                                         qname("{ns}Other"): SimpleNamespace(isExplicit=True)})
+        row, = typed_members(ctx, "XBRL", 3)
+        self.assertEqual(("{ns}Axis", "{ns}Code", "001", 3), (row["axis"], row["domain"], row["value"], row["count"]))
+
+    def test_waterfall_uses_signed_decimal_contributions_without_filling_gaps(self):
+        original = dict(components=[dict(weight="1", value="0.1"), dict(weight="-2", value="0.3")],
+                        missing=["Other"], interval=None)
+        row, = waterfall([original])
+        self.assertEqual("-0.5", row["subtotal"])
+        self.assertEqual("0.1", row["components"][1]["start"])
+        self.assertEqual(["Other"], row["missing"])
+        self.assertNotIn("change", original["components"][0])
+
+    def test_language_comparison_matches_aspects_not_context_ids_or_language(self):
+        de = dict(source="iXBRL", concept="K", entity=["A"], period="P", dimensions={}, unit="EUR",
+                  context="a", language="de-AT", numeric=True, valid=True, nil=False, value="1.0", decimals="1", line=1)
+        en = dict(de, source="EN", language="en", context="b", value="1.00")
+        row, = language_comparison([de, en, dict(de, source="XBRL")])
+        self.assertEqual("Identisch", row["status"])
+        row, = language_comparison([de, dict(en, value="0.7")])
+        self.assertEqual("-0.3", row["delta"])
+        row, = language_comparison([de, de, dict(en, value="2")])
+        self.assertIsNone(row["delta"])
+        self.assertEqual(["Abweichung Wert/Nil/Genauigkeit", "Abweichung Anzahl"], row["differences"])
+        rows = language_comparison([de, dict(en, dimensions={"axis": "Europe"})])
+        self.assertEqual(["Fehlt in EN", "Fehlt in DE"], [r["status"] for r in rows])
+        row, = language_comparison([dict(de, numeric=False, value="Strom"), dict(en, numeric=False, value="Power")])
+        self.assertEqual("Text/Wert verschieden", row["status"])
+        self.assertEqual("Power", row["EN"][0]["value"])
+
     def test_invalid_configuration_fails_before_validation_or_archiving(self):
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
