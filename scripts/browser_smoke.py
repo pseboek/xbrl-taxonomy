@@ -7,6 +7,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import ConsoleMessage, Page, expect, sync_playwright
 
 
@@ -57,6 +58,34 @@ JAVA_VIEWS = {
 }
 
 
+def check_wcag(page: Page) -> None:
+    results = Axe().run(page, options={
+        "runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]},
+        "resultTypes": ["violations"],
+    }).response
+    if results["violations"]:
+        failures = [
+            f"{rule['id']} ({len(rule['nodes'])}): {node['target']} · {node['failureSummary']}"
+            for rule in results["violations"] for node in rule["nodes"][:3]
+        ]
+        raise AssertionError(f"{page.url}: WCAG 2.1 A/AA\n" + "\n".join(failures))
+    for rule in results["incomplete"]:
+        print(f"Manual review: {page.url}: {rule['id']} · {rule['nodes'][0]['target']}")
+
+
+def check_navigation_contrast(page: Page) -> None:
+    # axe cannot resolve gradients. Check dark navigation text against the darkest stops as well.
+    style = page.add_style_tag(content="body{background:#f4f7fb!important}"
+                                      ".flow-step[data-group]{background:var(--tint)!important}")
+    try:
+        result = Axe().run(page, options={"runOnly": ["color-contrast"]}).response
+        for rule in result["violations"] + result["incomplete"]:
+            node = rule["nodes"][0]
+            raise AssertionError(f"{page.url}: gradient contrast · {node['target']} · {node['failureSummary']}")
+    finally:
+        style.evaluate("element => element.remove()")
+
+
 def accessibility(page: Page) -> None:
     expect(page.locator("html")).to_have_attribute("lang", re.compile(r"^de(?:-|$)"))
     expect(page).to_have_title(re.compile(r"\S"))
@@ -87,6 +116,7 @@ def accessibility(page: Page) -> None:
     }""")
     if issues:
         raise AssertionError(f"{page.url}: {'; '.join(issues)}")
+    check_wcag(page)
     if interactive:
         page.keyboard.press("Tab")
         if not page.evaluate("document.activeElement.matches(':focus-visible:not(body)')"):
@@ -180,6 +210,7 @@ def dashboard(page: Page, directory: Path) -> None:
     cards = page.locator(".dash-card:visible")
     expect(cards.first).to_be_visible()
     accessibility(page)
+    check_navigation_contrast(page)
     titles = cards.locator(".title a").all_text_contents()
     if titles != sorted(titles, key=str.casefold):
         raise AssertionError(f"Dashboard cards not sorted: {titles}")
@@ -237,6 +268,9 @@ def portal(page: Page, output: Path) -> None:
     search.fill("")
     expect(page.locator("#empty")).to_be_hidden()
     page.set_viewport_size({"width": 1280, "height": 720})
+    if (output / "quality.html").is_file():
+        page.locator('a[href="quality.html"]').click()
+        accessibility(page)
 
 
 def java_views(page: Page, directory: Path) -> None:
@@ -244,6 +278,7 @@ def java_views(page: Page, directory: Path) -> None:
     page.goto(overview)
     expect(page.locator("h1")).to_have_text("ESRS Taxonomie-Visualisierungen")
     accessibility(page)
+    check_navigation_contrast(page)
     for group in ("struktur", "quality", "coverage"):
         titles = page.locator(f"#{group} .view-card .title a").all_text_contents()
         if not titles or titles != sorted(titles, key=str.casefold):

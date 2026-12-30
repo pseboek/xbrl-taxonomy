@@ -20,7 +20,11 @@ python -B scripts\browser_smoke.py --output (Resolve-Path .\output).Path
 
 Chromium prüft die deutsche Sprachangabe, den Seitentitel, eine benannte Hauptüberschrift und die Beschriftung sichtbarer Bedienelemente und nicht dekorativer SVG-/Canvas-Grafiken. Platzhalter allein reichen nicht als Feldbeschriftung. Auf interaktiven Seiten prüft der Test den ersten Tab-Fokus. Im Sankey öffnet Enter die Banddetails, in Disclosure Navigator und Breaking Changes schaltet die Leertaste den ersten Abschnitt um. Der Fact Builder meldet ungültige Eingaben über einen Statusbereich.
 
-Mit `--reports-only` gelten die gemeinsamen Prüfungen auch für die Assurance-Startansichten, mit `--exports-only` für OIM- und Paket-Dashboards (jeweils zusätzliche Ausgaben erforderlich). Der Smoke ersetzt keine WCAG-Prüfung: Kontraste, vollständige Fokusreihenfolge und Screenreader-Bedienung separat prüfen.
+Zusätzlich prüft das lokal installierte axe-core die geladenen Ansichten einschließlich des optionalen Qualitätsdashboards nach den automatisierbaren WCAG-2.1-Regeln der Stufen A und AA. Dazu gehört der Textkontrast (mindestens 4,5:1 für normalen und 3:1 für großen Text). Bestätigte Verstöße stoppen den Test mit Regel, Selektor und Fehlerbeschreibung. `Manual review` nennt einen Beispielselektor für Regeln, die axe nicht abschließend bewerten kann.
+
+Auf der Taxonomieübersicht und dem Master Dashboard prüft ein zweiter Durchlauf die dunkle Schrift zusätzlich vor der jeweils dunkelsten Hintergrundfarbe des Verlaufs. Auch unentscheidbare Kontraste in diesem zweiten Durchlauf führen zum Fehler. Bei Änderungen an den Verlaufsfarben die Testfarben mitprüfen.
+
+Mit `--reports-only` gelten die gemeinsamen Prüfungen auch für die Assurance-Startansichten, mit `--exports-only` für OIM- und Paket-Dashboards (jeweils zusätzliche Ausgaben erforderlich). Die Prüfungen sind kein WCAG-Konformitätsnachweis. Insbesondere wechselnde Zustände, Farbverläufe, Canvas-Inhalte, vollständige Fokusreihenfolge und Screenreader-Bedienung manuell kontrollieren.
 
 ## Visuelle Regressionstests
 
