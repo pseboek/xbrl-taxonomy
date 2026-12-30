@@ -14,7 +14,7 @@
 arelleCmdLine.exe --file="529900T8BM49AURSDO55-2026-12-31-de.zip" --packages="EFRAG-Revised-ESRS-Draft-2026-09-17.zip" --plugins="validate/ESEF|ixbrl-viewer" --disclosureSystem=esef --reportPackage --workOffline --validate --calc=c11r --utr --validateDuplicateFacts=inconsistent --save-viewer="viewer.html" --logFile="log.xml" --validationExitCode
 
 :: 2. Taxonomie-Vergleich (Set 1 vs. September-Draft 2026)
-arelleCmdLine.exe --packages="Set1_2024.zip|Draft_2026.zip" --workOffline --file="https://xbrl.efrag.org/taxonomy/esrs/2024-08-30/esrs_all.xsd" --diff="https://xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" --report="vergleich.html"
+arelleCmdLine.exe --packages="Set1_2024.zip|Draft_2026.zip" --internetConnectivity=offline --file="https://xbrl.efrag.org/taxonomy/esrs/2023-12-22/esrs_all.xsd" --diff="https://xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" --report="vergleich.xml"
 
 :: 3. Konzepte & Dimensionen als CSV-Katalog exportieren
 arelleCmdLine.exe --packages="Draft_2026.zip" --workOffline --file="https://xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd" --taxonomyLang=de --concepts="konzepte.csv" --dim="dimensionen.csv" --relationshipCols="Name,Namespace,LocalName,Documentation,References"

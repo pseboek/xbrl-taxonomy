@@ -186,7 +186,7 @@ Parst einen mit `arelleCmdLine.exe --diff=... --report=vergleich.xml` erzeugten 
 import pandas as pd
 from lxml import etree
 
-tree = etree.parse("C:\CSRD\Output\vergleich_set1_vs_draft2026.xml")
+tree = etree.parse(r"C:\CSRD\Output\vergleich_set1_vs_draft2026.xml")
 root = tree.getroot()
 
 ns = {
@@ -216,7 +216,7 @@ for item in root.xpath("//verce:conceptDetailsChange", namespaces=ns):
         "Neues_Konzept": to_c.get("name") if to_c is not None else "-"
     })
 
-pd.DataFrame(aenderungen).to_excel("C:\CSRD\Output\ESRS_Migrationsliste_2024_zu_2026.xlsx", index=False)
+pd.DataFrame(aenderungen).to_excel(r"C:\CSRD\Output\ESRS_Migrationsliste_2024_zu_2026.xlsx", index=False)
 ```
 
 ---
@@ -238,7 +238,7 @@ params = {
     "media": "json"
 }
 
-with open("C:\CSRD\Berichte\529900T8BM49AURSDO55-2026-12-31-de.xhtml", "rb") as f:
+with open(r"C:\CSRD\Berichte\529900T8BM49AURSDO55-2026-12-31-de.xhtml", "rb") as f:
     files = {"file": ("bericht_2026.xhtml", f, "application/xhtml+xml")}
     response = requests.post(url, params=params, files=files)
 

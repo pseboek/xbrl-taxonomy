@@ -101,7 +101,7 @@ Bei Schriftarten ist zu entscheiden, ob Systemschriften ausreichen oder ob eine 
 
 ### Datenwerte und XHTML-Escaping
 
-Ein relevanter Punkt für die Integration einer neuen Datenquelle ist das korrekte Escaping dynamischer Inhalte. Werte mit Zeichen wie `&` oder `<` müssen sicher als XHTML-Text ausgegeben werden. In den aktuellen Render-/Embedding-Komponenten wird nicht an allen Stellen sichtbar XML-escaped. Das sollte vor produktiver Verwendung mit realen Daten überprüft und gegebenenfalls behoben werden. Eine Layoutänderung allein löst dieses Thema nicht.
+Der Renderer maskiert dynamische Metadaten und das Embedding gibt Fakten als XML-Text aus. Zeichen wie `&` oder `<` dürfen in der Datenquelle nicht zusätzlich vormaskiert werden. Formatiertes XHTML als Wert erfordert eine gesonderte Verarbeitung.
 
 ### Einschätzung
 

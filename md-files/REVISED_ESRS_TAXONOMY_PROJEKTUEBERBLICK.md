@@ -103,7 +103,7 @@ verpflichtenden strikten Gate-Lauf aus.
 
 Standardversion fuer die Projektvalidierung ist Arelle **2.48.1**. Die Version kann mit `ARELLE_VERSION` gewechselt werden; `ARELLE_CMD` ueberschreibt den konkreten Executable-Pfad. `scripts/validate-taxonomy.ps1` prueft dabei die tatsaechlich gestartete Version und bricht bei Versionsabweichungen ab.
 
-Die mitgelieferte Arelle-Version 2.48.1 validiert `esrs.xsd` des Draft-Pakets erfolgreich.
+Die lokal installierte Arelle-Version 2.48.1 validiert `esrs.xsd` des Draft-Pakets erfolgreich. Das Windows-Bundle ist nicht versioniert.
 Der CI-Workflow validiert diese Spezifikation separat und installiert dafuer
 `arelle-release==2.48.1`. Aeltere lokale Versionen dienen nur gezielten Regressionstests;
 der Standard bleibt 2.48.1.

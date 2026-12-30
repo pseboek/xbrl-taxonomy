@@ -40,11 +40,11 @@ Typischer Ablauf:
 
 ### 3.1 Arelle in diesem Projekt
 
-Im Repository liegt die Standardversion Arelle 2.48.1 bei:
+Das Windows-Bundle ist nicht versioniert. Die folgenden CLI-Beispiele verwenden eine lokale Installation von Arelle 2.48.1 unter:
 
 * `arelle/arelle-win-2.48.1/arelleCmdLine.exe`
 
-Das ist der wichtigste Einstieg für die CLI-basierte Ableitung.
+Bei Installation über Python wie im [Schnellstart](../README.md) den ausführbaren Pfad in den Beispielen durch `arelleCmdLine` ersetzen.
 
 ### 3.2 Einstiegsschema der Taxonomie
 

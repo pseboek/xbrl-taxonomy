@@ -109,11 +109,11 @@ Taxonomiepaket separat validieren:
 
 Hinweis:
 
-- Das Skript setzt automatisch:
+- Nur `run-strict-production-gate.ps1` setzt automatisch:
   - SKIP_ARELLE=false
   - FAIL_ON_VALIDATION_ISSUES=true
   - REQUIRE_VIEWER_PLUGIN=true
-- Ohne verfuegbares Arelle + iXBRL-Viewer-Plugin bricht das Skript absichtlich mit Fehler ab.
+- Ohne verfuegbares Arelle + iXBRL-Viewer-Plugin bricht das Strict-Gate absichtlich mit Fehler ab. Die separate Taxonomiepruefung braucht kein Viewer-Plugin.
 
 ## 5. Maven-Kurzreferenz
 

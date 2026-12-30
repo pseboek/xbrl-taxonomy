@@ -3,7 +3,7 @@
 ## Integration der ESRS-XBRL-/iXBRL-Berichtserzeugung in ein Java-Projekt
 
 **Stand der Bestandsaufnahme:** 13. Dezember 2026  
-**Ausgangsprojekt:** `C:\Users\psebo\Desktop\FI\xbrl-taxonomy`  
+**Ausgangsprojekt:** [xbrl-taxonomy](../../README.md)
 **Zielgruppe:** Coding-KI und verantwortliche Softwareentwickler  
 **Zweck:** Umsetzungsanleitung, keine Behauptung, dass die beschriebenen Änderungen bereits implementiert sind.
 
@@ -108,9 +108,9 @@ Alle folgenden Pfade sind **relativ zum Ausgangsprojekt**, sofern nicht anders a
 1. **Eingang:** Der öffentliche Orchestrator lädt aktuell eine JSON-Datei. Ein verschachteltes Java-Objekt kann noch nicht direkt über diese Einstiegsschnittstelle übergeben werden.
 2. **Dateiorientierung:** Template, Layout-Mapping, Mapping und Ausgaben sind derzeit überwiegend über `Path` angebunden. Ein JAR allein enthält nicht automatisch alle externen Ressourcen.
 3. **Taxonomieversion:** `XbrlInstanceWriter` und Template enthalten ESRS-Namespaces der Version 2023-12-22. Der Orchestrator wählt den Schema-Pfad aus festen Kandidaten; daraus folgt keine generelle Mehrversionsfähigkeit. Namespace, `schemaRef`, Mapping und tatsächlich verwendeter Einstiegspunkt müssen zusammenpassen.
-4. **iXBRL-Platzhalter:** Das Embedding indiziert Fakten nach `field` und überschreibt dabei frühere Fakten mit demselben Feld. Unterschiedliche Dimensionen oder Perioden können so im einzelnen Platzhalter nicht eindeutig ausgewählt werden. Die Vollfaktentabelle verarbeitet dagegen die Liste. Wiederholte Angaben sind daher gezielt zu behandeln.
+4. **iXBRL-Platzhalter:** Pro Feld erscheinen alle Vorkommen in Eingabereihenfolge. Eine gezielte Auswahl nach Dimension oder Periode ist im einzelnen Platzhalter nicht vorgesehen.
 5. **Kontexte:** `ReportEnvelope` enthält einen globalen Zeitraum. `ContextBuilder` nutzt diesen Zeitraum und das im Mapping definierte Instant-/Duration-Verhalten. Unterschiedliche Vergleichsperioden je Fakt sind damit nicht ohne Erweiterung ausdrückbar. Die vorhandene Dimensionsprüfung vergleicht die definierten und gelieferten Dimensionen exakt; flexible Dimensionskombinationen nicht voraussetzen.
-6. **Units:** `UnitCatalog.resolve` fällt bei nicht bekannten Einheiten derzeit auf `xbrli:pure` zurück. Das darf für eine produktive Integration nicht unbemerkt eine unbekannte fachliche Einheit ersetzen.
+6. **Units:** `UnitCatalog.resolve` lehnt unbekannte Einheiten ab. Neue Schlüssel müssen fachlich geprüft und explizit registriert werden.
 7. **Escaping:** `IxbrlTemplateRenderer` ersetzt Metadaten direkt im XHTML-String; `IxbrlEmbeddingService` baut Inline-Fakten teils per String-Konkatenation. Dynamische Text- und Attributwerte müssen kontextgerecht escaped und auf unzulässige XML-Zeichen geprüft werden.
 8. **Template-Annahmen:** Der Header wird durch Suche nach exakt `<body>` eingefügt. Ein Template mit Attributen am Body kann diese Annahme verletzen. Platzhalterprüfung und XML-/XHTML-Struktur müssen robust sein.
 9. **Fehlende Fakten:** Ein nicht gefundener gemappter Platzhalter wird aktuell zu `N/A`. Ob dies zulässig ist, ist fachlich zu entscheiden; Pflichtangaben dürfen nicht stillschweigend verschwinden.
