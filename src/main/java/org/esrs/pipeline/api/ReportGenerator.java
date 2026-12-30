@@ -13,7 +13,11 @@ public final class ReportGenerator {
     private final ReportingPipelineOrchestrator pipeline;
 
     public ReportGenerator(PipelineConfig config) {
-        pipeline = new ReportingPipelineOrchestrator(Objects.requireNonNull(config, "config"));
+        this(config, null);
+    }
+
+    public ReportGenerator(PipelineConfig config, CorporateDesign design) {
+        pipeline = new ReportingPipelineOrchestrator(Objects.requireNonNull(config, "config"), design);
     }
 
     public PipelineResult generate(ReportEnvelope report) throws IOException, InterruptedException {

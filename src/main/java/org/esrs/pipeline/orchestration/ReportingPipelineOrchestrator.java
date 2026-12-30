@@ -10,6 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.esrs.pipeline.api.ApiIngestionService;
+import org.esrs.pipeline.api.CorporateDesign;
 import org.esrs.pipeline.config.PipelineConfig;
 import org.esrs.pipeline.ixbrl.embedding.IxbrlEmbeddingService;
 import org.esrs.pipeline.ixbrl.template.IxbrlTemplateRenderer;
@@ -72,12 +73,16 @@ public class ReportingPipelineOrchestrator {
     }
 
     public ReportingPipelineOrchestrator(PipelineConfig config) {
+        this(config, null);
+    }
+
+    public ReportingPipelineOrchestrator(PipelineConfig config, CorporateDesign design) {
         this.config = config;
         this.ingestionService = new ApiIngestionService();
         this.contextBuilder = new ContextBuilder();
         this.factBuilder = new FactBuilder();
         this.xbrlInstanceWriter = new XbrlInstanceWriter();
-        this.templateRenderer = new IxbrlTemplateRenderer();
+        this.templateRenderer = new IxbrlTemplateRenderer(design);
         this.embeddingService = new IxbrlEmbeddingService();
         this.arelleValidator = new ArelleValidator(
             config.arelleCommand(),

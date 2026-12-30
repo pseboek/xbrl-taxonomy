@@ -110,6 +110,16 @@ Die technische Umstellung ist voraussichtlich überschaubar, sofern das Quellobj
 
 ## 3. Layout, Schriftarten und Farben
 
+Für das Standardtemplate kann die Fassade ein optionales `org.esrs.pipeline.api.CorporateDesign` übernehmen:
+
+```java
+var design = new CorporateDesign("Open Sans", "#202122", "#ffffff", "#0044aa");
+var generator = new ReportGenerator(config, design);
+var result = generator.generate(company, adapter);
+```
+
+Die Parameter sind eine lokale Schriftfamilie (mit `sans-serif` als Ersatz), Text-, Hintergrund- und Akzentfarbe (jeweils `#RRGGBB`). Freies CSS, URLs und Schriftdateien werden nicht entgegengenommen. Nur die Ausgabekopie von `assets/report.css` wird ergänzt. Das Template muss diese Datei referenzieren; Quell- und Ausgabeverzeichnis getrennt halten. `new ReportGenerator(config)` kopiert wieder das unveränderte Stylesheet, auch nach einem gestalteten Lauf. XBRL und iXBRL bleiben inhaltlich und byteweise unverändert.
+
 Das Berichtstemplate bindet bereits eine externe CSS-Datei ein. Farben, Schriftarten, Abstände und Tabellenstile können deshalb weitgehend unabhängig von der XBRL-Logik angepasst werden. Corporate Colors, Überschriften, Tabellen, Seitenränder und responsive Darstellung sind typische CSS-Änderungen.
 
 Bei Schriftarten ist zu entscheiden, ob Systemschriften ausreichen oder ob eine Schriftart mit dem Bericht ausgeliefert bzw. eingebettet werden soll. Bei einer mitgelieferten Schriftart sind Lizenzbedingungen und Unterstützung in den Zielbrowsern zu prüfen.
@@ -180,6 +190,7 @@ Im Zielprojekt genügt ein eigener `ReportAdapter<T>` mit Tests für die fachlic
 
 **Direkt betroffene Dateien**
 
+- `src/main/java/org/esrs/pipeline/api/CorporateDesign.java` und `src/main/java/org/esrs/pipeline/ixbrl/template/IxbrlTemplateRenderer.java` – kontrollierte CSS-Ergänzung; für die oben gezeigte Nutzung sind keine Templateänderungen nötig
 - `templates/report-base.xhtml`
 - `templates/assets/report.css`
 - `templates/assets/report.js` – nur, falls interaktive Darstellungsfunktionen geändert werden

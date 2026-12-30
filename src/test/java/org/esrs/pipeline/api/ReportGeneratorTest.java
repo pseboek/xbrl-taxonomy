@@ -62,6 +62,37 @@ class ReportGeneratorTest {
     }
 
     @Test
+    void designOnlyChangesOutputStylesheetAndCanBeReset() throws Exception {
+        PipelineConfig config = config();
+        ReportGenerator defaults = new ReportGenerator(config);
+        var result = defaults.generate(company(), ADAPTER);
+        String xml = Files.readString(result.xbrlPath());
+        String xhtml = Files.readString(result.ixbrlPath());
+        Path css = config.outputDir().resolve("assets/report.css");
+        String original = Files.readString(config.templateFile().resolveSibling("assets/report.css"));
+        assertEquals(original, Files.readString(css));
+
+        var design = new CorporateDesign("Open Sans", "#202122", "#ffffff", "#0044aa");
+        var styled = new ReportGenerator(config, design).generate(company(), ADAPTER);
+        String custom = Files.readString(css);
+        assertTrue(custom.startsWith(original));
+        assertTrue(custom.contains("font-family: \"Open Sans\""));
+        assertTrue(custom.contains("--ink: #202122; --bg: #ffffff; --accent: #0044aa;"));
+        assertEquals(xml, Files.readString(styled.xbrlPath()));
+        assertEquals(xhtml, Files.readString(styled.ixbrlPath()));
+        defaults.generate(company(), ADAPTER);
+        assertEquals(original, Files.readString(css));
+    }
+
+    @Test
+    void designRejectsCssFragments() {
+        assertThrows(IllegalArgumentException.class, () ->
+            new CorporateDesign("Arial\";display:none;/*", "#000000", "#ffffff", "#008888"));
+        assertThrows(IllegalArgumentException.class, () ->
+            new CorporateDesign("Arial", "#000000", "#ffffff", "#008888; display:none"));
+    }
+
+    @Test
     void rejectsIncompleteSitesAndInvalidEnvelopesBeforeWriting() {
         ReportGenerator generator = new ReportGenerator(config());
         Company incomplete = new Company("id", "Company", Year.of(2025), List.of(new Site(null)), null);
