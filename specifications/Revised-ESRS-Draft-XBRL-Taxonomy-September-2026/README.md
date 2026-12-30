@@ -1,6 +1,8 @@
 # Technische Analyse der Revised ESRS Draft XBRL Taxonomy
 
 Stand der Analyse: 10.12.2026 (erneuter Lauf mit dem Paket-Build vom 18.09.2026)
+
+Die unten genannten Pfade unter `downloads/` und `downloads-txt/` bezeichnen lokale Analyseergebnisse. Sie sind nicht im Git-Checkout enthalten.
 Einstiegspunkt: [`xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd`](xbrl.efrag.org/taxonomy/esrs/2026-08-30/esrs.xsd)
 
 Arelle 2.48.1 validiert den Einstiegspunkt erfolgreich. Die reproduzierbare Projektvalidierung erfolgt über `scripts/validate-taxonomy.ps1` mit expliziter Paket- und Entry-Point-Angabe.
@@ -17,16 +19,16 @@ Der Resolver hat 305 von 313 externen Original-URLs geladen. Acht Original-URLs 
 
 | Ergebnis | Zweck |
 |---|---|
-| [`downloads/`](downloads/) | Downloadbestand einschließlich lokaler Kopien, Analysemanifeste und offizieller Ersatzfassungen |
-| [`downloads/manifest.csv`](downloads/manifest.csv) | Vollständige Liste jeder eindeutigen Ressource, Status, Zielpfad, Größe, SHA-256 und Fehler |
-| [`downloads/fallback-sources.csv`](downloads/fallback-sources.csv) | Zuordnung der acht nicht direkt erreichbaren Original-URLs zu offiziellen Ersatzfassungen |
-| [`downloads/fallbacks/`](downloads/fallbacks/) | Sieben EU-Rechtsakte aus CELLAR und die aktuelle EFRAG-Datenschutzerklärung |
-| [`downloads/reference-edges.csv`](downloads/reference-edges.csv) | Alle 10.977 eindeutigen Referenzkanten mit Quelle, Rohwert und aufgelöstem Ziel |
-| [`downloads/technical-analysis.json`](downloads/technical-analysis.json) | Maschinenlesbare technische Gesamtanalyse |
-| [`downloads/integrity-findings.csv`](downloads/integrity-findings.csv) | Prüffeststellungen zu ungelösten Locator- und Arc-Zielen |
-| [`downloads-txt/`](downloads-txt/) | Getrennte Kopie des Downloadbestands; jede Datei endet auf `.txt` |
-| [`downloads-txt/copied-files.csv.txt`](downloads-txt/copied-files.csv.txt) | Zuordnung der in der Kopie erhaltenen Dateien |
-| [`downloads-txt/removed-duplicates.csv.txt`](downloads-txt/removed-duplicates.csv.txt) | Entfernte, bytegleiche Duplikate und jeweilige Referenzdatei |
+| `downloads/` | Downloadbestand einschließlich lokaler Kopien, Analysemanifeste und offizieller Ersatzfassungen |
+| `downloads/manifest.csv` | Vollständige Liste jeder eindeutigen Ressource, Status, Zielpfad, Größe, SHA-256 und Fehler |
+| `downloads/fallback-sources.csv` | Zuordnung der acht nicht direkt erreichbaren Original-URLs zu offiziellen Ersatzfassungen |
+| `downloads/fallbacks/` | Sieben EU-Rechtsakte aus CELLAR und die aktuelle EFRAG-Datenschutzerklärung |
+| `downloads/reference-edges.csv` | Alle 10.977 eindeutigen Referenzkanten mit Quelle, Rohwert und aufgelöstem Ziel |
+| `downloads/technical-analysis.json` | Maschinenlesbare technische Gesamtanalyse |
+| `downloads/integrity-findings.csv` | Prüffeststellungen zu ungelösten Locator- und Arc-Zielen |
+| `downloads-txt/` | Getrennte Kopie des Downloadbestands; jede Datei endet auf `.txt` |
+| `downloads-txt/copied-files.csv.txt` | Zuordnung der in der Kopie erhaltenen Dateien |
+| `downloads-txt/removed-duplicates.csv.txt` | Entfernte, bytegleiche Duplikate und jeweilige Referenzdatei |
 | [`resolve-taxonomy-references.ps1`](resolve-taxonomy-references.ps1) | Reproduzierbarer rekursiver Referenzresolver |
 | [`analyze-taxonomy.ps1`](analyze-taxonomy.ps1) | Reproduzierbare strukturelle Taxonomieanalyse |
 | [`create-downloads-txt-copy.ps1`](create-downloads-txt-copy.ps1) | Erstellung und Deduplizierung von `downloads-txt` |
@@ -133,7 +135,7 @@ Neben den neun direkten Imports wurden unter anderem folgende Standards und wied
 - NACE 2026-Schema mit Definition-, Label- und Referenz-Linkbases
 - die online veröffentlichten ESRS-Hauptdateien und Linkbases
 
-Die vollständige URL- und Speicherpfadzuordnung steht in [`downloads/manifest.csv`](downloads/manifest.csv); dort ist auch jede rekursiv gefundene XML-/XSD-Datei einzeln auffindbar.
+Die vollständige URL- und Speicherpfadzuordnung steht in `downloads/manifest.csv`; dort ist auch jede rekursiv gefundene XML-/XSD-Datei einzeln auffindbar.
 
 ## Konzeptmodell
 
@@ -275,9 +277,9 @@ Diese Regel vermeidet Kollisionen, bei denen eine Ressource gleichzeitig als End
 
 ## Nicht direkt erreichbare Original-URLs und Ersatzfassungen
 
-Im direkten Abruf scheiterten acht Original-URLs: sieben EUR-Lex-Adressen und `https://www.efrag.org/About/PrivacyPolicy` (HTTP 404). Die Originalstatus und Fehlermeldungen bleiben in [`downloads/manifest.csv`](downloads/manifest.csv) erhalten.
+Im direkten Abruf scheiterten acht Original-URLs: sieben EUR-Lex-Adressen und `https://www.efrag.org/About/PrivacyPolicy` (HTTP 404). Die Originalstatus und Fehlermeldungen bleiben in `downloads/manifest.csv` erhalten.
 
-Für alle acht Quellen wurde eine offizielle Ersatzfassung geladen und in [`downloads/fallback-sources.csv`](downloads/fallback-sources.csv) mit CELEX-/Original-URL, tatsächlicher Bezugs-URL, Dateityp, Größe und SHA-256 dokumentiert:
+Für alle acht Quellen wurde eine offizielle Ersatzfassung geladen und in `downloads/fallback-sources.csv` mit CELEX-/Original-URL, tatsächlicher Bezugs-URL, Dateityp, Größe und SHA-256 dokumentiert:
 
 - Sieben EU-Rechtsakte wurden als XHTML aus dem EU Publications Office CELLAR bezogen. Für `32022R1288` war die verlinkte türkische Ausgabe nicht verfügbar; gespeichert ist die englische Fassung desselben Rechtsakts.
 - Der veraltete EFRAG-Link wurde durch die aktuelle offizielle [EFRAG Privacy Policy](https://www.efrag.org/en/privacy-policy) ersetzt.
@@ -286,7 +288,7 @@ Damit sind die referenzierten Inhalte lokal verfügbar; bei der EFRAG-Seite und 
 
 ## TXT-Kopie und Duplikate
 
-Die getrennte Kopie [`downloads-txt/`](downloads-txt/) wurde aus 327 Dateien des Downloadordners erzeugt. Für jede erhaltene Quelldatei wurde die relative Ordnerstruktur beibehalten und die Endung `.txt` angehängt, also beispielsweise:
+Die getrennte Kopie `downloads-txt/` wurde aus 327 Dateien des Downloadordners erzeugt. Für jede erhaltene Quelldatei wurde die relative Ordnerstruktur beibehalten und die Endung `.txt` angehängt, also beispielsweise:
 
 ```text
 downloads/web/www.xbrl.org/http/2003/xlink-2003-12-31.xsd
@@ -298,11 +300,11 @@ Ergebnis:
 - 321 einzigartige Dateien in der TXT-Kopie
 - 6 byteidentische Duplikate entfernt
 - 6 Duplikatgruppen
-- ursprünglicher [`downloads/`](downloads/) unverändert erhalten
+- ursprünglicher `downloads/` unverändert erhalten
 
 Entfernt wurden sechs identische Online-ESRS-Kopien, deren Inhalte bytegleich mit den bereits lokal vorhandenen Hauptdateien waren.
 
-Je eine repräsentative Kopie jeder Gruppe bleibt erhalten, die Zuordnung aller entfernten Pfade steht in [`downloads-txt/removed-duplicates.csv.txt`](downloads-txt/removed-duplicates.csv.txt). In der ursprünglichen Arbeitskopie bleibt jede URL mit Inhalt separat nachvollziehbar; die Deduplizierung gilt nur für `downloads-txt`.
+Je eine repräsentative Kopie jeder Gruppe bleibt erhalten, die Zuordnung aller entfernten Pfade steht in `downloads-txt/removed-duplicates.csv.txt`. In der ursprünglichen Arbeitskopie bleibt jede URL mit Inhalt separat nachvollziehbar; die Deduplizierung gilt nur für `downloads-txt`.
 
 ## Technische Risiken und Empfehlungen
 

@@ -16,8 +16,12 @@ def anchors(path: Path) -> set[str]:
 
 
 def main() -> None:
-    tracked = subprocess.check_output(["git", "ls-files", "-z", "*.md"], cwd=ROOT)
-    docs = tracked.decode("utf-8").rstrip("\0").split("\0")
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+    files = tracked.decode("utf-8").rstrip("\0").split("\0")
+    docs = [name for name in files if name.endswith(".md")]
+    targets = set(files)
+    for name in files:
+        targets.update(parent.as_posix() for parent in Path(name).parents)
     links = examples = 0
     errors = []
     for name in docs:
@@ -51,8 +55,9 @@ def main() -> None:
                     continue
                 links += 1
                 target = (doc.parent / unquote(url.path)).resolve() if url.path else doc
-                if not target.is_relative_to(ROOT) or not target.exists():
-                    errors.append(f"{name}:{number}: missing local target {url.path}")
+                if (not target.is_relative_to(ROOT) or not target.exists()
+                        or target.relative_to(ROOT).as_posix() not in targets):
+                    errors.append(f"{name}:{number}: missing or untracked target {url.path}")
                 elif url.fragment and target.suffix == ".md" and unquote(url.fragment) not in anchors(target):
                     errors.append(f"{name}:{number}: missing heading #{url.fragment}")
         if language is not None:
