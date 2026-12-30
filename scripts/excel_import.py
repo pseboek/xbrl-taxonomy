@@ -87,7 +87,8 @@ def extension(book):
     ):
         raise ValueError("Expected Concepts template headers")
     anchors = table(book, "Anchors", ("wider", "narrower")) if "Anchors" in book else []
-    return taxonomy_package(list(dts), heading[0], list(concepts), anchors)
+    bounds = table(book, "Bounds", ("concept", "minimum", "maximum")) if "Bounds" in book else []
+    return taxonomy_package(list(dts), heading[0], list(concepts), anchors, bounds)
 
 
 def main(argv=None):

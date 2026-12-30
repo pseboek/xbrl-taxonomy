@@ -291,6 +291,7 @@ jobs:
         run: python -B -m coverage run -a scripts/assurance/export_oim.py output/2023-12-22/report-instance.xml output/2026-08-30/report-instance.xml
       - run: python -B -m coverage run -a scripts/report_package.py --date 2023-12-22
       - run: python -B -m coverage run -a scripts/report_package.py --date 2026-08-30
+      - run: python -B -m coverage run -a scripts/check_extension.py
       - name: Build both sample assurance centers
         run: python -B -m coverage run -a scripts/assurance/run.py
       - name: Exercise synthetic assurance and evidence

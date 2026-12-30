@@ -101,6 +101,25 @@ class ExcelTests(unittest.TestCase):
                 if kind == "calculation":
                     self.assertEqual(arc.get("weight"), "1")
 
+    def test_bounds_require_known_numeric_concepts_and_ordered_limits(self):
+        book = load_workbook(TEMPLATE)
+        sheet = book.create_sheet("Bounds")
+        sheet.append(["concept", "minimum", "maximum"])
+        sheet.append(["mycomp:VerpackungGesamt", -0.25, 100])
+        with ZipFile(BytesIO(excel_import.extension(book))) as archive:
+            stem = "extension/taxonomy/" + ENTRY
+            schema = xml.fromstring(archive.read(stem + ".xsd"))
+            self.assertIn(ENTRY + "_for.xml", schema.xpath("//link:linkbaseRef/@xlink:href", namespaces=NS))
+            formula = xml.fromstring(archive.read(stem + "_for.xml"))
+            self.assertEqual(formula.find(".//{*}valueAssertion").get("test"), "$value ge -0.25 and $value le 100")
+            self.assertEqual(formula.find(".//{*}qname").text, sheet["A2"].value)
+        sheet["B2"] = 101
+        with self.assertRaisesRegex(ValueError, "Invalid bounds"):
+            excel_import.extension(book)
+        sheet["A2"] = "mycomp:VerpackungenAbstract"
+        with self.assertRaisesRegex(ValueError, "numeric concept"):
+            excel_import.extension(book)
+
     def test_explicit_anchors_only(self):
         book = load_workbook(TEMPLATE)
         anchors = book.create_sheet("Anchors")
