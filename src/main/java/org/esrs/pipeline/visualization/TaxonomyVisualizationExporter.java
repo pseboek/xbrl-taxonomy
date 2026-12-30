@@ -3890,7 +3890,8 @@ public class TaxonomyVisualizationExporter {
                 if (entry.dimensions() != null) {
                     for (DimensionSelection dimension : entry.dimensions()) {
                         addDomainToken(domains, dimension.axisQname());
-                        addDomainToken(domains, dimension.memberQname());
+                        addDomainToken(domains, dimension.memberQname() == null
+                            ? dimension.typedDomainQname() : dimension.memberQname());
                     }
                 }
             }
@@ -4565,7 +4566,8 @@ public class TaxonomyVisualizationExporter {
             for (MappingEntry entry : mappedEntries) {
                 if (entry.dimensions() != null) {
                     for (DimensionSelection dimension : entry.dimensions()) {
-                        dimensions.add(dimension.axisQname() + " → " + dimension.memberQname());
+                        dimensions.add(dimension.axisQname() + " → " + (dimension.memberQname() == null
+                            ? dimension.typedDomainQname() : dimension.memberQname()));
                     }
                 }
             }

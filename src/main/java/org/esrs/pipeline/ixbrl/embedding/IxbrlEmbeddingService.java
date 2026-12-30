@@ -162,7 +162,7 @@ public class IxbrlEmbeddingService {
             }
             out.append("            </xbrli:period>\n");
 
-            if (!key.dimensions().isEmpty()) {
+            if (key.hasDimensions()) {
                 out.append("            <xbrli:scenario>\n");
                 for (Map.Entry<String, String> dim : key.dimensions().entrySet()) {
                     out.append("                <xbrldi:explicitMember dimension=\"")
@@ -170,6 +170,12 @@ public class IxbrlEmbeddingService {
                         .append("\">")
                         .append(escapeXml(dim.getValue()))
                         .append("</xbrldi:explicitMember>\n");
+                }
+                for (var dim : key.typedDimensions().values()) {
+                    out.append("                <xbrldi:typedMember dimension=\"")
+                        .append(escapeXml(dim.axisQname())).append("\"><").append(dim.typedDomainQname())
+                        .append(">").append(escapeXml(dim.typedValue()))
+                        .append("</").append(dim.typedDomainQname()).append("></xbrldi:typedMember>\n");
                 }
                 out.append("            </xbrli:scenario>\n");
             }

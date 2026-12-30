@@ -110,15 +110,14 @@ public class FactBuilder {
             return;
         }
 
-        Set<String> expectedPairs = new HashSet<>();
-        for (DimensionSelection d : expected) {
-            expectedPairs.add(d.axisQname() + "=" + d.memberQname());
-        }
-        Set<String> actualPairs = new HashSet<>();
+        Set<DimensionSelection> constraints = new HashSet<>(expected);
         for (DimensionSelection d : actual) {
-            actualPairs.add(d.axisQname() + "=" + d.memberQname());
+            d.validateFact();
+            if (!constraints.remove(d.constraint())) {
+                throw new IllegalArgumentException("Invalid dimension set for field: " + sourceFact.field());
+            }
         }
-        if (!expectedPairs.equals(actualPairs)) {
+        if (!constraints.isEmpty()) {
             throw new IllegalArgumentException("Invalid dimension set for field: " + sourceFact.field());
         }
     }

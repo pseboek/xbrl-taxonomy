@@ -83,8 +83,14 @@ public class MappingRegistry {
         List<DimensionSelection> dims = new ArrayList<>();
         JsonNode dimensions = cfg.path("dimensions");
         if (dimensions.isArray()) {
+            Set<String> axes = new HashSet<>();
             for (JsonNode d : dimensions) {
-                dims.add(new DimensionSelection(d.path("axis").asText(), d.path("member").asText()));
+                String axis = d.path("axis").asText();
+                if (!axes.add(axis)) {
+                    throw new IllegalArgumentException("Repeated dimension axis for " + field + ": " + axis);
+                }
+                dims.add(new DimensionSelection(axis, d.path("member").asText(null),
+                    d.path("typedDomain").asText(null), null));
             }
         }
 

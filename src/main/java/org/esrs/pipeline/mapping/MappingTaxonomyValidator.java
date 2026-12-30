@@ -22,6 +22,8 @@ public class MappingTaxonomyValidator {
     private static final Pattern ELEMENT_PATTERN = Pattern.compile("<(?:xsd|xs):element[^>]*>");
     private static final Pattern ELEMENT_NAME_PATTERN = Pattern.compile("\\bname=\"([^\"]+)\"");
     private static final Pattern PERIOD_TYPE_PATTERN = Pattern.compile("\\bxbrli:periodType=\"([^\"]+)\"");
+    private static final Pattern ID_PATTERN = Pattern.compile("\\bid=\"([^\"]+)\"");
+    private static final Pattern DOMAIN_PATTERN = Pattern.compile("\\bxbrldt:typedDomainRef=\"([^\"]+)\"");
 
     public void validate(MappingRegistry mappingRegistry, Path taxonomyRoot) throws IOException {
         Path coreSchema = resolveCoreSchema(taxonomyRoot);
@@ -42,6 +44,17 @@ public class MappingTaxonomyValidator {
                 for (DimensionSelection d : entry.dimensions()) {
                     validateQName("dimension axis", entry.field(), d.axisQname(), availableConcepts, missing);
                     validateQName("dimension member", entry.field(), d.memberQname(), availableConcepts, missing);
+                    ConceptMetadata axis = metadata.get(d.axisQname());
+                    ConceptMetadata domain = metadata.get(d.typedDomainQname());
+                    if (d.typedDomainQname() != null) {
+                        if (axis == null || domain == null || domain.id() == null
+                                || !("#" + domain.id()).equals(axis.typedDomainRef())) {
+                            missing.add("field=" + entry.field() + ", wrong typed domain for " + d.axisQname()
+                                + ": " + d.typedDomainQname());
+                        }
+                    } else if (axis != null && axis.typedDomainRef() != null) {
+                        missing.add("field=" + entry.field() + ", expected typed member for " + d.axisQname());
+                    }
                 }
             }
         }
@@ -95,7 +108,10 @@ public class MappingTaxonomyValidator {
                 periodType = periodMatcher.group(1);
             }
 
-            metadataByQname.put(qname, new ConceptMetadata(isAbstract, periodType));
+            Matcher id = ID_PATTERN.matcher(elementTag);
+            Matcher domain = DOMAIN_PATTERN.matcher(elementTag);
+            metadataByQname.put(qname, new ConceptMetadata(isAbstract, periodType,
+                id.find() ? id.group(1) : null, domain.find() ? domain.group(1) : null));
         }
         return metadataByQname;
     }
@@ -142,6 +158,6 @@ public class MappingTaxonomyValidator {
         }
     }
 
-    private record ConceptMetadata(boolean abstractElement, String periodType) {
+    private record ConceptMetadata(boolean abstractElement, String periodType, String id, String typedDomainRef) {
     }
 }
