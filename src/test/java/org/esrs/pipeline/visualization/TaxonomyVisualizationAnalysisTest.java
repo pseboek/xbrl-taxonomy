@@ -108,9 +108,9 @@ class TaxonomyVisualizationAnalysisTest {
             """);
         export("""
             {"geo":{"concept":"esrs:Locations","type":"enumeration","allowedValues":["esrs:North","esrs:West"]},
-             "extra":{"concept":"esrs:Extra","type":"string","dimensions":[{"axis":"esrs:YearAxis","member":"esrs:Current"}]}}
+             "extra":{"concept":"esrs:Extra","type":"text","dimensions":[{"axis":"esrs:YearAxis","member":"esrs:Current"}]}}
             """, """
-            {"placeholders":{"second":"geo","first":"geo"}}
+            {"second":"geo","first":"geo"}
             """);
 
         assertRow("intersection", "esrs_Cube", "esrs_RegionAxis", "esrs_SectorAxis", "2", "3", "6");
@@ -158,10 +158,10 @@ class TaxonomyVisualizationAnalysisTest {
             </link:referenceLink>
             """);
         export("""
-            {"energy.total":{"concept":"esrs:Total","type":"decimal","period":"duration","unit":"MWh",
-              "dimensions":[{"axis":"esrs:Energy-Source","member":"esrs_Solar"}]}}
+            {"energy.total":{"concept":"esrs:Total","type":"numeric","period":"duration","unit":"MWh",
+              "dimensions":[{"axis":"esrs:Energy-Source","member":"esrs:Solar"}]}}
             """, """
-            {"placeholders":{"kpi":"energy.total"}}
+            {"kpi":"energy.total"}
             """);
 
         assertRow("calculation", "esrs:Total", "2", "2", "energy.total");
@@ -179,7 +179,7 @@ class TaxonomyVisualizationAnalysisTest {
         assertTrue(graph.contains("{s:\"esrs_Total\",t:\"esrs_E1_Part\",layer:\"calculation\"}"));
         assertTrue(graph.contains("\"esrs_E1_Part\":{theme:\"e1\""));
         assertTrue(graph.contains("\"esrs_Total\":{theme:\"energy-source\""));
-        assertTrue(graph.contains("energy.total esrs:total decimal duration mwh"));
+        assertTrue(graph.contains("energy.total esrs:total numeric duration mwh"));
         assertTrue(graph.contains("domains:\"energy-source, solar\""));
         assertFalse(graph.contains("s:\"sum\""));
     }
@@ -221,7 +221,7 @@ class TaxonomyVisualizationAnalysisTest {
 
     private void export(String fields, String layout) throws IOException {
         Path mapping = Files.writeString(root.resolve("mapping.json"), "{\"fieldMappings\":" + fields + "}");
-        Path placeholders = Files.writeString(root.resolve("layout.json"), layout);
+        Path placeholders = Files.writeString(root.resolve("layout.json"), "{\"placeholders\":" + layout + "}");
         new TaxonomyVisualizationExporter().export(MappingRegistry.fromPath(mapping), root, placeholders, root.resolve("report.html"));
     }
 
