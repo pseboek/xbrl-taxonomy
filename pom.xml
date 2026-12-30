@@ -251,4 +251,55 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>pitest</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>1.31.1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>1.2.3</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>org.esrs.pipeline.xbrl.context.ContextBuilder</param>
+                                <param>org.esrs.pipeline.xbrl.fact.FactBuilder</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>org.esrs.pipeline.xbrl.context.ContextBuilderTest</param>
+                                <param>org.esrs.pipeline.xbrl.context.TypedContextTest</param>
+                                <param>org.esrs.pipeline.xbrl.fact.FactBuilderTest</param>
+                            </targetTests>
+                            <threads>2</threads>
+                            <mutationThreshold>80</mutationThreshold>
+                            <coverageThreshold>90</coverageThreshold>
+                            <failWhenNoMutations>true</failWhenNoMutations>
+                            <timestampedReports>false</timestampedReports>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>XML</param>
+                            </outputFormats>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>mutation-coverage</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
