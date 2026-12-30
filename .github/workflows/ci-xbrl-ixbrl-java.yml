@@ -3,6 +3,7 @@ name: ci-xbrl-ixbrl-java
 on:
   push:
     paths:
+      - "md-files/xbrl/*.xlsx"
       - ".coveragerc"
       - "schemas/**"
       - "**/*.md"
@@ -21,6 +22,7 @@ on:
       - "META-INF/**"
   pull_request:
     paths:
+      - "md-files/xbrl/*.xlsx"
       - ".coveragerc"
       - "schemas/**"
       - "**/*.md"
@@ -287,12 +289,15 @@ jobs:
         run: python -B -m coverage run scripts/assurance/check_roundtrip.py
       - name: Verify both OIM formats against each XML instance
         run: python -B -m coverage run -a scripts/assurance/export_oim.py output/2023-12-22/report-instance.xml output/2026-08-30/report-instance.xml
+      - run: python -B -m coverage run -a scripts/report_package.py --date 2023-12-22
+      - run: python -B -m coverage run -a scripts/report_package.py --date 2026-08-30
       - name: Build both sample assurance centers
         run: python -B -m coverage run -a scripts/assurance/run.py
       - name: Exercise synthetic assurance and evidence
         run: python -B -m coverage run -a scripts/assurance/run.py --date 2026-08-30 --inputs scripts/assurance/synthetic.json
       - run: python -m playwright install chromium --only-shell
       - run: python -B -m coverage run -a --concurrency=greenlet scripts/assurance/check_oim_browser.py
+      - run: python -B -m coverage run -a --concurrency=greenlet scripts/browser_smoke.py --exports-only
       - name: Verify inline reports, viewers and assurance centers offline
         run: python -B -m coverage run -a --concurrency=greenlet scripts/browser_smoke.py --reports-only
       - uses: actions/upload-artifact@v7

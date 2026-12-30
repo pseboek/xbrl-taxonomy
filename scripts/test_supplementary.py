@@ -46,6 +46,7 @@ class ProfileTests(unittest.TestCase):
         self.addCleanup(rmtree, self.root)
 
     def run_cli(self, *args):
+        # Isolate Arelle package handles so Windows can remove the fixture ZIPs.
         script = Path(__file__).with_name("supplementary.py")
         run = subprocess.run([sys.executable, "-B", script, *args], capture_output=True, text=True)
         self.assertIn(run.returncode, (0, 1), run.stderr)

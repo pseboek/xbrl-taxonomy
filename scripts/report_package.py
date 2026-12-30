@@ -30,11 +30,15 @@ MANIFEST = {"documentInfo": {"documentType": TYPE}}
 ALLOWED = {
     HTML: "html head meta title body div h1 h2 h3 p span b strong em table thead tbody tr th td br section",
     IX: "header references resources hidden nonFraction nonNumeric continuation exclude",
-    XBRL: "context entity identifier period instant startDate endDate unit measure divide unitNumerator unitDenominator",
+    XBRL: "context entity identifier period instant startDate endDate scenario unit measure divide unitNumerator unitDenominator",
+    "{http://xbrl.org/2006/xbrldi}": "explicitMember typedMember",
+    "{https://xbrl.efrag.org/taxonomy/esrs/2023-12-22}": "TYP LIT",
+    "{https://xbrl.efrag.org/taxonomy/esrs/2026-08-30}": "esrs_TYP",
 }
 ELEMENTS = {ns + tag for ns, tags in ALLOWED.items() for tag in tags.split()} | {REF}
 ATTRS = set("id name class type scheme contextRef decimals unitRef scale sign format escape continuedAt".split())
-ATTRS.update({LANG, "{http://www.w3.org/1999/xlink}type"})
+ATTRS.update({LANG, "{http://www.w3.org/1999/xlink}type", "dimension",
+              "{http://www.w3.org/2001/XMLSchema-instance}nil"})
 
 
 def check_css(tokens):
@@ -48,7 +52,7 @@ def check_css(tokens):
             check_css(getattr(token, field, ()))
 
 
-def prepare(source, version):
+def prepare(source, version, assets=ROOT / "templates" / "assets"):
     folder, entry = SCHEMAS[version]
     relative = f"xbrl.efrag.org/taxonomy/esrs/{version}/{entry}"
     uri = "https://" + relative
@@ -64,7 +68,7 @@ def prepare(source, version):
     for link in root.iter(HTML + "link"):
         if dict(link.attrib) != {"href": "assets/report.css", "rel": "stylesheet"} or len(link):
             raise ValueError("Unexpected stylesheet")
-        css = (ROOT / "templates" / "assets" / "report.css").read_text("utf8")
+        css = (assets / "report.css").read_text("utf8")
         check_css(tinycss2.parse_component_value_list(css))
         link.tag = HTML + "style"
         link.attrib.clear()
@@ -131,7 +135,7 @@ def write_package(target, name, report):
 
 def validate(archive, taxonomy, expected):
     options = RuntimeOptions(entrypointFile=str(archive.resolve()), reportPackage=True,
-                             validate=True, calcs="c11r", internetConnectivity="offline",
+                             validate=True, utrValidate=True, calcs="c11r", internetConnectivity="offline",
                              disablePersistentConfig=True, keepOpen=True, logFile="logToBuffer",
                              packages=[str(taxonomy.resolve())])
     with Session() as session:
@@ -191,13 +195,13 @@ def main():
     source = args.input or base / "report-ixbrl.xhtml"
     target = args.output or base / "report-package"
     try:
-        name, report, uri, facts = prepare(source.read_bytes(), args.date)
+        name, report, uri, facts = prepare(source.read_bytes(), args.date, source.parent / "assets")
         archive, digest, files = write_package(target, name, report)
     except (ET.XMLSyntaxError, ValueError, OSError) as exc:
         parser.error(str(exc))
     try:
         validation = validate_offline(archive, args.date, facts)
-    except Exception as exc:
+    except (OSError, ValueError, ET.XMLSyntaxError) as exc:
         validation = dict(status="Fehler", models=0, facts=0, errors=[str(exc)], log=[])
     result = dict(archive=archive.name, sha256=digest, files=files, version=args.date,
                   schema=uri, facts=facts, validation=validation)

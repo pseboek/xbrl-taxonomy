@@ -56,8 +56,8 @@ df = pd.DataFrame(rows)
 ## 3. Regulatorisches Umfeld: Artikel 8, Prüfung, Unternehmensregister, ESAP & VSME
 
 * **Artikel 8 EU-Taxonomie:** Eigene geschlossene XBRL-Taxonomie ([EFRAG Article 8 Project](https://www.efrag.org/en/projects/article-8-xbrl-taxonomy/concluded)) mit 6 branchenspezifischen Entry Points (z. B. `art8_nonfinancial_undertakings.xsd`, `art8_credit_institutions.xsd`), die parallel zu den ESRS in das XHTML-Dokument eingebunden wird.
-* **Wirtschaftsprüfung & Digitale Signaturen:** In Deutschland (IDW PS 400 n.F., PS 410, EPS 352) wird das geprüfte ZIP-Paket über **SHA-256-Hashwerte** mit dem Bestätigungsvermerk verknüpft. International standardisiert [Digital Signatures in XBRL 1.0 (D6)](https://www.xbrl.org/Specification/digital-signatures/CR-2025-01-28/digital-signatures-CR-2025-01-28.html) Signaturen inklusive eIDAS und vLEI über eine `d6.json`.
-* **Unternehmensregister & ESAP:** Beim Upload auf der [Publikations-Plattform](https://publikations-plattform.de/order/ESEF_Einreichungkriterien_Standards_de.pdf) gilt eine maximale Pfadlänge von **128 Zeichen** im ZIP sowie ein striktes Verbot von JavaScript, externen Ressourcen und absoluten `https://`-Hyperlinks. Ab **Juli 2027 / Januar 2028** fließen alle Berichte automatisiert in das zentrale EU-Portal [ESAP](https://www.esma.europa.eu/esmas-activities/data/european-single-access-point-esap) ein.
+* **Wirtschaftsprüfung & Digitale Signaturen:** Hashwert, [abgetrennte CMS-Signatur](../../README.md#technische-paketsignatur) und Bestätigungsvermerk sind verschieden. Der verlinkte [D6-Entwurf](https://www.xbrl.org/Specification/digital-signatures/CR-2025-01-28/digital-signatures-CR-2025-01-28.html) ist keine Freigabe der CMS-Lösung.
+* **Unternehmensregister & ESAP:** Die jeweils geltenden Annahmekriterien der [Publikations-Plattform](https://publikations-plattform.de/order/ESEF_Einreichungkriterien_Standards_de.pdf) und die [ESAP-Informationen](https://www.esma.europa.eu/esmas-activities/data/european-single-access-point-esap) für Berichtstyp und Jahr gesondert prüfen. Die Pipeline übermittelt keine Berichte.
 * **VS / VSME (Mittelstand):** Für nicht-CSRD-pflichtige KMU stellt EFRAG auf der Seite [VS Digital Template and XBRL Taxonomy](https://www.efrag.org/en/vs-digital-template-and-xbrl-taxonomy) (Release 2.0.1 vom 1. Dez. 2026) ein Excel-Template, eine eigene Taxonomie sowie einen Open-Source-Python-Konverter bereit.
 
 ---
@@ -66,9 +66,9 @@ df = pd.DataFrame(rows)
 
 * [ ] **Setup:** Richtige Entry Points (ESRS + Artikel 8) und Einheiten (`utr:t`, `iso4217:EUR`) mappen; Built-in-Prozess bevorzugen.
 * [ ] **Markup:** Deutsche Formate (`ixt:num-comma-decimal`, `ixt:date-day-monthname-year-de`), korrekte Skalierung (`scale="3"`/`decimals="-3"` bzw. `scale="-2"` bei Prozenten), `escape="true"` bei Textblöcken und `ix:continuation` + `ix:exclude` bei Seitenumbrüchen/Tabellen prüfen.
-* [ ] **Hidden & Enumerations:** `enum2`-URIs alphabetisch sortiert in `ix:hidden` ablegen und im Body per `style="-esef-ix-hidden: id;"` verknüpfen.
-* [ ] **Paketierung:** Ordnerstruktur `{LEI}-{YYYY-MM-DD}-{lang}/{META-INF,reports}` einhalten; Pfadlänge < 128 Zeichen; keinerlei externe Links oder Skripte.
-* [ ] **Qualitätssicherung & Abgabe:** Arelle-Gatekeeper-Check (`--disclosureSystem=esef --validate --calc=c11r --utr`), Sichtprüfung im `ixbrl-viewer`, DE/EN-Konsistenzabgleich, SHA-256-Hash für den Prüfer und Upload beim Unternehmensregister.
+* [ ] **Hidden & Enumerations:** Lexikografische URI-Reihenfolge prüfen. Verdeckte Fakten nur nach den Regeln des Zielprofils verwenden; die optionalen Analyse-Labels werden vom Paketexport nicht akzeptiert.
+* [ ] **Paketierung:** Projektprofil `{LEI}-{YYYY-MM-DD}-{lang}/{META-INF,reports}`, maximal 128 Zeichen pro Archivpfad; keine externen Darstellungsressourcen oder Skripte.
+* [ ] **Qualitätssicherung & Abgabe:** Arelle, Sichtprüfung, bei Sprachfassungen `--compare-en`, Hashwert und Annahmekriterien prüfen. ESEF-Disclosure-System nur bei passendem Filing einsetzen.
 
 ## 5. Report Package Explorer und Filing Readiness Dashboard
 

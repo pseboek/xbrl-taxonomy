@@ -326,6 +326,27 @@ def assurance(page: Page, directory: Path, fact_count: int) -> None:
         raise AssertionError(f"{directory}: Fact Explorer export differs from assurance results")
 
 
+def report_exports(page: Page, output: Path) -> None:
+    for date, count in (("2023-12-22", 40), ("2026-08-30", 13)):
+        directory = output / date
+        page.goto((directory / "oim" / "report-oim.html").as_uri())
+        expect(page.locator("tbody tr")).to_have_count(count)
+        page.get_by_role("searchbox").fill("not-a-sample-concept")
+        expect(page.locator("tbody tr")).to_have_count(0)
+        package = directory / "report-package"
+        page.goto((package / "index.html").as_uri())
+        page.locator("#filter").select_option("Offen")
+        expect(page.locator("#checks article")).to_have_count(1)
+        page.locator("#members button").last.click()
+        page.locator("#query").fill("schemaRef")
+        expect(page.locator("#source")).to_contain_text("https://xbrl.efrag.org/")
+        archive = json.loads((package / "results.json").read_text("utf8"))["archive"]
+        page.locator("#file").set_input_files(package / archive)
+        expect(page.locator("#match")).to_have_text("Identischer SHA-256")
+        page.locator("#file").set_input_files(package / "results.json")
+        expect(page.locator("#match")).to_have_text("Abweichender SHA-256")
+
+
 def strict_reports(page: Page, output: Path) -> None:
     for date, xbrl, inline in (("2023-12-22", 40, 78), ("2026-08-30", 13, 26)):
         directory = output / date
@@ -343,7 +364,9 @@ def strict_reports(page: Page, output: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "output")
-    parser.add_argument("--reports-only", action="store_true", help="Check strict reports, viewers and assurance pages")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--reports-only", action="store_true", help="Check strict reports, viewers and assurance pages")
+    mode.add_argument("--exports-only", action="store_true", help="Check OIM and package dashboards")
     args = parser.parse_args()
     output = args.output.resolve()
     errors = []
@@ -357,7 +380,9 @@ def main() -> int:
         page.on("pageerror", lambda error: errors.append(f"{page.url}: {error}"))
         page.on("console", log_console)
         try:
-            if args.reports_only:
+            if args.exports_only:
+                report_exports(page, output)
+            elif args.reports_only:
                 strict_reports(page, output)
             else:
                 comparison(page, output / "comparison")
@@ -373,6 +398,9 @@ def main() -> int:
                 print(error, file=sys.stderr)
     if errors:
         return 1
+    if args.exports_only:
+        print("Offline Chromium passed: 2 OIM explorers, 2 package dashboards")
+        return 0
     if args.reports_only:
         print("Offline Chromium passed: 2 inline reports, 2 viewers, 3 assurance centers")
         return 0
