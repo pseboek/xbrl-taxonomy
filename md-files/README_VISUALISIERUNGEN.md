@@ -4,7 +4,7 @@ Die [Dimensionsanalyse](../src/main/java/org/esrs/pipeline/visualization/Dimensi
 
 Stand: 2026-12-30
 
-Der Java-Export erzeugt 28 Fachansichten und zwei Einstiegsseiten je Profil. [Anleitung zur Erzeugung](../README.md).
+Der Java-Export erzeugt 28 Fachansichten und zwei Einstiegsseiten je Profil. Die Kacheln sind nach Titel von A bis Z sortiert: in der Übersicht innerhalb jeder Themengruppe, im Master Dashboard über alle Gruppen hinweg. [Anleitung zur Erzeugung](../README.md).
 
 - **Übersicht:** Die Themenlinks springen zu Struktur (blau), Quality (violett) und Coverage (türkis). Die Zahlen zählen vorhandene Ansichten, nicht Befunde. Die Nummern in diesem Leitfaden dienen nur der Orientierung.
 - **Master Dashboard:** Suchtext und Themen kombinieren. Mehrere angekreuzte Themen werden gemeinsam angezeigt. „Filter speichern“ und „Filter laden“ arbeiten lokal im Browser.

@@ -139,6 +139,9 @@ def dashboard(page: Page, directory: Path) -> None:
     search = page.locator("#dashSearch")
     cards = page.locator(".dash-card:visible")
     expect(cards.first).to_be_visible()
+    titles = cards.locator(".title a").all_text_contents()
+    if titles != sorted(titles, key=str.casefold):
+        raise AssertionError(f"Dashboard cards not sorted: {titles}")
     total = cards.count()
     search.fill("no-such-card-smoke-test")
     expect(cards).to_have_count(0)
@@ -198,6 +201,10 @@ def java_views(page: Page, directory: Path) -> None:
     overview = (directory / "taxonomy-visualization.html").as_uri()
     page.goto(overview)
     expect(page.locator("h1")).to_have_text("ESRS Taxonomie-Visualisierungen")
+    for group in ("struktur", "quality", "coverage"):
+        titles = page.locator(f"#{group} .view-card .title a").all_text_contents()
+        if not titles or titles != sorted(titles, key=str.casefold):
+            raise AssertionError(f"{group} cards missing or not sorted: {titles}")
     if (directory / "taxonomy-reference-network.html").is_file():
         expect(page.locator('nav[aria-label="Direktzugriff"] a[href="taxonomy-reference-network.html"]')).to_have_count(1)
     expect(page.locator(".summary .value").first).to_have_text(re.compile(r"[1-9]\d*"))
