@@ -3,6 +3,7 @@
 import argparse
 import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from playwright.sync_api import ConsoleMessage, Page, expect, sync_playwright
@@ -71,6 +72,45 @@ def comparison(page: Page, directory: Path) -> None:
         elif name == "concept-explorer":
             page.locator("#version").select_option(index=1)
             expect(page.locator("#detail")).to_contain_text("2026-08-30")
+        elif name == "migration-sankey":
+            band = page.locator("path[data-click]").first
+            size = int(band.locator("title").text_content().split(" · ")[-1])
+            band.dispatch_event("click")
+            expect(page.locator("#rows tbody tr")).to_have_count(size)
+        elif name in ("treemap", "sunburst"):
+            page.locator("#charts button[data-click]").first.click()
+            expect(page.locator('[data-depth="1"]')).to_be_visible()
+            page.locator('[data-depth="0"]').click()
+            expect(page.locator("#charts svg")).to_have_count(2)
+            expect(page.locator('[data-depth="1"]')).to_have_count(0)
+        elif name in ("disclosure-navigator", "breaking-changes"):
+            details = page.locator("#app details").first
+            was_open = details.evaluate("element => element.open")
+            result.click()
+            expect(details).to_have_js_property("open", not was_open)
+        elif name == "fact-builder":
+            page.locator("#value").fill("12,50")
+            expect(page.locator("#status")).to_contain_text("ungültig")
+            expect(result).to_be_empty()
+            page.locator("#entity").fill("A & B <Test>")
+            page.locator("#value").fill("12.50")
+            xml = ET.fromstring(result.inner_text())
+            if xml.findtext(".//{*}identifier") != "A & B <Test>" or xml[-1].text != "12.50":
+                raise AssertionError("Fact Builder XML did not preserve entity and value")
+        elif name == "dimension-chord":
+            pairs = page.locator("#pairs tbody tr")
+            count = pairs.count()
+            page.locator("#pairs button[data-axis]").first.click()
+            if not 0 < pairs.count() < count:
+                raise AssertionError("Axis selection did not narrow the pairs")
+            page.locator("#clear").click()
+            expect(pairs).to_have_count(count)
+        elif name == "report-coverage":
+            for i, count in enumerate((40, 13)):
+                facts = page.locator("#funnels article").nth(i).get_by_role("button", name=f"{count} Facts")
+                facts.click(timeout=5000)
+                expect(page.locator("#results h2")).to_contain_text("Gesamte Instanz")
+                expect(page.locator("#results tbody tr").first).to_be_visible()
         elif name == "arelle-results":
             page.locator("#format").select_option("xbrl")
             expect(page.locator("#app .grid article")).to_have_count(2)
@@ -144,12 +184,20 @@ def java_views(page: Page, directory: Path) -> None:
 
     dashboard(page, directory)
     hub = page.url
+    targets = set()
+    links_to_check = set()
     for name, selector in JAVA_VIEWS.items():
         filename = f"taxonomy-visualization-{name}.html"
         page.locator(f'.dash-card a[href="{filename}"]').click()
         expect(page).to_have_url((directory / filename).as_uri())
         # Large views expose controls before their trailing scripts attach handlers.
         page.wait_for_load_state()
+        if name in ("coverage", "reference", "traceability-matrix"):
+            targets.update(page.locator("[id]").evaluate_all(
+                "els => els.map(e => location.href + '#' + e.id)"))
+        if name in ("concept-backlog", "impact-heatmap"):
+            links_to_check.update(page.locator('a[href*=".html#"]').evaluate_all(
+                "links => links.map(a => a.href)"))
         if directory.name == "2026-08-30" and name in ("validation", "rule-coverage-matrix"):
             expect(page.locator("tbody td.muted").first).to_contain_text("keine Formula-Linkbases")
             if name == "validation":
@@ -161,11 +209,25 @@ def java_views(page: Page, directory: Path) -> None:
             if name == "tree":
                 result.click()
                 expect(page.locator(".role[open] .node-children .taxonomy-node").first).to_be_visible()
+            elif name == "flow":
+                expect(page.locator(".flow-step .count")).to_have_count(5)
+            elif name == "stats":
+                shares = page.locator(".layout-table").first.locator("tbody tr td:last-child").all_inner_texts()
+                if abs(sum(float(s.removesuffix("%")) for s in shares) - 100) > 0.5:
+                    raise AssertionError(f"Layer percentages do not add up: {shares}")
+            elif name == "hypercube":
+                toggle = page.locator(".role > summary").first
+                toggle.click()
+                expect(page.locator(".role").first).to_have_js_property("open", False)
+                toggle.click()
+                expect(result).to_be_visible()
             elif name == "layer":
                 result.click()
                 expect(page.locator("details[open] .layout-row code").first).to_be_visible()
             elif name == "graph":
                 node = result.get_attribute("data-n")
+                if not node:
+                    raise AssertionError("Graph node has no identifier")
                 search = page.locator("#graphSearch")
                 search.fill("no-such-node-smoke-test")
                 expect(page.locator("#dependencyGraph circle[data-n]")).to_have_count(0)
@@ -189,14 +251,25 @@ def java_views(page: Page, directory: Path) -> None:
                 expect(cubes).to_have_count(count)
             elif name in ("impact-heatmap", "concept-backlog"):
                 check_export(page, name)
-            elif name in ("coverage", "reference", "intersection"):
-                search = page.locator(f"#{name}Search")
+            if name in ("mapping-flow", "validation"):
+                toggle = page.locator("button[data-hidden-count]").first
+                label = toggle.inner_text()
+                toggle.click()
+                expect(toggle).to_have_text("weniger anzeigen")
+                toggle.click()
+                expect(toggle).to_have_text(label)
+            if name not in ("graph", "hypercube-3d", "impact-heatmap", "concept-backlog",
+                            "flow", "stats", "hypercube", "layer"):
+                search = page.locator('input[id$="Search"]').first
                 search.fill("no-such-concept-smoke-test")
                 expect(result).to_be_hidden()
                 search.clear()
                 expect(result).to_be_visible()
         page.go_back()
         expect(page).to_have_url(hub)
+    missing = links_to_check - targets
+    if not links_to_check or missing:
+        raise AssertionError(f"{directory}: checked {len(links_to_check)} links, missing: {sorted(missing)[:3]}")
 
 
 def main() -> int:
