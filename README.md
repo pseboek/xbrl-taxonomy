@@ -385,7 +385,9 @@ pwsh -File .\scripts\benchmark-pipeline.ps1 -Runs 3 -Facts 10000
 
 Der [Benchmark](scripts/benchmark-pipeline.ps1) startet unter Windows mit PowerShell 7 für Set 1 und Draft je Szenario und Wiederholung eine eigene JVM. `sample` verarbeitet die Beispieldaten, `views` erzeugt zusätzlich die Java-Ansichten. `load` schreibt die angegebene Anzahl Energieverbrauchswerte ohne Ansichten und prüft je Wert eine XBRL- und zwei Inline-Auszeichnungen. Die wiederholten Werte sind synthetische Lastdaten, kein einreichbarer Bericht.
 
-`target/benchmarks/<Lauf-ID>/results.csv` enthält pro JVM die Laufzeit inklusive Start in Millisekunden, den beobachteten Spitzenwert des physischen Prozessspeichers in Bytes (alle 50 ms abgefragt, nicht nur Java-Heap), Faktanzahlen und Berichtsgrößen. Maven, Testdatenerzeugung, nachträgliche XML-Prüfung, Arelle und Viewer-Plugin werden nicht mitgemessen. `mvn clean` entfernt die Messdaten. Die CI veröffentlicht einen Durchlauf als `pipeline-benchmark`. Nur vergleichbare Rechner und JDKs gegenüberstellen; es gibt keine maschinenabhängige Laufzeit- oder Speichergrenze.
+`target/benchmarks/<Lauf-ID>/results.csv` enthält pro JVM die Laufzeit inklusive Start in Millisekunden, den beobachteten Spitzenwert des physischen Prozessspeichers in Bytes (alle 50 ms abgefragt, nicht nur Java-Heap), Faktanzahlen und Berichtsgrößen. Maven, Testdatenerzeugung, nachträgliche XML-Prüfung, Arelle und Viewer-Plugin werden nicht mitgemessen. `mvn clean` entfernt die Messdaten.
+
+Die CI verwendet `-CheckLimits` (drei Läufe, 10.000 Lastfakten) und veröffentlicht die Messungen auch bei Grenzwertüberschreitung als `pipeline-benchmark`. Je Profil vergleicht die [Prüfung](scripts/check-benchmark.ps1) die Mediane für Laufzeit und Speicher getrennt: `sample` 6 s / 384 MiB, `views` 45 s / 1.536 MiB, `load` 10 s / 512 MiB. Die großzügigen Obergrenzen sollen starke Regressionen auf Windows-Runnern erkennen, nicht kleine Laufzeitunterschiede bewerten. Ohne `-CheckLimits` bleibt die lokale Messung ohne Grenzwerte.
 
 ## Release- und Operations-Checkliste
 

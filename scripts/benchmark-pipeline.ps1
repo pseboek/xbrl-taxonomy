@@ -3,10 +3,14 @@ param(
     [ValidateRange(1, 100000)]
     [int]$Facts = 10000,
     [ValidateRange(1, 20)]
-    [int]$Runs = 3
+    [int]$Runs = 3,
+    [switch]$CheckLimits
 )
 
 $ErrorActionPreference = 'Stop'
+if ($CheckLimits -and ($Runs -ne 3 -or $Facts -ne 10000)) {
+    throw 'Performance checks require -Runs 3 -Facts 10000.'
+}
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     $root = (Get-Location).Path
@@ -98,6 +102,9 @@ try {
     }
     Import-Csv $csv | Format-Table
     Write-Host "Benchmark: $csv"
+    if ($CheckLimits) {
+        & "$PSScriptRoot\check-benchmark.ps1" -Csv $csv
+    }
 } finally {
     Pop-Location
 }
