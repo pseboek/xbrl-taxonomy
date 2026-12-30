@@ -205,6 +205,25 @@ jobs:
             output/2026-08-30/arelle-xbrl.log
             output/2026-08-30/arelle-ixbrl.log
 
+  pipeline-benchmark:
+    name: Java pipeline benchmark
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - shell: pwsh
+        run: .\scripts\benchmark-pipeline.ps1 -Runs 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pipeline-benchmark
+          path: target/benchmarks/*/results.csv
+          if-no-files-found: error
+
   strict-arelle-gate:
     env:
       COVERAGE_FILE: coverage-data.reports
