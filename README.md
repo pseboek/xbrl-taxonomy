@@ -284,11 +284,15 @@ Hinweise:
 
 ```powershell
 mvn -B verify
+python -m pip install -r requirements-test.txt
 python -B -Werror scripts\check_docs.py
+python -B -m unittest discover -s scripts
 python -B -m unittest discover -s scripts\assurance
 ```
 
 `verify` prüft Java einschließlich Tests, Coverage und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich die Taxonomie-Einstiegspunkte für Set 1 (`esrs_all.xsd`) und Draft (`esrs.xsd`) sowie beide Berichtsprofile mit Arelle. Die Paketprüfung validiert Formula-Regeln, ohne sie auf einen leeren Bericht anzuwenden. Der separate Job `assurance-tests` führt die Python-Tests mit Python 3.12, Arelle und `tinycss2` aus. Große HTML-Exporte und externe ESEF-Referenzdaten sind nicht Bestandteil dieser Tests.
+
+Die Tests direkt unter `scripts` prüfen das Referenznetz, die Datenaufbereitung für Vergleichsseiten und die [JSON-Schemas](schemas) für Berichtseingaben, Mapping, Layout, Scopes, Prüfpläne und Regeln. Auch importierte Mapping-Dateien werden geprüft. Das ist eine Strukturprüfung der Projektbeispiele, keine automatische Validierung beliebiger Eingaben beim Java-Start. Taxonomiezugehörigkeit und fachliche Regeln bleiben separate Prüfungen.
 
 Nach beiden Strict-Läufen prüft die CI mit `python -B scripts\assurance\check_roundtrip.py` die erzeugten Beispielberichte offline im selben Arelle-Cache. Der Vergleich berücksichtigt Konzept, Entity, Zeitraum, Dimensionen, Einheit, Sprache, NIL, Wert und Genauigkeit. Zusätzlich zur vollständigen Tabelle dürfen Fakten einmal in der Übersicht erscheinen. Erwartete XBRL-/iXBRL-Anzahlen: Set 1 40/78, Draft 13/26. Bei absichtlichen Änderungen der Beispiele diese Erwartungen fachlich prüfen. Für eigene Berichte das Assurance Center verwenden.
 
