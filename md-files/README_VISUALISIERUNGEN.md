@@ -2,13 +2,39 @@
 
 Die [Dimensionsanalyse](../src/main/java/org/esrs/pipeline/visualization/DimensionalAnalysis.java) ordnet den Hypercubes Primärpositionen, Achsen, Domänen und Standardwerte zu. Das Hypercube-Inventar enthält direkte Domänenmitglieder. Für die transitive Auswertung werden auch indirekte Mitglieder ermittelt; mehrfache Pfade und Zyklen führen dabei nicht zu mehrfachen Einträgen.
 
-Stand: 2026-12-20
+Stand: 2026-12-30
 
 Der Java-Export erzeugt 28 Fachansichten und zwei Einstiegsseiten je Profil. [Anleitung zur Erzeugung](../README.md).
 
 - **Übersicht:** Die Themenlinks springen zu Struktur (blau), Quality (violett) und Coverage (türkis). Die Zahlen zählen vorhandene Ansichten, nicht Befunde. Die Nummern in diesem Leitfaden dienen nur der Orientierung.
 - **Master Dashboard:** Suchtext und Themen kombinieren. Mehrere angekreuzte Themen werden gemeinsam angezeigt. „Filter speichern“ und „Filter laden“ arbeiten lokal im Browser.
 - **Optionale Ziele:** `offline` findet das Referenznetz, das Vergleichsportal mit zwölf Einzelansichten und das Assurance Center. Fehlen Kacheln, zuerst die Python-Seiten erzeugen und dann den Java-Export wiederholen.
+
+## Visuelle Regressionstests
+
+Der [Bildvergleich](../scripts/visual_regression.py) prüft den ersten sichtbaren Bereich von 19 Seiten: Portal, Sankey, Sunburst, Treemap, Dimension Chord, Fact Builder, Report Coverage sowie je Profil iXBRL-Bericht, Dashboard, Graph, Baum, externe Schemas und Impact Heatmap. Er ergänzt die Funktionstests, nicht jede Zeile langer Tabellen oder jeden Interaktionszustand ist im Bild zu sehen.
+
+Für vergleichbare Bilder unter Windows die Testabhängigkeiten und Chromium installieren und die Beispielausgaben wie im CI-Job `offline-views` in einem frischen Checkout erzeugen. Zusätzliche Assurance-Kacheln, eigene Berichte, andere Schriftarten oder geänderte externe Schemas können sichtbare Abweichungen verursachen.
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium --only-shell
+python -B scripts\reference_network.py
+python -B scripts\esrs_views.py
+$env:SKIP_ARELLE = "true"
+$env:SKIP_TAXONOMY_VISUALIZATION = "false"
+foreach ($profile in "set1", "draft") {
+    $env:PIPELINE_PROFILE = $profile
+    mvn -B compile exec:java
+    if ($LASTEXITCODE -ne 0) { throw "Export fehlgeschlagen: $profile" }
+}
+python -B scripts\esrs_views.py
+python -B scripts\visual_regression.py
+```
+
+Chromium rendert offline mit 1280 × 900 Pixeln, Skalierung 1, deutscher Sprache und hellem Farbschema. Ein Pixel zählt als verändert, wenn mindestens ein RGB-Kanal um mehr als 32 Stufen abweicht. Mehr als 0,3 % veränderte Pixel pro Bild, fehlende Referenzen oder geänderte Bildgrößen lassen den Test fehlschlagen. Unter `target/visual-diffs/` bzw. im CI-Artefakt `visual-diffs` stehen das aktuelle Bild, soweit vorhanden die Referenz und bei gleicher Größe ein markiertes Differenzbild.
+
+Nur bei beabsichtigten Änderungen mit `python -B scripts\visual_regression.py --update` die [Referenzbilder](../scripts/visual-baselines) neu erzeugen. Vor dem Commit die geänderten PNGs prüfen und den normalen Vergleich erneut ausführen. Ausschließlich die mitgelieferten Beispieldaten verwenden, keine eigenen Berichtsdaten versionieren.
 
 ## Uebersichtsdiagramm
 
