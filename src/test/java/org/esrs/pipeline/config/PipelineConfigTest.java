@@ -12,6 +12,15 @@ import org.junit.jupiter.api.Test;
 
 class PipelineConfigTest {
     @Test
+    void shouldRejectUnknownProfileBeforeChoosingPaths() {
+        for (String profile : new String[] {"darft", ""}) {
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> PipelineConfig.load(Path.of("."), Map.of("PIPELINE_PROFILE", profile)));
+            assertTrue(error.getMessage().contains("PIPELINE_PROFILE"));
+        }
+    }
+
+    @Test
     void shouldLoadDefaultsFromProperties() throws Exception {
         Path root = Path.of(".").toAbsolutePath().normalize();
         PipelineConfig config = PipelineConfig.load(root, Map.of());
