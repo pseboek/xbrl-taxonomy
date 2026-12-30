@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.esrs.pipeline.mapping.LayoutSnapshot;
 import org.esrs.pipeline.mapping.MappingEntry;
 import org.esrs.pipeline.mapping.MappingRegistry;
 import org.esrs.pipeline.model.DimensionSelection;
@@ -41,11 +42,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 public class TaxonomyVisualizationExporter {
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final HttpClient EXTERNAL_SCHEMA_CLIENT = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(3))
         .followRedirects(HttpClient.Redirect.NORMAL)
@@ -68,6 +65,13 @@ public class TaxonomyVisualizationExporter {
                                       Path taxonomyRoot,
                                       Path layoutMap,
                                       Path outputHtml) throws IOException {
+        return export(mappingRegistry, taxonomyRoot, LayoutSnapshot.fromPath(layoutMap), outputHtml);
+    }
+
+    public VisualizationResult export(MappingRegistry mappingRegistry,
+                                      Path taxonomyRoot,
+                                      LayoutSnapshot layoutSnapshot,
+                                      Path outputHtml) throws IOException {
         if (outputHtml.getParent() != null) {
             Files.createDirectories(outputHtml.getParent());
         }
@@ -75,7 +79,6 @@ public class TaxonomyVisualizationExporter {
         List<MappingEntry> entries = new ArrayList<>(mappingRegistry.all().values());
         entries.sort(Comparator.comparing(MappingEntry::field));
 
-        LayoutSnapshot layoutSnapshot = loadLayoutSnapshot(layoutMap);
         PresentationForest forest = loadPresentationForest(taxonomyRoot);
         TaxonomyMetadata metadata = loadTaxonomyMetadata(taxonomyRoot);
         Map<String, List<MappingEntry>> mappingsByConcept = groupByConcept(entries);
@@ -197,16 +200,6 @@ public class TaxonomyVisualizationExporter {
             return;
         }
         Files.copy(localBundle, targetFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-    }
-
-    private LayoutSnapshot loadLayoutSnapshot(Path layoutMap) throws IOException {
-        JsonNode root = OBJECT_MAPPER.readTree(Files.readString(layoutMap, StandardCharsets.UTF_8));
-        Map<String, String> placeholders = new TreeMap<>();
-        JsonNode placeholderNode = root.path("placeholders");
-        if (placeholderNode.isObject()) {
-            placeholderNode.fields().forEachRemaining(entry -> placeholders.put(entry.getKey(), entry.getValue().asText()));
-        }
-        return new LayoutSnapshot(placeholders);
     }
 
     private Map<String, List<String>> reverseLayout(Map<String, String> placeholderMappings) {
@@ -5775,9 +5768,6 @@ public class TaxonomyVisualizationExporter {
             return value;
         }
         return value.substring(0, underscore) + ":" + value.substring(underscore + 1);
-    }
-
-    private record LayoutSnapshot(Map<String, String> placeholderMappings) {
     }
 
     private record LinkEdge(String source, String target, String layer) {
