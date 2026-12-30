@@ -14,6 +14,7 @@ import org.esrs.pipeline.model.ReportEnvelope;
 import org.esrs.pipeline.model.ReportingEntity;
 import org.esrs.pipeline.model.ReportingPeriod;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,66 @@ class FactBuilderTest {
             new ReportingPeriod(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-31"), false),
             List.of(facts)
         );
+    }
+
+    @Test
+    void shouldKeepNumericPrecisionAndApplyOverridesOnlyToTheirOccurrence() throws Exception {
+        String field = "company.totalEnergyConsumption";
+        var registry = MappingRegistry.fromPath(Path.of("mapping/map-esrs-2023-12-22.json"));
+        var envelope = report(
+            new DisclosureFact(field, " 12.340 ", List.of(), "MWh", 3),
+            new DisclosureFact(field, " 12340.00 ", List.of(), null, null)
+        );
+        var result = new FactBuilder().build(envelope, registry, Map.of(field + "#1", "c1", field + "#2", "c2"));
+
+        var first = result.facts().getFirst();
+        assertEquals("12.340", first.value());
+        assertEquals("u_MWh", first.unitRef());
+        assertEquals("3", first.decimals());
+        var second = result.facts().get(1);
+        assertEquals("12340.00", second.value());
+        assertEquals("u_kWh", second.unitRef());
+        assertEquals("2", second.decimals());
+    }
+
+    @Test
+    void shouldTrimInstantTextAndIndexOnlyNumericUnits(@TempDir Path root) throws Exception {
+        var registry = MappingRegistry.fromPath(Files.writeString(root.resolve("mapping.json"), """
+            {"fieldMappings":{
+                "name":{"concept":"ext:Name","type":"text","period":"instant"},
+                "assets":{"concept":"ext:Assets","type":"numeric","period":"instant","unit":"EUR"}
+            }}
+            """));
+        var envelope = report(
+            new DisclosureFact("name", "  Example  AG\n", List.of(), null, null),
+            new DisclosureFact("assets", "125", List.of(), null, null)
+        );
+        var result = new FactBuilder().build(envelope, registry, Map.of("name#1", "c1", "assets#2", "c1"));
+
+        var name = result.facts().getFirst();
+        assertEquals("Example  AG", name.value());
+        assertNull(name.unitRef());
+        assertNull(name.decimals());
+        assertEquals(Map.of("assets", "u_EUR"), result.unitByField());
+    }
+
+    @Test
+    void shouldRequireBothMappedAxisAndTypedValue(@TempDir Path root) throws Exception {
+        var registry = MappingRegistry.fromPath(Files.writeString(root.resolve("mapping.json"), """
+            {"fieldMappings":{"description":{"concept":"ext:Description","type":"text",
+                "dimensions":[{"axis":"esrs:SiteAxis","typedDomain":"esrs:TYP"}]}}}
+            """));
+        var builder = new FactBuilder();
+        var contexts = Map.of("description#1", "c1");
+        var absent = report(new DisclosureFact("description", "Factory", List.of(), null, null));
+        var missingAxis = assertThrows(IllegalArgumentException.class, () -> builder.build(absent, registry, contexts));
+        assertTrue(missingAxis.getMessage().contains("Invalid dimension set"));
+
+        var blank = new DimensionSelection("esrs:SiteAxis", null, "esrs:TYP", " ");
+        var incomplete = report(new DisclosureFact("description", "Factory", List.of(blank), null, null));
+        var missingValue = assertThrows(IllegalArgumentException.class,
+            () -> builder.build(incomplete, registry, contexts));
+        assertTrue(missingValue.getMessage().contains("Missing typed value for esrs:SiteAxis"));
     }
 
     @Test
@@ -307,20 +368,13 @@ class FactBuilderTest {
         );
     }
 
-    @Test
-    void shouldRejectEnumerationSetContainingInvalidMember() throws Exception {
-        Path mappingFile = Files.createTempFile("factbuilder-enum-set-invalid", ".json");
-        Files.writeString(mappingFile, ENUM_SET_MAPPING_JSON, StandardCharsets.UTF_8);
-
-        ReportEnvelope envelope = new ReportEnvelope(
-            new ReportingEntity("scheme", "id", "entity"),
-            new ReportingPeriod(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-31"), false),
-            List.of(new DisclosureFact("test.multiEnum", "esrs:AbsoluteMember, esrs:InvalidMember", List.of(), null, null))
-        );
-        MappingRegistry registry = MappingRegistry.fromPath(mappingFile);
-        FactBuilder builder = new FactBuilder();
-
+    @ParameterizedTest
+    @ValueSource(strings = {"esrs:AbsoluteMember, esrs:InvalidMember", "\u2003"})
+    void shouldRejectUnknownMembersAndUnicodeBlanksInRestrictedEnumeration(String input, @TempDir Path root)
+            throws Exception {
+        var registry = MappingRegistry.fromPath(Files.writeString(root.resolve("mapping.json"), ENUM_SET_MAPPING_JSON));
+        var envelope = report(new DisclosureFact("test.multiEnum", input, List.of(), null, null));
         assertThrows(IllegalArgumentException.class,
-            () -> builder.build(envelope, registry, Map.of("test.multiEnum#1", "c1")));
+            () -> new FactBuilder().build(envelope, registry, Map.of("test.multiEnum#1", "c1")));
     }
 }
