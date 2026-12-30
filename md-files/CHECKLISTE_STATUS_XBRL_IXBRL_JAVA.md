@@ -50,7 +50,7 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 
 | Deliverable | Status | Evidenz und Bemerkung |
 | --- | --- | --- |
-| Java-25-/Maven-Projekt | Erfuellt | `pom.xml`, Enforcer, Tests, Checkstyle, PMD, SpotBugs und JaCoCo |
+| Java-25-/Maven-Projekt | Erfuellt | `pom.xml`, Enforcer, Tests, Checkstyle, PMD, SpotBugs und JaCoCo (mindestens 85 % Zeilen und 75 % Zweige) |
 | Mapping-Registry und Domain-Imports | Erfuellt | `MappingRegistry` und `mapping/domains/` |
 | Mapping-Taxonomie-Validierung | Erfuellt | `MappingTaxonomyValidator` |
 | Mapping-Scope-Validierung | Erfuellt | `MappingScopeValidator` |
