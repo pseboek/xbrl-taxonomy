@@ -69,6 +69,24 @@ class TaxonomyVisualizationAnalysisTest {
     }
 
     @Test
+    void countsDuplicateDimensionalArcsButListsEachMemberOnceEvenInCycles() {
+        DimensionalAnalysis analysis = new DimensionalAnalysis();
+        String prefix = "http://xbrl.org/int/dim/arcrole/";
+        analysis.acceptArc("Cube", "Axis", prefix + "hypercube-dimension");
+        analysis.acceptArc("Axis", "Domain", prefix + "dimension-domain");
+        analysis.acceptArc("Domain", "B", prefix + "domain-member");
+        analysis.acceptArc("Domain", "B", prefix + "domain-member");
+        analysis.acceptArc("B", "A", prefix + "domain-member");
+        analysis.acceptArc("A", "B", prefix + "domain-member");
+        analysis.acceptArc("Domain", "Other", "urn:other/domain-member");
+
+        var metadata = analysis.hypercubeMetadata();
+        assertEquals(6, metadata.relationCount());
+        assertEquals(List.of("B"), metadata.cubes().get(0).membersPerDomain().get("Domain"));
+        assertEquals(List.of("A", "B"), analysis.transitiveDomainMembers().get("Domain"));
+    }
+
+    @Test
     void distinguishesDirectCubeMembersFromTransitiveEnumerationValues() throws IOException {
         Files.writeString(root.resolve("esrs.xsd"), """
             <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:enum2="urn:enum2" xmlns:esrs="urn:esrs">

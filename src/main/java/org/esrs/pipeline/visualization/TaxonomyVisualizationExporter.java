@@ -14,7 +14,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +30,8 @@ import org.esrs.pipeline.mapping.LayoutSnapshot;
 import org.esrs.pipeline.mapping.MappingEntry;
 import org.esrs.pipeline.mapping.MappingRegistry;
 import org.esrs.pipeline.model.DimensionSelection;
+import org.esrs.pipeline.visualization.DimensionalAnalysis.HypercubeCube;
+import org.esrs.pipeline.visualization.DimensionalAnalysis.HypercubeMetadata;
 import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationArc;
 import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationForest;
 import org.esrs.pipeline.visualization.PresentationForestLoader.PresentationRoleGraph;
@@ -50,12 +51,6 @@ public class TaxonomyVisualizationExporter {
         .followRedirects(HttpClient.Redirect.NORMAL)
         .build();
     private static final String XS_NS = "http://www.w3.org/2001/XMLSchema";
-    private static final String DIM_ARCROLE_ALL = "http://xbrl.org/int/dim/arcrole/all";
-    private static final String DIM_ARCROLE_NOT_ALL = "http://xbrl.org/int/dim/arcrole/notAll";
-    private static final String DIM_ARCROLE_HYPERCUBE_DIMENSION = "http://xbrl.org/int/dim/arcrole/hypercube-dimension";
-    private static final String DIM_ARCROLE_DIMENSION_DOMAIN = "http://xbrl.org/int/dim/arcrole/dimension-domain";
-    private static final String DIM_ARCROLE_DOMAIN_MEMBER = "http://xbrl.org/int/dim/arcrole/domain-member";
-    private static final String DIM_ARCROLE_DIMENSION_DEFAULT = "http://xbrl.org/int/dim/arcrole/dimension-default";
     private static final Pattern XSD_ELEMENT_TAG_PATTERN = Pattern.compile("<(?:xsd|xs):element\\b[^>]*>");
     private static final Pattern XSD_NAME_ATTR_PATTERN = Pattern.compile("\\bname=\"([^\"]+)\"");
     private static final Pattern XSD_TYPE_ATTR_PATTERN = Pattern.compile("\\btype=\"([^\"]+)\"");
@@ -243,7 +238,7 @@ public class TaxonomyVisualizationExporter {
         Map<String, Integer> formulaMentionsByConcept = new TreeMap<>();
         Map<String, Set<String>> formulaConceptsByFileRaw = new TreeMap<>();
         Map<String, TaxonomyConcept> taxonomyConceptsByQname = new TreeMap<>();
-        List<DimensionalArc> dimensionalArcs = new ArrayList<>();
+        DimensionalAnalysis dimensions = new DimensionalAnalysis();
         Map<String, ExternalSchemaReference> externalSchemaReferencesByNamespace = new TreeMap<>();
 
         try (Stream<Path> stream = Files.walk(taxonomyBase)) {
@@ -313,9 +308,7 @@ public class TaxonomyVisualizationExporter {
                             layerSample.add(new LinkEdge(source, target, layer));
                         }
 
-                        if (isDimensionalArcrole(arcrole)) {
-                            dimensionalArcs.add(new DimensionalArc(source, target, arcrole));
-                        }
+                        dimensions.acceptArc(source, target, arcrole);
                     }
                 }
             }
@@ -358,8 +351,8 @@ public class TaxonomyVisualizationExporter {
         }
 
         List<String> hrefSample = hrefTargets.stream().limit(80).toList();
-        HypercubeMetadata hypercubeMetadata = buildHypercubeMetadata(dimensionalArcs);
-        Map<String, List<String>> domainMembersByDomain = buildDomainMembersByDomain(dimensionalArcs);
+        HypercubeMetadata hypercubeMetadata = dimensions.hypercubeMetadata();
+        Map<String, List<String>> domainMembersByDomain = dimensions.transitiveDomainMembers();
         Map<String, List<String>> formulaConceptsByFile = new TreeMap<>();
         for (Map.Entry<String, Set<String>> entry : formulaConceptsByFileRaw.entrySet()) {
             formulaConceptsByFile.put(entry.getKey(), new ArrayList<>(entry.getValue()));
@@ -443,111 +436,6 @@ public class TaxonomyVisualizationExporter {
         while (matcher.find()) {
             concepts.add(matcher.group());
         }
-    }
-
-    private boolean isDimensionalArcrole(String arcrole) {
-        if (arcrole == null || arcrole.isBlank()) {
-            return false;
-        }
-        return DIM_ARCROLE_ALL.equals(arcrole)
-            || DIM_ARCROLE_NOT_ALL.equals(arcrole)
-            || DIM_ARCROLE_HYPERCUBE_DIMENSION.equals(arcrole)
-            || DIM_ARCROLE_DIMENSION_DOMAIN.equals(arcrole)
-            || DIM_ARCROLE_DOMAIN_MEMBER.equals(arcrole)
-            || DIM_ARCROLE_DIMENSION_DEFAULT.equals(arcrole);
-    }
-
-    private HypercubeMetadata buildHypercubeMetadata(List<DimensionalArc> dimensionalArcs) {
-        if (dimensionalArcs == null || dimensionalArcs.isEmpty()) {
-            return new HypercubeMetadata(List.of(), 0);
-        }
-
-        Map<String, Set<String>> primariesAllByCube = new TreeMap<>();
-        Map<String, Set<String>> primariesNotAllByCube = new TreeMap<>();
-        Map<String, Set<String>> dimensionsByCube = new TreeMap<>();
-        Map<String, Set<String>> domainsByDimension = new TreeMap<>();
-        Map<String, Set<String>> membersByDomain = new TreeMap<>();
-        Map<String, Set<String>> defaultsByDimension = new TreeMap<>();
-
-        for (DimensionalArc arc : dimensionalArcs) {
-            switch (arc.arcrole()) {
-                case DIM_ARCROLE_ALL -> primariesAllByCube.computeIfAbsent(arc.target(), key -> new TreeSet<>()).add(arc.source());
-                case DIM_ARCROLE_NOT_ALL -> primariesNotAllByCube.computeIfAbsent(arc.target(), key -> new TreeSet<>()).add(arc.source());
-                case DIM_ARCROLE_HYPERCUBE_DIMENSION -> dimensionsByCube.computeIfAbsent(arc.source(), key -> new TreeSet<>()).add(arc.target());
-                case DIM_ARCROLE_DIMENSION_DOMAIN -> domainsByDimension.computeIfAbsent(arc.source(), key -> new TreeSet<>()).add(arc.target());
-                case DIM_ARCROLE_DOMAIN_MEMBER -> membersByDomain.computeIfAbsent(arc.source(), key -> new TreeSet<>()).add(arc.target());
-                case DIM_ARCROLE_DIMENSION_DEFAULT -> defaultsByDimension.computeIfAbsent(arc.source(), key -> new TreeSet<>()).add(arc.target());
-                default -> {
-                    // no-op
-                }
-            }
-        }
-
-        Set<String> cubeNames = new TreeSet<>();
-        cubeNames.addAll(primariesAllByCube.keySet());
-        cubeNames.addAll(primariesNotAllByCube.keySet());
-        cubeNames.addAll(dimensionsByCube.keySet());
-
-        List<HypercubeCube> cubes = new ArrayList<>();
-        int relationCount = dimensionalArcs.size();
-
-        for (String cube : cubeNames) {
-            List<String> allPrimaries = new ArrayList<>(primariesAllByCube.getOrDefault(cube, Set.of()));
-            List<String> notAllPrimaries = new ArrayList<>(primariesNotAllByCube.getOrDefault(cube, Set.of()));
-            List<String> dimensions = new ArrayList<>(dimensionsByCube.getOrDefault(cube, Set.of()));
-
-            Map<String, List<String>> domainsPerDimension = new LinkedHashMap<>();
-            Map<String, List<String>> defaultsPerDimension = new LinkedHashMap<>();
-            Map<String, List<String>> membersPerDomain = new LinkedHashMap<>();
-
-            for (String dimension : dimensions) {
-                List<String> domains = new ArrayList<>(domainsByDimension.getOrDefault(dimension, Set.of()));
-                domainsPerDimension.put(dimension, domains);
-                defaultsPerDimension.put(dimension, new ArrayList<>(defaultsByDimension.getOrDefault(dimension, Set.of())));
-                for (String domain : domains) {
-                    membersPerDomain.put(domain, new ArrayList<>(membersByDomain.getOrDefault(domain, Set.of())));
-                }
-            }
-
-            cubes.add(new HypercubeCube(cube, allPrimaries, notAllPrimaries, dimensions, domainsPerDimension, defaultsPerDimension, membersPerDomain));
-        }
-
-        return new HypercubeMetadata(cubes, relationCount);
-    }
-
-    private Map<String, List<String>> buildDomainMembersByDomain(List<DimensionalArc> dimensionalArcs) {
-        if (dimensionalArcs == null || dimensionalArcs.isEmpty()) {
-            return Map.of();
-        }
-
-        Map<String, Set<String>> directMembers = new TreeMap<>();
-        for (DimensionalArc arc : dimensionalArcs) {
-            if (!DIM_ARCROLE_DOMAIN_MEMBER.equals(arc.arcrole())) {
-                continue;
-            }
-            if (arc.source() == null || arc.source().isBlank() || arc.target() == null || arc.target().isBlank()) {
-                continue;
-            }
-            directMembers.computeIfAbsent(arc.source(), key -> new TreeSet<>()).add(arc.target());
-        }
-
-        Map<String, List<String>> domainMembersByDomain = new TreeMap<>();
-        for (String domain : directMembers.keySet()) {
-            Set<String> visited = new TreeSet<>();
-            List<String> stack = new ArrayList<>(directMembers.getOrDefault(domain, Set.of()));
-            while (!stack.isEmpty()) {
-                String member = stack.remove(stack.size() - 1);
-                if (!visited.add(member)) {
-                    continue;
-                }
-                Set<String> nestedMembers = directMembers.get(member);
-                if (nestedMembers != null && !nestedMembers.isEmpty()) {
-                    stack.addAll(nestedMembers);
-                }
-            }
-            domainMembersByDomain.put(domain, new ArrayList<>(visited));
-        }
-        return domainMembersByDomain;
     }
 
     private void collectExternalSchemaReferences(Path file,
@@ -5873,24 +5761,6 @@ public class TaxonomyVisualizationExporter {
     private record TaxonomyEnumeration(boolean multiValued,
                                        String domain,
                                        String linkrole) {
-    }
-
-    private record DimensionalArc(String source,
-                                  String target,
-                                  String arcrole) {
-    }
-
-    private record HypercubeCube(String cube,
-                                 List<String> primaryItemsAll,
-                                 List<String> primaryItemsNotAll,
-                                 List<String> dimensions,
-                                 Map<String, List<String>> domainsPerDimension,
-                                 Map<String, List<String>> defaultsPerDimension,
-                                 Map<String, List<String>> membersPerDomain) {
-    }
-
-    private record HypercubeMetadata(List<HypercubeCube> cubes,
-                                     int relationCount) {
     }
 
     private record ExternalSchemaReference(String namespace,
