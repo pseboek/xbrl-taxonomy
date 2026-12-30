@@ -6,7 +6,7 @@ Dieses Kompendium bündelt sämtliche ausführlichen Code-Beispiele, XML-Templat
 
 ## 1. Excel-zu-iXBRL-Generator in Python (`pandas` & `lxml`)
 
-Dieses Skript liest eine strukturierte Excel-Tabelle (`csrd_daten_2026.xlsx` mit den Spalten `konzept`, `typ`, `wert`, `einheit`, `start`, `ende`, `dimension`, `member`) ein, dedupliziert Zeiträume/Dimensionen zu eindeutigen Context-IDs und generiert ein valides `output_csrd.xhtml`.
+Dieses Lehrbeispiel liest eine Excel-Tabelle (`csrd_daten_2026.xlsx` mit den Spalten `konzept`, `typ`, `wert`, `einheit`, `start`, `ende`, `dimension`, `member`) ein. Es unterstützt nur Zeiträume mit Start und Ende sowie höchstens eine explizite Dimension. Konzeptnamen ohne Präfix, Einheiten als deklarierte QNames und Zahlen mit Dezimalpunkt angeben. Das Ergebnis muss separat validiert werden. Für Excel werden zusätzlich `pandas` und `openpyxl` benötigt.
 
 ```python
 import pandas as pd
@@ -22,6 +22,7 @@ NSMAP = {
     "link": "http://www.xbrl.org/2003/linkbase",
     "xlink": "http://www.w3.org/1999/xlink",
     "utr": "http://www.xbrl.org/2009/utr",
+    "iso4217": "http://www.xbrl.org/2003/iso4217",
     "esrs": "https://xbrl.efrag.org/taxonomy/esrs/2026-08-30"
 }
 
@@ -67,14 +68,14 @@ def get_or_create_context(start, end, dim, member):
     ident = etree.SubElement(entity, qname("xbrli", "identifier"), scheme="http://standards.iso.org/iso/17442")
     ident.text = LEI
     
-    if dim and member:
-        segment = etree.SubElement(entity, qname("xbrli", "segment"))
-        exp_mem = etree.SubElement(segment, qname("xbrldi", "explicitMember"), dimension=dim)
-        exp_mem.text = member
-        
     period = etree.SubElement(ctx, qname("xbrli", "period"))
     etree.SubElement(period, qname("xbrli", "startDate")).text = str(start)[:10]
     etree.SubElement(period, qname("xbrli", "endDate")).text = str(end)[:10]
+    if bool(dim) != bool(member):
+        raise ValueError("Achse und Member gemeinsam angeben")
+    if dim:
+        scenario = etree.SubElement(ctx, qname("xbrli", "scenario"))
+        etree.SubElement(scenario, qname("xbrldi", "explicitMember"), dimension=dim).text = member
     
     contexts_cache[key] = ctx_id
     return ctx_id
@@ -122,7 +123,7 @@ for _, row in df.iterrows():
         )
         tag.text = str(row["wert"])
 
-# 6. Als valides XHTML speichern
+# 6. XHTML für die anschließende Prüfung speichern
 tree = etree.ElementTree(html)
 tree.write("output_csrd.xhtml", encoding="UTF-8", xml_declaration=True, pretty_print=True)
 ```
@@ -131,49 +132,23 @@ tree.write("output_csrd.xhtml", encoding="UTF-8", xml_declaration=True, pretty_p
 
 ## 2. Arelle als Python-Bibliothek (`arelle-release`)
 
-Validierung eines Berichts gegen das ESEF-Disclosure-System sowie Extraktion aller Fakten inklusive Zeiträumen und Hypercube-Dimensionen:
+Nach dem Strict-Lauf im Projektstamm: den Draft-Beispielbericht offline mit der Session-API prüfen und seine Fakten mit den projektspezifischen Assurance-Hilfsfunktionen auslesen. Das ist keine ESEF-Prüfung. Für ein separates ESEF-Filing siehe [Assurance](../../README.md#assurance-mit-arelle).
 
 ```python
-from arelle import Cntlr, ModelManager, PackageManager
+import sys
+from argparse import Namespace
+from pathlib import Path
 
-# 1. Arelle-Controller im Headless-Modus starten
-cntlr = Cntlr.Cntlr(logFileName="logToBuffer")
+sys.path.insert(0, str(Path("scripts/assurance").resolve()))
+from run import empty_result, validate
 
-# Lokales EFRAG Taxonomy Package registrieren
-PackageManager.init(cntlr)
-PackageManager.addPackage(cntlr, "/pfad/zu/ESRS-Taxonomy-2026.zip")
-PackageManager.rebuildRemappings(cntlr)
-
-# 2. ModelManager konfigurieren & Validierung aktivieren
-model_manager = ModelManager.initialize(cntlr)
-model_manager.validateDisclosureSystem = True
-model_manager.disclosureSystem.select("esef")
-
-# 3. iXBRL-Bericht oder Report Package (.zip) laden & validieren
-model_xbrl = model_manager.load("/pfad/zu/test_csrd.xhtml")
-model_manager.validate()
-
-print("--- VALIDIERUNGSLOG ---")
-print(cntlr.logHandler.getText(clearLogBuffer=True))
-
-# 4. Alle Fakten (Zahlen & Texte) aus dem XBRL-Modell auslesen
-print("--- EXTRAHIERTE FAKTEN ---")
-for fact in model_xbrl.facts:
-    konzept = fact.qname.localName
-    wert = fact.value.strip()
-    kontext = fact.context
-    zeitraum = (
-        f"{kontext.startDatetime.date()} bis {kontext.endDatetime.date()}"
-        if kontext.isStartEndPeriod
-        else str(kontext.instantDatetime.date())
-    )
-    dimensionen = {
-        dim.localName: mem.memberQname.localName
-        for dim, mem in kontext.qnameDims.items()
-    }
-    print(f"Konzept: {konzept} | Wert: {wert[:50]} | Zeitraum: {zeitraum} | Dimensionen: {dimensionen}")
-
-model_manager.close(model_xbrl)
+result = empty_result("2026-08-30")
+path = Path("output/2026-08-30/report-ixbrl.xhtml")
+validate(path, "iXBRL", Namespace(package=[], extension=[]), result)
+for finding in result["findings"]:
+    print(finding["level"], finding["code"], finding["message"])
+for fact in result["facts"]:
+    print(fact["concept"], fact["value"], fact["period"], fact["dimensions"])
 ```
 
 ---
