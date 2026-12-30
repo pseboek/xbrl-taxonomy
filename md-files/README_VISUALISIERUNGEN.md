@@ -180,6 +180,8 @@ Für jede Ansicht gilt: erst Scope und Datenquelle prüfen, dann Struktur oder K
 
 Der Link „Coverage“ springt zur Zeile des Konzepts. „Traceability“ erscheint nur für Konzepte mit Mapping oder Referenzeintrag.
 
+Im Backlog und in der Impact Heatmap enthält der TSV-Export nur die gefilterten Zeilen. Die letzte Spalte enthält die angezeigte Feldliste ohne Navigationslinks, der Impact-Score ist numerisch.
+
 **Was die Ansicht zeigt:**
 
 - Priorisiert Mapping-, Layout- und Dimensionslücken pro Konzept.

@@ -111,6 +111,27 @@ def dashboard(page: Page, directory: Path) -> None:
     expect(cards).to_have_count(total)
 
 
+def check_export(page: Page, name: str) -> None:
+    impact = name == "impact-heatmap"
+    rows = page.locator(".impact-row" if impact else ".backlog-row")
+    concept = rows.first.locator("code").nth(1 if impact else 0).inner_text()
+    search = page.locator('input[type="search"]')
+    search.fill(concept)
+    visible = rows.evaluate_all("rows => rows.filter(r => !r.hidden).length")
+    if not 0 < visible < rows.count():
+        raise AssertionError(f"{name}: filter returned {visible} rows")
+    with page.expect_download() as download:
+        page.get_by_role("button", name="TSV-Export").click()
+    file = download.value
+    lines = file.path().read_text(encoding="utf8").splitlines()
+    if file.suggested_filename != f"{name}.tsv" or len(lines) != visible + 1:
+        raise AssertionError(f"{name}: expected header and {visible} TSV records")
+    columns = 8 if impact else 7
+    if any(len(line.split("\t")) != columns for line in lines) or concept not in lines[1]:
+        raise AssertionError(f"{name}: malformed TSV or wrong concept")
+    search.clear()
+
+
 def java_views(page: Page, directory: Path) -> None:
     overview = (directory / "taxonomy-visualization.html").as_uri()
     page.goto(overview)
@@ -145,6 +166,8 @@ def java_views(page: Page, directory: Path) -> None:
                 expect(page.locator("details[open] .layout-row code").first).to_be_visible()
             elif name == "hypercube-3d":
                 expect(page.locator("#hypercube3dCanvas")).to_be_visible()
+            elif name in ("impact-heatmap", "concept-backlog"):
+                check_export(page, name)
             elif name in ("coverage", "reference", "intersection"):
                 search = page.locator(f"#{name}Search")
                 search.fill("no-such-concept-smoke-test")
