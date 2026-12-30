@@ -177,6 +177,7 @@ public class TaxonomyVisualizationExporter {
             new View("External Schema References", fileNameOnly(externalSchemasHtml), "Externe XBRL-Namespaces wie Linkbase, XLink, XBRL Dimensions und DTR Types", "Quality", "external schemas dtr xlink linkbase xbrldt")
         ));
         views.addAll(offlineViews(outputHtml));
+        views.sort(Comparator.comparing(View::title, String.CASE_INSENSITIVE_ORDER));
         Files.writeString(dashboardHtml, renderDashboardHtml(views), StandardCharsets.UTF_8);
         Files.writeString(outputHtml, renderOverviewHtml(forest, metadata, mappingsByConcept, layoutSnapshot, views, dashboardHtml), StandardCharsets.UTF_8);
 
