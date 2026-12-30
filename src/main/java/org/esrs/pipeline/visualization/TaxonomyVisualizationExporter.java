@@ -1,6 +1,7 @@
 package org.esrs.pipeline.visualization;
 
 import java.io.IOException;
+import java.io.Writer;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -39,7 +40,6 @@ import static org.esrs.pipeline.visualization.TaxonomySource.LINK_NS;
 import static org.esrs.pipeline.visualization.TaxonomySource.XLINK_NS;
 import static org.esrs.pipeline.visualization.TaxonomySource.extractQName;
 import static org.esrs.pipeline.visualization.TaxonomySource.normalizeConceptKey;
-import static org.esrs.pipeline.visualization.TaxonomySource.parseXml;
 import static org.esrs.pipeline.visualization.TaxonomySource.resolveTaxonomyBase;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -57,6 +57,15 @@ public class TaxonomyVisualizationExporter {
     private static final Pattern XSD_ENUM_DOMAIN_ATTR_PATTERN = Pattern.compile("\\benum2:domain=\"([^\"]+)\"");
     private static final Pattern XSD_ENUM_LINKROLE_ATTR_PATTERN = Pattern.compile("\\benum2:linkrole=\"([^\"]+)\"");
     private static final Pattern FORMULA_ESRS_QNAME_PATTERN = Pattern.compile("\\besrs:[A-Za-z0-9_]+");
+    private static final Pattern SLUG_SEPARATOR = Pattern.compile("[^a-z0-9]+");
+    private static final Pattern SLUG_BOUNDARY = Pattern.compile("^-+|-+$");
+    private static final Pattern URL_SEPARATOR = Pattern.compile("[^a-z0-9._-]");
+    private static final Pattern NUMERIC_TYPE = Pattern.compile(".*(decimal|integer|int|long|short|byte|double|float|number|amount|percent).*");
+    private static final Pattern DATE_TYPE = Pattern.compile(".*(date|time|year|duration).*");
+    private static final Pattern BOOLEAN_TYPE = Pattern.compile(".*(boolean|bool).*");
+    private static final Pattern REFERENCE_TYPE = Pattern.compile(".*(qname|uri|href|reference).*");
+    private static final Pattern TEXT_TYPE = Pattern.compile(".*(string|text|token|normalized).*");
+
     public VisualizationResult export(MappingRegistry mappingRegistry,
                                       Path taxonomyRoot,
                                       Path layoutMap,
@@ -113,7 +122,10 @@ public class TaxonomyVisualizationExporter {
         Path externalSchemasHtml = outputHtml.resolveSibling(stem + "-external-schemas.html");
         Path dashboardHtml = outputHtml.resolveSibling(stem + "-dashboard.html");
 
-        Files.writeString(treeHtml, renderTreeHtml(forest, metadata, mappingsByConcept, placeholdersByField, layoutSnapshot), StandardCharsets.UTF_8);
+        Map<String, Set<String>> dimensions = buildTaxonomyDimensionsByConcept(metadata, forest);
+        try (Writer writer = Files.newBufferedWriter(treeHtml, StandardCharsets.UTF_8)) {
+            renderTreeHtml(writer, forest, metadata, mappingsByConcept, placeholdersByField, layoutSnapshot, dimensions);
+        }
         Files.writeString(graphHtml, renderGraphHtml(metadata, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(layerHtml, renderLayerHtml(metadata), StandardCharsets.UTF_8);
         Files.writeString(matrixHtml, renderMatrixHtml(mappingsByConcept, placeholdersByField, layoutSnapshot), StandardCharsets.UTF_8);
@@ -121,7 +133,7 @@ public class TaxonomyVisualizationExporter {
         Files.writeString(hypercubeHtml, renderHypercubeHtml(metadata), StandardCharsets.UTF_8);
         Files.writeString(hypercube3dHtml, renderHypercube3dHtml(metadata), StandardCharsets.UTF_8);
         copyLocalThreeBundle(taxonomyRoot, localThreeJs);
-        Files.writeString(coverageHtml, renderCoverageHtml(forest, mappingsByConcept, placeholdersByField, metadata), StandardCharsets.UTF_8);
+        Files.writeString(coverageHtml, renderCoverageHtml(dimensions, mappingsByConcept, placeholdersByField, metadata), StandardCharsets.UTF_8);
         Files.writeString(enumerationHtml, renderEnumerationHtml(mappingsByConcept, placeholdersByField, metadata), StandardCharsets.UTF_8);
         Files.writeString(referenceHtml, renderReferenceHtml(mappingsByConcept, placeholdersByField, conceptReferences), StandardCharsets.UTF_8);
         Files.writeString(calculationHtml, renderCalculationHtml(metadata, mappingsByConcept), StandardCharsets.UTF_8);
@@ -129,12 +141,14 @@ public class TaxonomyVisualizationExporter {
         Files.writeString(validationHtml, renderValidationHtml(metadata, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(allocationHtml, renderAllocationHtml(layoutSnapshot, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(statsHtml, renderStatsHtml(metadata), StandardCharsets.UTF_8);
-        Files.writeString(complexityHtml, renderComplexityHtml(forest, metadata, mappingsByConcept), StandardCharsets.UTF_8);
-        Files.writeString(impactHeatmapHtml, renderImpactHeatmapHtml(forest, metadata, mappingsByConcept, placeholdersByField), StandardCharsets.UTF_8);
+        Files.writeString(complexityHtml, renderComplexityHtml(dimensions, metadata, mappingsByConcept), StandardCharsets.UTF_8);
+        Files.writeString(impactHeatmapHtml, renderImpactHeatmapHtml(dimensions, metadata, mappingsByConcept, placeholdersByField), StandardCharsets.UTF_8);
         Files.writeString(hypercubeDimensionInventoryHtml, renderHypercubeDimensionInventoryHtml(metadata), StandardCharsets.UTF_8);
-        Files.writeString(mappingFlowHtml, renderMappingFlowHtml(forest, mappingsByConcept, metadata), StandardCharsets.UTF_8);
-        Files.writeString(conceptBacklogHtml, renderConceptBacklogHtml(forest, mappingsByConcept, placeholdersByField, metadata), StandardCharsets.UTF_8);
-        Files.writeString(scopePeriodHtml, renderScopePeriodAnalysisHtml(forest, metadata, mappingsByConcept), StandardCharsets.UTF_8);
+        try (Writer writer = Files.newBufferedWriter(mappingFlowHtml, StandardCharsets.UTF_8)) {
+            renderMappingFlowHtml(writer, dimensions, mappingsByConcept, metadata);
+        }
+        Files.writeString(conceptBacklogHtml, renderConceptBacklogHtml(dimensions, mappingsByConcept, placeholdersByField, metadata), StandardCharsets.UTF_8);
+        Files.writeString(scopePeriodHtml, renderScopePeriodAnalysisHtml(dimensions, metadata, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(ruleCoverageMatrixHtml, renderRuleCoverageMatrixHtml(metadata, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(intersectionRiskHtml, renderIntersectionRiskHtml(metadata), StandardCharsets.UTF_8);
         Files.writeString(traceabilityMatrixHtml, renderTraceabilityMatrixHtml(mappingsByConcept, placeholdersByField, conceptReferences, metadata), StandardCharsets.UTF_8);
@@ -256,24 +270,21 @@ public class TaxonomyVisualizationExporter {
                     continue;
                 }
 
-                if (fileName.endsWith(".xml")) {
-                    String xmlText = Files.readString(file, StandardCharsets.UTF_8);
-                    collectExternalSchemaReferences(file, xmlText, externalSchemaReferencesByNamespace);
-                }
                 if (!fileName.endsWith(".xml")) {
                     continue;
                 }
 
+                String xmlText = Files.readString(file, StandardCharsets.UTF_8);
+                collectExternalSchemaReferences(file, xmlText, externalSchemaReferencesByNamespace);
                 String layer = detectLayer(fileName);
                 fileCountByLayer.merge(layer, 1L, Long::sum);
 
                 if (isFormulaFile(file)) {
-                    String formulaXml = Files.readString(file, StandardCharsets.UTF_8);
-                    collectFormulaConceptMentionsFromText(formulaXml, formulaMentionsByConcept);
-                    collectFormulaConceptsByFile(formulaXml, file, taxonomyRoot, formulaConceptsByFileRaw);
+                    collectFormulaConceptMentionsFromText(xmlText, formulaMentionsByConcept);
+                    collectFormulaConceptsByFile(xmlText, file, taxonomyRoot, formulaConceptsByFileRaw);
                 }
 
-                Document document = parseXml(file);
+                Document document = TaxonomySource.parseXmlText(xmlText, "presentation linkbase: " + file);
                 collectHrefTargets(document, hrefTargets);
 
                 Map<String, String> locators = new HashMap<>();
@@ -302,9 +313,8 @@ public class TaxonomyVisualizationExporter {
                     String target = locators.getOrDefault(to, to);
                     String arcrole = element.getAttributeNS(XLINK_NS, "arcrole");
                     if (source != null && !source.isBlank() && target != null && !target.isBlank()) {
-                        String edgeKey = layer + "|" + source + "|" + target;
                         List<LinkEdge> layerSample = sampleEdgesByLayer.computeIfAbsent(layer, key -> new ArrayList<>());
-                        if (layerSample.size() < maxSamplePerLayer && sampledEdgeKeys.add(edgeKey)) {
+                        if (layerSample.size() < maxSamplePerLayer && sampledEdgeKeys.add(layer + "|" + source + "|" + target)) {
                             layerSample.add(new LinkEdge(source, target, layer));
                         }
 
@@ -712,12 +722,12 @@ public class TaxonomyVisualizationExporter {
     private String classifyExternalType(String name, String base, boolean complex, boolean enumeration) {
         String value = (name + " " + base).toLowerCase(Locale.ROOT);
         if (enumeration) return "enumeration";
-        if (value.matches(".*(decimal|integer|int|long|short|byte|double|float|number|amount|percent).*")) return "numerisch";
-        if (value.matches(".*(date|time|year|duration).*")) return "datum/zeit";
-        if (value.matches(".*(boolean|bool).*")) return "boolean";
-        if (value.matches(".*(qname|uri|href|reference).*")) return "referenz/qname";
+        if (NUMERIC_TYPE.matcher(value).matches()) return "numerisch";
+        if (DATE_TYPE.matcher(value).matches()) return "datum/zeit";
+        if (BOOLEAN_TYPE.matcher(value).matches()) return "boolean";
+        if (REFERENCE_TYPE.matcher(value).matches()) return "referenz/qname";
         if (complex) return "komplex";
-        if (value.matches(".*(string|text|token|normalized).*")) return "string/text";
+        if (TEXT_TYPE.matcher(value).matches()) return "string/text";
         return "unbekannt";
     }
 
@@ -1625,10 +1635,9 @@ public class TaxonomyVisualizationExporter {
                 return renderPage("Hypercube 3D View", body.toString(), script);
         }
 
-    private String renderComplexityHtml(PresentationForest forest,
+    private String renderComplexityHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                         TaxonomyMetadata metadata,
                                         Map<String, List<MappingEntry>> mappingsByConcept) {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         Map<String, Integer> calcDegree = new TreeMap<>();
         for (LinkEdge edge : metadata.sampleEdges()) {
             if (!"calculation".equals(edge.layer())) {
@@ -1736,11 +1745,10 @@ public class TaxonomyVisualizationExporter {
         return renderPage("Complexity View", body.toString(), script);
     }
 
-    private String renderImpactHeatmapHtml(PresentationForest forest,
+    private String renderImpactHeatmapHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                            TaxonomyMetadata metadata,
                                            Map<String, List<MappingEntry>> mappingsByConcept,
                                            Map<String, List<String>> placeholdersByField) {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         List<ImpactHeatmapRow> rows = new ArrayList<>();
         Map<String, Long> sections = new TreeMap<>();
 
@@ -2237,7 +2245,6 @@ public class TaxonomyVisualizationExporter {
         List<String> sorted = new ArrayList<>(values);
         int initial = Math.min(Math.max(1, visibleCount), sorted.size());
         int hiddenCount = sorted.size() - initial;
-        String extraId = fieldId(listIdSeed + "-extra");
 
         StringBuilder html = new StringBuilder();
         html.append("<div>");
@@ -2248,6 +2255,7 @@ public class TaxonomyVisualizationExporter {
         }
 
         if (hiddenCount > 0) {
+            String extraId = fieldId(listIdSeed + "-extra");
             html.append("<div id=\"")
                 .append(extraId)
                 .append("\" style=\"display:none;\" data-open=\"false\">");
@@ -2460,10 +2468,10 @@ public class TaxonomyVisualizationExporter {
         return renderPage("Hypercube Dimension Inventar", body.toString(), script);
     }
 
-    private String renderMappingFlowHtml(PresentationForest forest,
-                                         Map<String, List<MappingEntry>> mappingsByConcept,
-                                         TaxonomyMetadata metadata) {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
+    private void renderMappingFlowHtml(Writer body,
+                                       Map<String, Set<String>> taxonomyDimensionsByConcept,
+                                       Map<String, List<MappingEntry>> mappingsByConcept,
+                                       TaxonomyMetadata metadata) throws IOException {
         Map<String, Set<String>> cubesByDimension = new TreeMap<>();
         for (HypercubeCube cube : metadata.hypercubeMetadata().cubes()) {
             for (String dimension : cube.dimensions()) {
@@ -2539,7 +2547,7 @@ public class TaxonomyVisualizationExporter {
         long withDimensions = rows.stream().filter(row -> !row.dimensions().isEmpty()).count();
         long withEnumeration = rows.stream().filter(MappingFlowRow::enumeration).count();
 
-        StringBuilder body = new StringBuilder();
+        body.write(pageHeader("Mapping Flow View", ""));
         body.append("<h1>Mapping Flow View: Feld -> Konzept -> Hypercube</h1>")
             .append("<p class=\"lead\">Sankey-orientierte Flows als Tabelle: Welche Felder auf welche Konzepte und weiter auf welche Hypercubes/Achsen wirken.</p>")
             .append("<div class=\"summary\">")
@@ -2582,9 +2590,9 @@ public class TaxonomyVisualizationExporter {
                 .append("\" data-section=\"")
                 .append(escapeHtml(row.section()))
                 .append("\" data-has-dim=\"")
-                .append(!row.dimensions().isEmpty())
+                .append(Boolean.toString(!row.dimensions().isEmpty()))
                 .append("\" data-has-cube=\"")
-                .append(!row.cubes().isEmpty())
+                .append(Boolean.toString(!row.cubes().isEmpty()))
                 .append("\"><td><code>")
                 .append(escapeHtml(row.section()))
                 .append("</code></td><td>")
@@ -2629,14 +2637,13 @@ public class TaxonomyVisualizationExporter {
             + "function toggleExpandableList(id,btn){const extra=document.getElementById(id);if(!extra)return;const open=extra.dataset.open==='true';if(open){extra.style.display='none';extra.dataset.open='false';btn.textContent='+'+(btn.dataset.hiddenCount||'0')+' anzeigen';}else{extra.style.display='block';extra.dataset.open='true';btn.textContent='weniger anzeigen';}}"
             + "</script>";
 
-        return renderPage("Mapping Flow View", body.toString(), script);
+        body.append(script).append(PAGE_END);
     }
 
-    private String renderConceptBacklogHtml(PresentationForest forest,
+    private String renderConceptBacklogHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                             Map<String, List<MappingEntry>> mappingsByConcept,
                                             Map<String, List<String>> placeholdersByField,
                                             TaxonomyMetadata metadata) {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         List<ConceptBacklogRow> rows = new ArrayList<>();
         Set<String> conceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
         conceptKeys.addAll(mappingsByConcept.keySet());
@@ -2706,10 +2713,9 @@ public class TaxonomyVisualizationExporter {
         return renderPage("Concept Backlog View", body.toString(), script);
     }
 
-    private String renderScopePeriodAnalysisHtml(PresentationForest forest,
+    private String renderScopePeriodAnalysisHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                                  TaxonomyMetadata metadata,
                                                  Map<String, List<MappingEntry>> mappingsByConcept) {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         List<ScopePeriodRow> rows = new ArrayList<>();
         Set<String> conceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
         conceptKeys.addAll(mappingsByConcept.keySet());
@@ -3594,11 +3600,10 @@ public class TaxonomyVisualizationExporter {
         return renderPage("Reference View", body.toString(), script);
     }
 
-    private String renderCoverageHtml(PresentationForest forest,
+    private String renderCoverageHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                       Map<String, List<MappingEntry>> mappingsByConcept,
                                       Map<String, List<String>> placeholdersByField,
                                       TaxonomyMetadata metadata) {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         List<CoverageRow> rows = new ArrayList<>();
         Set<String> conceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
         conceptKeys.addAll(mappingsByConcept.keySet());
@@ -3900,17 +3905,18 @@ public class TaxonomyVisualizationExporter {
         return html.toString();
     }
 
-    private String renderTreeHtml(PresentationForest forest,
-                                  TaxonomyMetadata metadata,
-                                  Map<String, List<MappingEntry>> mappingsByConcept,
-                                  Map<String, List<String>> placeholdersByField,
-                                  LayoutSnapshot layoutSnapshot) {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
+    private void renderTreeHtml(Writer body,
+                                PresentationForest forest,
+                                TaxonomyMetadata metadata,
+                                Map<String, List<MappingEntry>> mappingsByConcept,
+                                Map<String, List<String>> placeholdersByField,
+                                LayoutSnapshot layoutSnapshot,
+                                Map<String, Set<String>> taxonomyDimensionsByConcept) throws IOException {
         long fieldsWithDimensions = countFieldsWithDimensions(mappingsByConcept, taxonomyDimensionsByConcept);
         long enumFields = mappingsByConcept.values().stream().flatMap(List::stream)
             .filter(TaxonomyVisualizationExporter::hasEnumeration).count();
 
-        StringBuilder body = new StringBuilder();
+        body.write(pageHeader("Tree View", ""));
         body.append("<h1>Tree View: Präsentationshierarchie</h1>")
             .append("<p class=\"lead\">Navigation über die ESRS-Hierarchie mit Drilldown auf Knoten-Metadaten und Mapping-Infos.</p>")
             .append("<div class=\"summary\">")
@@ -3937,16 +3943,16 @@ public class TaxonomyVisualizationExporter {
             body.append("<details class=\"role taxonomy-node\" data-search=\"")
                 .append(escapeHtml(normalizeSearch(role.roleUri() + " " + role.displayLabel())))
                 .append("\" data-has-mapping=\"")
-                .append(role.nodeCount() > 0)
+                .append(Boolean.toString(role.nodeCount() > 0))
                 .append("\" data-has-dimensions=\"")
-                .append(hasDimensionalMappings(role, mappingsByConcept, taxonomyDimensionsByConcept))
+                .append(Boolean.toString(hasDimensionalMappings(role, mappingsByConcept, taxonomyDimensionsByConcept)))
                 .append("\" data-has-enumeration=\"")
-                .append(hasEnumerationMappings(role, mappingsByConcept, metadata))
+                .append(Boolean.toString(hasEnumerationMappings(role, mappingsByConcept, metadata)))
                 .append("\"><summary><span>")
                 .append(escapeHtml(role.displayLabel()))
                 .append("</span><span class=\"role-meta\">")
-                .append(role.rootLabels().size()).append(" Wurzelknoten, ")
-                .append(role.nodeCount()).append(" Knoten</span></summary>")
+                .append(String.valueOf(role.rootLabels().size())).append(" Wurzelknoten, ")
+                .append(String.valueOf(role.nodeCount())).append(" Knoten</span></summary>")
                 .append("<script type=\"text/x-tree-branch\"><div class=\"node-children\">");
 
             for (String rootLabel : role.rootLabels()) {
@@ -3991,7 +3997,7 @@ public class TaxonomyVisualizationExporter {
                 """
             + "</script>";
 
-        return renderPage("Tree View", body.toString(), script);
+        body.append(script).append(PAGE_END);
     }
 
     private String renderMatrixHtml(Map<String, List<MappingEntry>> mappingsByConcept,
@@ -4710,11 +4716,17 @@ public class TaxonomyVisualizationExporter {
         return path.getFileName().toString();
     }
 
+    private static final String PAGE_END = "</main></body></html>";
+
     private String renderPage(String title, String body, String script) {
         return renderPage(title, body, script, "");
     }
 
     private String renderPage(String title, String body, String script, String extraCss) {
+        return pageHeader(title, extraCss) + body + script + PAGE_END;
+    }
+
+    private String pageHeader(String title, String extraCss) {
         StringBuilder html = new StringBuilder();
         html.append("<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\">")
             .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
@@ -4786,10 +4798,7 @@ public class TaxonomyVisualizationExporter {
             .append(".neighbor-item{font-family:Consolas,monospace;font-size:.9rem;overflow-wrap:anywhere;}")
             .append("a{color:#1e5f99;text-decoration:none;}code{background:#eef4fa;padding:2px 6px;border-radius:6px;}.muted{color:#5b7086;}")
             .append(extraCss)
-            .append("</style></head><body><main>")
-            .append(body)
-            .append(script)
-            .append("</main></body></html>");
+            .append("</style></head><body><main>");
         return html.toString();
     }
 
@@ -4797,7 +4806,7 @@ public class TaxonomyVisualizationExporter {
                               TaxonomyMetadata metadata,
                               Map<String, List<MappingEntry>> mappingsByConcept,
                               Map<String, List<String>> placeholdersByField,
-                              LayoutSnapshot layoutSnapshot) {
+                              LayoutSnapshot layoutSnapshot) throws IOException {
         Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
         long fieldsWithDimensions = countFieldsWithDimensions(mappingsByConcept, taxonomyDimensionsByConcept);
         long totalDimensions = mappingsByConcept.values().stream().flatMap(List::stream)
@@ -5145,7 +5154,7 @@ public class TaxonomyVisualizationExporter {
         return builder.toString();
     }
 
-    private void renderNode(StringBuilder html,
+    private void renderNode(Appendable html,
                             PresentationRoleGraph role,
                             String label,
                             TaxonomyMetadata metadata,
@@ -5154,7 +5163,7 @@ public class TaxonomyVisualizationExporter {
                             Map<String, Set<String>> taxonomyDimensionsByConcept,
                             Set<String> path,
                             Set<String> expandedNodes,
-                            int depth) {
+                            int depth) throws IOException {
         if (!path.add(label)) {
             return;
         }
@@ -5193,11 +5202,11 @@ public class TaxonomyVisualizationExporter {
         html.append("<details class=\"taxonomy-node\" open data-search=\"")
             .append(escapeHtml(searchText))
             .append("\" data-has-mapping=\"")
-            .append(!mappedEntries.isEmpty())
+            .append(Boolean.toString(!mappedEntries.isEmpty()))
             .append("\" data-has-dimensions=\"")
-            .append(hasDimensions)
+            .append(Boolean.toString(hasDimensions))
             .append("\" data-has-enumeration=\"")
-            .append(hasEnumeration)
+            .append(Boolean.toString(hasEnumeration))
             .append("\" id=\"")
             .append(nodeId)
             .append("\">")
@@ -5226,11 +5235,12 @@ public class TaxonomyVisualizationExporter {
         if (expandChildren) {
             for (PresentationArc childArc : role.children(label)) {
                 renderNode(html, role, childArc.to(), metadata, mappingsByConcept, placeholdersByField,
-                    taxonomyDimensionsByConcept, new LinkedHashSet<>(path), expandedNodes, depth + 1);
+                    taxonomyDimensionsByConcept, path, expandedNodes, depth + 1);
             }
         }
 
         html.append("</div></details>");
+        path.remove(label);
     }
 
     private List<String> collectDimensionEntries(List<MappingEntry> mappedEntries,
@@ -5365,9 +5375,10 @@ public class TaxonomyVisualizationExporter {
                 childArc.to(),
                 effectiveDimensions,
                 dimensionsByConcept,
-                new LinkedHashSet<>(path)
+                path
             );
         }
+        path.remove(label);
     }
 
     private long countFieldsWithDimensions(Map<String, List<MappingEntry>> mappingsByConcept,
@@ -5502,7 +5513,11 @@ public class TaxonomyVisualizationExporter {
     }
 
     private String slug(String value) {
-        return value == null ? "node" : value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        if (value == null) {
+            return "node";
+        }
+        String slug = SLUG_SEPARATOR.matcher(value.toLowerCase(Locale.ROOT)).replaceAll("-");
+        return SLUG_BOUNDARY.matcher(slug).replaceAll("");
     }
 
     private String fieldId(String field) {
@@ -5536,9 +5551,7 @@ public class TaxonomyVisualizationExporter {
         if (value == null || value.isBlank()) {
             return "";
         }
-        return value.toLowerCase(Locale.ROOT)
-            .replace(':', '-')
-            .replaceAll("[^a-z0-9._-]", "-");
+        return URL_SEPARATOR.matcher(value.toLowerCase(Locale.ROOT)).replaceAll("-");
     }
 
     private static boolean hasDimensions(MappingEntry entry) {
