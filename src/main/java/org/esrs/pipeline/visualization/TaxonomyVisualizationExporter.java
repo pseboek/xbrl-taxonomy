@@ -706,9 +706,9 @@ public class TaxonomyVisualizationExporter {
                         .append("<button type=\"button\" onclick=\"resetCamera()\">Kamera reset</button>")
                         .append("<button type=\"button\" class=\"secondary\" onclick=\"fitToSelection()\">Auswahl fokussieren</button>")
                         .append("<button type=\"button\" class=\"secondary\" onclick=\"toggleFullscreen()\">Fullscreen</button>")
-                        .append("<input id=\"cubeSearch\" type=\"search\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyCubeFilter()\">")
+                        .append("<input id=\"cubeSearch\" type=\"search\" aria-label=\"Hypercube oder Dimension suchen\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyCubeFilter()\">")
                         .append("</div>")
-                        .append("<section><h2>3D Stage</h2><div id=\"hypercube3dStage\" class=\"hypercube-3d-stage\"><canvas id=\"hypercube3dCanvas\"></canvas><div id=\"hypercube3dTooltip\" class=\"hypercube-3d-tooltip\" hidden></div><aside id=\"hypercube3dOverlay\" class=\"hypercube-3d-overlay\"><div class=\"overlay-title\">Auswahl</div><div class=\"overlay-body\">Objekt anklicken, um Details zu sehen.</div></aside></div>")
+                        .append("<section><h2>3D Stage</h2><div id=\"hypercube3dStage\" class=\"hypercube-3d-stage\"><canvas id=\"hypercube3dCanvas\" aria-label=\"Hypercubes und Dimensionen in 3D, Details in der Tabelle\"></canvas><div id=\"hypercube3dTooltip\" class=\"hypercube-3d-tooltip\" hidden></div><aside id=\"hypercube3dOverlay\" class=\"hypercube-3d-overlay\"><div class=\"overlay-title\">Auswahl</div><div class=\"overlay-body\">Objekt anklicken, um Details zu sehen.</div></aside></div>")
                         .append("<div id=\"hypercube3dInfo\" class=\"node-info\">Objekt anklicken fuer Details. Maus: Linke Taste orbit, Shift+Linksklick oder rechte Taste pan, Scroll zoom. Tastatur: W/A/S/D fuer Vor/Zurueck/Seitwaerts, Q/E fuer Hoch/Runter.</div></section>")
                         .append("<section><h2>Top Hypercubes nach Member-Anzahl</h2><table class=\"layout-table\"><thead><tr><th>Hypercube</th><th>Dimensionen</th><th>Domains</th><th>Members</th><th>Defaults</th><th>Primary-Bindings</th></tr></thead><tbody id=\"hypercube3dTable\"></tbody></table></section>");
 
@@ -1362,7 +1362,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Medium Risk (10-19)", mediumRisk))
             .append(summaryCard("Formula-Konzepte", metadata.formulaMentionsByConcept().size()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"complexitySearch\" type=\"search\" placeholder=\"Konzept oder Feld suchen...\" oninput=\"applyComplexityFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"complexitySearch\" type=\"search\" aria-label=\"Konzept oder Feld suchen\" placeholder=\"Konzept oder Feld suchen...\" oninput=\"applyComplexityFilter()\"></div>")
             .append("<section><h2>Score-Tabelle</h2><table class=\"layout-table\"><thead><tr><th>Konzept</th><th>Score</th><th>Dimensionen</th><th>Enumeration</th><th>Calc-Grad</th><th>Formula-Mentions</th><th>Felder</th></tr></thead><tbody>");
 
         int rowLimit = Math.min(600, rows.size());
@@ -1488,7 +1488,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Max Concepts je Section", maxMappedConcepts))
             .append("</div>")
             .append("<div class=\"toolbar\">")
-            .append("<input id=\"impactSearch\" type=\"search\" placeholder=\"Section, Konzept, Feld oder Placeholder suchen...\" oninput=\"applyImpactFilter()\">")
+            .append("<input id=\"impactSearch\" type=\"search\" aria-label=\"Section, Konzept, Feld oder Placeholder suchen\" placeholder=\"Section, Konzept, Feld oder Placeholder suchen...\" oninput=\"applyImpactFilter()\">")
             .append("<label class=\"filter\">Section <select id=\"impactSection\" onchange=\"applyImpactFilter()\"><option value=\"\">Alle</option>");
 
         for (String section : sections.keySet()) {
@@ -1724,7 +1724,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Sections", sectionCounts.size()))
             .append(summaryCard("Mapped Concepts", rows.stream().filter(row -> !"-".equals(row.concept())).count()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"allocationSearch\" type=\"search\" placeholder=\"Section, Placeholder, Feld oder Konzept suchen...\" oninput=\"applyAllocationFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"allocationSearch\" type=\"search\" aria-label=\"Section, Placeholder, Feld oder Konzept suchen\" placeholder=\"Section, Placeholder, Feld oder Konzept suchen...\" oninput=\"applyAllocationFilter()\"></div>")
             .append("<section><h2>Section Summary</h2><table class=\"layout-table\"><thead><tr><th>Section</th><th>Placeholders</th></tr></thead><tbody>");
 
         for (Map.Entry<String, Long> sectionCount : sectionCounts.entrySet()) {
@@ -1819,7 +1819,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Calculation-Kanten", metadata.edgeCountByLayer().getOrDefault("calculation", 0L)))
             .append(summaryCard("Definition-Kanten", metadata.edgeCountByLayer().getOrDefault("definition", 0L)))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"validationSearch\" type=\"search\" placeholder=\"Formula-Datei, Konzept oder Feld suchen...\" oninput=\"applyValidationFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"validationSearch\" type=\"search\" aria-label=\"Formula-Datei, Konzept oder Feld suchen\" placeholder=\"Formula-Datei, Konzept oder Feld suchen...\" oninput=\"applyValidationFilter()\"></div>")
             .append("<section><h2>Formula-Datei -> Konzepte</h2><table class=\"layout-table\"><thead><tr><th>Formula-Datei</th><th>Konzepte</th><th>Gemappte Felder</th></tr></thead><tbody>");
 
         if (ruleRows.isEmpty()) {
@@ -1975,7 +1975,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Kombinationen (Summe)", totalCombinations))
             .append(summaryCard("Dimensionale Relationen", hypercubeMetadata.relationCount()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"intersectionSearch\" type=\"search\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyIntersectionFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"intersectionSearch\" type=\"search\" aria-label=\"Hypercube oder Dimension suchen\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyIntersectionFilter()\"></div>")
             .append("<section><h2>Dimensionspaare pro Hypercube</h2><table class=\"layout-table\"><thead><tr><th>Hypercube</th><th>Dimension A</th><th>Dimension B</th><th>Member A</th><th>Member B</th><th>A x B</th></tr></thead><tbody>");
 
         if (rows.isEmpty()) {
@@ -2053,7 +2053,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Moeglich Typed Axis", typedLikeCount))
             .append("</div>")
             .append("<div class=\"toolbar\">")
-            .append("<input id=\"hdiSearch\" type=\"search\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyHdiFilter()\">")
+            .append("<input id=\"hdiSearch\" type=\"search\" aria-label=\"Hypercube oder Dimension suchen\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyHdiFilter()\">")
             .append("<label class=\"filter\">Min Members <input id=\"hdiMinMembers\" type=\"range\" min=\"0\" max=\"")
             .append(maxMembers)
             .append("\" value=\"0\" oninput=\"applyHdiFilter()\"><span id=\"hdiMinMembersValue\">0</span></label>")
@@ -2216,7 +2216,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Mit Enumeration", withEnumeration))
             .append("</div>")
             .append("<div class=\"toolbar\">")
-            .append("<input id=\"flowSearch\" type=\"search\" placeholder=\"Section, Feld, Konzept, Dimension oder Hypercube suchen...\" oninput=\"applyMappingFlowFilter()\">")
+            .append("<input id=\"flowSearch\" type=\"search\" aria-label=\"Section, Feld, Konzept, Dimension oder Hypercube suchen\" placeholder=\"Section, Feld, Konzept, Dimension oder Hypercube suchen...\" oninput=\"applyMappingFlowFilter()\">")
             .append("<label class=\"filter\">Section <select id=\"flowSection\" onchange=\"applyMappingFlowFilter()\"><option value=\"\">Alle</option>");
 
         for (String section : sections) {
@@ -2338,7 +2338,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Taxonomie-Konzepte", rows.size()))
             .append(summaryCard("Ohne Mapping", rows.stream().filter(row -> row.mappingCount() == 0).count()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"backlogSearch\" type=\"search\" placeholder=\"Konzept oder Feld suchen...\" oninput=\"applyBacklogFilter()\"><label class=\"filter\"><input id=\"backlogNoLayout\" type=\"checkbox\" onchange=\"applyBacklogFilter()\"> Nur ohne Layout</label><button type=\"button\" class=\"secondary\" onclick=\"applyBacklogPreset('high')\">Preset: High Risk</button><button type=\"button\" class=\"secondary\" onclick=\"saveBacklogFilters()\">Filter speichern</button><button type=\"button\" class=\"secondary\" onclick=\"loadBacklogFilters()\">Filter laden</button><button type=\"button\" class=\"secondary\" onclick=\"exportRows()\">TSV-Export</button></div>")
+            .append("<div class=\"toolbar\"><input id=\"backlogSearch\" type=\"search\" aria-label=\"Konzept oder Feld suchen\" placeholder=\"Konzept oder Feld suchen...\" oninput=\"applyBacklogFilter()\"><label class=\"filter\"><input id=\"backlogNoLayout\" type=\"checkbox\" onchange=\"applyBacklogFilter()\"> Nur ohne Layout</label><button type=\"button\" class=\"secondary\" onclick=\"applyBacklogPreset('high')\">Preset: High Risk</button><button type=\"button\" class=\"secondary\" onclick=\"saveBacklogFilters()\">Filter speichern</button><button type=\"button\" class=\"secondary\" onclick=\"loadBacklogFilters()\">Filter laden</button><button type=\"button\" class=\"secondary\" onclick=\"exportRows()\">TSV-Export</button></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Konzept</th><th>Risk</th><th>Layout</th><th>Dim</th><th>Enum</th><th>Formula</th><th>Felder</th></tr></thead><tbody>");
 
         for (ConceptBacklogRow row : rows) {
@@ -2440,7 +2440,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Mit Dimensionen", rows.stream().filter(ScopePeriodRow::hasDimensions).count()))
             .append(summaryCard("Mit Enumeration", rows.stream().filter(ScopePeriodRow::hasEnumeration).count()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"scopeSearch\" type=\"search\" placeholder=\"Section, Feld, Konzept, Periode suchen...\" oninput=\"applyScopeFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"scopeSearch\" type=\"search\" aria-label=\"Section, Feld, Konzept, Periode suchen\" placeholder=\"Section, Feld, Konzept, Periode suchen...\" oninput=\"applyScopeFilter()\"></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Section</th><th>Feld</th><th>Konzept</th><th>Periode</th><th>Einheit / XSD-Typ</th><th>Dim</th><th>Enum</th></tr></thead><tbody>");
 
         for (ScopePeriodRow row : rows) {
@@ -2488,7 +2488,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Regel-Konzept-Zuordnungen", rows.size()))
             .append(summaryCard("Gemappt", rows.stream().filter(RuleCoverageRow::mapped).count()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"ruleSearch\" type=\"search\" placeholder=\"Formula-Datei oder Konzept suchen...\" oninput=\"applyRuleFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"ruleSearch\" type=\"search\" aria-label=\"Formula-Datei oder Konzept suchen\" placeholder=\"Formula-Datei oder Konzept suchen...\" oninput=\"applyRuleFilter()\"></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Formula</th><th>Konzept</th><th>Mapped</th><th>Felder</th></tr></thead><tbody>");
 
         if (rows.isEmpty()) {
@@ -2535,7 +2535,7 @@ public class TaxonomyVisualizationExporter {
 
         StringBuilder body = new StringBuilder();
         body.append("<h1>Intersection Risk View</h1>")
-            .append("<div class=\"toolbar\"><input id=\"riskSearch\" type=\"search\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyRiskFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"riskSearch\" type=\"search\" aria-label=\"Hypercube oder Dimension suchen\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyRiskFilter()\"></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Hypercube</th><th>Dimension A</th><th>Dimension B</th><th>Kombinationen</th><th>Risk Score</th></tr></thead><tbody>");
 
         for (IntersectionRiskRow row : rows) {
@@ -2587,7 +2587,7 @@ public class TaxonomyVisualizationExporter {
 
         StringBuilder body = new StringBuilder();
         body.append("<h1>Traceability Matrix View</h1>")
-            .append("<div class=\"toolbar\"><input id=\"traceSearch\" type=\"search\" placeholder=\"Konzept, Referenz, Feld oder Placeholder suchen...\" oninput=\"applyTraceFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"traceSearch\" type=\"search\" aria-label=\"Konzept, Referenz, Feld oder Placeholder suchen\" placeholder=\"Konzept, Referenz, Feld oder Placeholder suchen...\" oninput=\"applyTraceFilter()\"></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Konzept</th><th>Referenzen</th><th>Felder</th><th>Placeholders</th><th>Taxonomie Enum</th></tr></thead><tbody>");
 
         for (TraceabilityMatrixRow row : rows) {
@@ -2634,7 +2634,7 @@ public class TaxonomyVisualizationExporter {
 
         StringBuilder body = new StringBuilder();
         body.append("<h1>Dimension Co-Occurrence View</h1>")
-            .append("<div class=\"toolbar\"><input id=\"coSearch\" type=\"search\" placeholder=\"Dimension suchen...\" oninput=\"applyCoFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"coSearch\" type=\"search\" aria-label=\"Dimension suchen\" placeholder=\"Dimension suchen...\" oninput=\"applyCoFilter()\"></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Dimension A</th><th>Dimension B</th><th>Haeufigkeit</th></tr></thead><tbody>");
 
         for (DimensionCooccurrenceRow row : rows) {
@@ -2669,7 +2669,7 @@ public class TaxonomyVisualizationExporter {
 
         StringBuilder body = new StringBuilder();
         body.append("<h1>Default Member Quality View</h1>")
-            .append("<div class=\"toolbar\"><input id=\"defSearch\" type=\"search\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyDefaultFilter()\"><label class=\"filter\"><input id=\"defIssues\" type=\"checkbox\" onchange=\"applyDefaultFilter()\"> Nur Issues</label></div>")
+            .append("<div class=\"toolbar\"><input id=\"defSearch\" type=\"search\" aria-label=\"Hypercube oder Dimension suchen\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyDefaultFilter()\"><label class=\"filter\"><input id=\"defIssues\" type=\"checkbox\" onchange=\"applyDefaultFilter()\"> Nur Issues</label></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Hypercube</th><th>Dimension</th><th>Domains</th><th>Defaults</th><th>Status</th></tr></thead><tbody>");
 
         for (DefaultMemberQualityRow row : rows) {
@@ -2718,7 +2718,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Substitution Groups", externalSchemaSubstitutions.size()))
             .append("</div>")
             .append("<nav class=\"view-jump-links\" aria-label=\"Externe Schema-Auswertungen\"><strong>Schnellzugriff:</strong><div><a href=\"#externalSubstitutions\">Substitution Groups</a></div><div><a href=\"#externalImports\">Import-/Include-Matrix</a></div><div><a href=\"#externalRankings\">Typ-Rankings</a></div><div><a href=\"#externalFacets\">Facet-/Enumeration-Analyse</a></div><div><a href=\"#externalTypes\">Typ-Inventar</a></div><div><a href=\"#externalNamespaces\">Namespace-Liste</a></div></nav>")
-            .append("<section id=\"externalSubstitutions\"><h2>Substitution-Group-Tabelle</h2><div class=\"toolbar\"><input id=\"externalSubstitutionSearch\" type=\"search\" placeholder=\"Element, Gruppe, Typ oder Namespace suchen...\" oninput=\"applyExternalSchemaTableFilters()\"><label class=\"filter\">Gruppe <select id=\"externalSubstitutionGroup\" onchange=\"applyExternalSchemaTableFilters()\"><option value=\"\">Alle</option>");
+            .append("<section id=\"externalSubstitutions\"><h2>Substitution-Group-Tabelle</h2><div class=\"toolbar\"><input id=\"externalSubstitutionSearch\" type=\"search\" aria-label=\"Element, Gruppe, Typ oder Namespace suchen\" placeholder=\"Element, Gruppe, Typ oder Namespace suchen...\" oninput=\"applyExternalSchemaTableFilters()\"><label class=\"filter\">Gruppe <select id=\"externalSubstitutionGroup\" onchange=\"applyExternalSchemaTableFilters()\"><option value=\"\">Alle</option>");
         externalSchemaSubstitutions.stream().map(ExternalSchemaSubstitution::substitutionGroup).distinct().sorted().forEach(group -> body.append("<option value=\"")
             .append(escapeHtml(group)).append("\">").append(escapeHtml(group)).append("</option>"));
         body.append("</select></label></div><table id=\"externalSubstitutionTable\" class=\"layout-table\"><thead><tr><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalSubstitutionTable\" data-sort-column=\"0\">Substitution Group</button></th><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalSubstitutionTable\" data-sort-column=\"1\">Element</button></th><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalSubstitutionTable\" data-sort-column=\"2\">Typ</button></th><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalSubstitutionTable\" data-sort-column=\"3\">Namespace</button></th><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalSubstitutionTable\" data-sort-column=\"4\">Abstrakt</button></th></tr></thead><tbody>");
@@ -2784,7 +2784,7 @@ public class TaxonomyVisualizationExporter {
                 .append(entry.getValue()).append("</td></tr>"));
         if (types.stream().noneMatch(type -> enumerationSize(type.facets()) >= 0)) body.append("<tr><td colspan=\"2\">Keine Enumerationen vorhanden.</td></tr>");
         body.append("</tbody></table></div></div></section>")
-            .append("<section id=\"externalTypes\"><h2>Typ-Inventar</h2><div class=\"toolbar\"><input id=\"externalTypeSearch\" type=\"search\" placeholder=\"Typ, Namespace, Basistyp oder Facet suchen...\" oninput=\"applyExternalSchemaTableFilters()\"><label class=\"filter\">Kategorie <select id=\"externalTypeCategory\" onchange=\"applyExternalSchemaTableFilters()\"><option value=\"\">Alle</option>");
+            .append("<section id=\"externalTypes\"><h2>Typ-Inventar</h2><div class=\"toolbar\"><input id=\"externalTypeSearch\" type=\"search\" aria-label=\"Typ, Namespace, Basistyp oder Facet suchen\" placeholder=\"Typ, Namespace, Basistyp oder Facet suchen...\" oninput=\"applyExternalSchemaTableFilters()\"><label class=\"filter\">Kategorie <select id=\"externalTypeCategory\" onchange=\"applyExternalSchemaTableFilters()\"><option value=\"\">Alle</option>");
         types.stream().map(ExternalSchemaType::category).distinct().sorted().forEach(category -> body.append("<option value=\"")
             .append(escapeHtml(category)).append("\">").append(escapeHtml(category)).append("</option>"));
         body.append("</select></label><label class=\"filter\">Status <select id=\"externalTypeStatus\" onchange=\"applyExternalSchemaTableFilters()\"><option value=\"\">Alle</option><option value=\"loaded\">geladen</option><option value=\"unavailable\">nicht verfügbar</option><option value=\"parse error\">Parse-Fehler</option></select></label><button type=\"button\" class=\"secondary\" onclick=\"resetExternalSchemaTypeFilters()\">Filter zurücksetzen</button></div>")
@@ -2799,7 +2799,7 @@ public class TaxonomyVisualizationExporter {
         }
         if (types.isEmpty()) body.append("<tr><td colspan=\"5\">Keine externen XSD-Typen analysiert.</td></tr>");
         body.append("</tbody></table></section>")
-            .append("<section id=\"externalNamespaces\"><h2>Namespace-Liste</h2><div class=\"toolbar\"><input id=\"externalNamespaceSearch\" type=\"search\" placeholder=\"Namespace, Location oder Quelle suchen...\" oninput=\"applyExternalSchemaTableFilters()\"><label class=\"filter\">Typ <select id=\"externalNamespaceKind\" onchange=\"applyExternalSchemaTableFilters()\"><option value=\"\">Alle</option>");
+            .append("<section id=\"externalNamespaces\"><h2>Namespace-Liste</h2><div class=\"toolbar\"><input id=\"externalNamespaceSearch\" type=\"search\" aria-label=\"Namespace, Location oder Quelle suchen\" placeholder=\"Namespace, Location oder Quelle suchen...\" oninput=\"applyExternalSchemaTableFilters()\"><label class=\"filter\">Typ <select id=\"externalNamespaceKind\" onchange=\"applyExternalSchemaTableFilters()\"><option value=\"\">Alle</option>");
         references.stream().map(ExternalSchemaReference::kind).distinct().sorted().forEach(kind -> body.append("<option value=\"")
             .append(escapeHtml(kind)).append("\">").append(escapeHtml(kind)).append("</option>"));
         body.append("</select></label><button type=\"button\" class=\"secondary\" onclick=\"resetExternalNamespaceFilters()\">Filter zurücksetzen</button></div><table id=\"externalNamespaceTable\" class=\"layout-table\"><thead><tr><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalNamespaceTable\" data-sort-column=\"0\">Typ</button></th><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalNamespaceTable\" data-sort-column=\"1\">Namespace</button></th><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalNamespaceTable\" data-sort-column=\"2\">SchemaLocation/Hinweis</button></th><th><button type=\"button\" class=\"sort-button\" data-sort-table=\"externalNamespaceTable\" data-sort-column=\"3\">Quelle</button></th></tr></thead><tbody>");
@@ -3067,7 +3067,7 @@ public class TaxonomyVisualizationExporter {
 
         StringBuilder body = new StringBuilder();
         body.append("<h1>Enum Domain Validity View</h1>")
-            .append("<div class=\"toolbar\"><input id=\"enumDomainSearch\" type=\"search\" placeholder=\"Domain, Konzept oder Feld suchen...\" oninput=\"applyEnumDomainFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"enumDomainSearch\" type=\"search\" aria-label=\"Domain, Konzept oder Feld suchen\" placeholder=\"Domain, Konzept oder Feld suchen...\" oninput=\"applyEnumDomainFilter()\"></div>")
             .append("<section><table class=\"layout-table\"><thead><tr><th>Domain</th><th>Konzepte</th><th>Felder</th><th>Allowed Values</th></tr></thead><tbody>");
 
         for (EnumDomainValidityRow row : rows) {
@@ -3153,7 +3153,7 @@ public class TaxonomyVisualizationExporter {
             .append(suspiciousTopZeros
                 ? "<div class=\"layout-row muted\"><strong>Hinweis</strong>Obwohl Calculation-Kanten im Sample vorhanden sind, haben die ersten Treffer aktuell Calc-Degree 0. Bitte Sortierung/Filter und Datengrundlage pruefen.</div>"
                 : "")
-            .append("<div class=\"toolbar\"><input id=\"calcSearch\" type=\"search\" placeholder=\"Konzept, Feld oder Metrik suchen...\" oninput=\"applyCalcFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"calcSearch\" type=\"search\" aria-label=\"Konzept, Feld oder Metrik suchen\" placeholder=\"Konzept, Feld oder Metrik suchen...\" oninput=\"applyCalcFilter()\"></div>")
             .append("<section><h2>Konzept-Impact</h2><table class=\"layout-table\"><thead><tr><th>Konzept</th><th>Calc-Degree</th><th>Formula-Mentions</th><th>Gemappte Felder</th></tr></thead><tbody>");
 
         int rowLimit = Math.min(500, rows.size());
@@ -3245,7 +3245,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Referenzzeilen gesamt", rows.stream().mapToLong(row -> row.references().size()).sum()))
             .append(summaryCard("Mit Mapping-Feldern", rows.stream().filter(row -> !row.fields().isEmpty()).count()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"referenceSearch\" type=\"search\" placeholder=\"Konzept, ESRS Referenz, Feld oder Placeholder suchen...\" oninput=\"applyReferenceFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"referenceSearch\" type=\"search\" aria-label=\"Konzept, ESRS Referenz, Feld oder Placeholder suchen\" placeholder=\"Konzept, ESRS Referenz, Feld oder Placeholder suchen...\" oninput=\"applyReferenceFilter()\"></div>")
             .append("<section><h2>Konzept -> Referenzen</h2><div class=\"concept-list\">\n");
 
         if (rows.isEmpty()) {
@@ -3330,7 +3330,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Mit Enumeration", withEnumeration))
             .append(summaryCard("Mit Dimensionen", withDimensions))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"coverageSearch\" type=\"search\" placeholder=\"Konzept, Feld oder Placeholder suchen...\" oninput=\"applyCoverageFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"coverageSearch\" type=\"search\" aria-label=\"Konzept, Feld oder Placeholder suchen\" placeholder=\"Konzept, Feld oder Placeholder suchen...\" oninput=\"applyCoverageFilter()\"></div>")
             .append("<section><h2>Konzeptabdeckung</h2><table class=\"layout-table\"><thead><tr><th>Konzept</th><th>Mapping</th><th>Layout</th><th>Enumeration</th><th>Dimensionen</th><th>Felder</th><th>Placeholders</th></tr></thead><tbody>");
 
         for (CoverageRow row : rows) {
@@ -3419,7 +3419,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Mit Taxonomie-Hinweis", rows.stream().filter(row -> row.taxonomyEnumeration() != null).count()))
             .append(summaryCard("Mit Allowed Values", rows.stream().filter(row -> !row.allowedValues().isEmpty()).count()))
             .append("</div>")
-            .append("<div class=\"toolbar\"><input id=\"enumSearch\" type=\"search\" placeholder=\"Konzept, Domain, Value oder Feld suchen...\" oninput=\"applyEnumFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"enumSearch\" type=\"search\" aria-label=\"Konzept, Domain, Value oder Feld suchen\" placeholder=\"Konzept, Domain, Value oder Feld suchen...\" oninput=\"applyEnumFilter()\"></div>")
             .append("<section><h2>Enumeration-Browser</h2><div class=\"concept-list\">\n");
 
         for (EnumerationRow row : rows) {
@@ -3609,7 +3609,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("Layout-Placeholders", layoutSnapshot.placeholderMappings().size()))
             .append("</div>")
             .append("<div class=\"toolbar\">")
-            .append("<input id=\"taxonomySearch\" type=\"search\" placeholder=\"Suchen nach Rolle, Konzept, Feld oder Placeholder...\" oninput=\"applyFilters()\">")
+            .append("<input id=\"taxonomySearch\" type=\"search\" aria-label=\"Suchen nach Rolle, Konzept, Feld oder Placeholder\" placeholder=\"Suchen nach Rolle, Konzept, Feld oder Placeholder...\" oninput=\"applyFilters()\">")
             .append("<label class=\"filter\"><input id=\"filterMapped\" type=\"checkbox\" onchange=\"applyFilters()\"> nur gemappte Knoten</label>")
             .append("<label class=\"filter\"><input id=\"filterEnumeration\" type=\"checkbox\" onchange=\"applyFilters()\"> nur Enumerationen</label>")
             .append(fieldsWithDimensions == 0
@@ -3687,7 +3687,7 @@ public class TaxonomyVisualizationExporter {
         StringBuilder body = new StringBuilder();
         body.append("<h1>Matrix View: Konzepte und Mapping</h1>")
             .append("<p class=\"lead\">Analytische Sicht für Mapping, Konzeptbezug und Placeholder-Zuordnungen.</p>")
-            .append("<div class=\"toolbar\"><input id=\"matrixSearch\" type=\"search\" placeholder=\"Suchen in Konzepten und Layout-Zuordnung...\" oninput=\"applyMatrixFilter()\"></div>")
+            .append("<div class=\"toolbar\"><input id=\"matrixSearch\" type=\"search\" aria-label=\"Suchen in Konzepten und Layout-Zuordnung\" placeholder=\"Suchen in Konzepten und Layout-Zuordnung...\" oninput=\"applyMatrixFilter()\"></div>")
             .append("<section><h2>Konzeptindex</h2><div class=\"concept-list\" id=\"conceptIndex\">");
 
         for (Map.Entry<String, List<MappingEntry>> conceptEntry : mappingsByConcept.entrySet()) {
@@ -3747,12 +3747,12 @@ public class TaxonomyVisualizationExporter {
                 .append(escapeHtml(layer))
                 .append("</label>");
         }
-        body.append("<input id=\"graphSearch\" type=\"search\" class=\"graph-search\" placeholder=\"Knoten suchen (Konzept, Feld, Domain...)\" oninput=\"drawGraph()\">")
+        body.append("<input id=\"graphSearch\" type=\"search\" class=\"graph-search\" aria-label=\"Knoten suchen (Konzept, Feld, Domain...)\" placeholder=\"Knoten suchen (Konzept, Feld, Domain...)\" oninput=\"drawGraph()\">")
             .append("<button type=\"button\" class=\"secondary\" onclick=\"clearGraphSearch()\">Suche löschen</button>");
         body.append("<label class=\"filter\"><input type=\"checkbox\" id=\"graphShowLabels\" onchange=\"drawGraph()\"> Labels anzeigen</label>")
             .append("<label class=\"filter\"><input type=\"checkbox\" id=\"graphClusterThemes\" checked onchange=\"drawGraph()\"> nach Thema gruppieren</label>")
             .append("</div><div class=\"theme-legend\" id=\"themeLegend\"></div>")
-            .append("<div class=\"graph-wrap\"><svg id=\"dependencyGraph\" class=\"graph\" viewBox=\"0 0 1800 980\"></svg></div>")
+            .append("<div class=\"graph-wrap\"><svg id=\"dependencyGraph\" class=\"graph\" viewBox=\"0 0 1800 980\" role=\"group\" aria-label=\"Abhängigkeiten zwischen Konzepten, Feldern und Domänen\"></svg></div>")
             .append("<div class=\"node-info\" id=\"nodeInfo\">Knoten anklicken, um Details zu sehen (Thema aus Mapping-Domäne, Grad, Layer, Nachbarn).</div>")
             .append("<p class=\"muted\">Hinweis: Darstellung basiert auf einem layer-balancierten Edge-Sample zur Performance-Stabilität.</p>");
 
@@ -4230,7 +4230,7 @@ public class TaxonomyVisualizationExporter {
             .append(summaryCard("href-Stichprobe (max.)", metadata.hrefTargets().size()))
             .append("</div>")
             .append("<div class=\"toolbar\">")
-            .append("<input id=\"taxonomySearch\" type=\"search\" placeholder=\"Suchen nach Rolle, Konzept, Feld oder Placeholder...\" oninput=\"applyFilters()\">")
+            .append("<input id=\"taxonomySearch\" type=\"search\" aria-label=\"Suchen nach Rolle, Konzept, Feld oder Placeholder\" placeholder=\"Suchen nach Rolle, Konzept, Feld oder Placeholder...\" oninput=\"applyFilters()\">")
             .append("<label class=\"filter\"><input id=\"filterMapped\" type=\"checkbox\" onchange=\"applyFilters()\"> nur gemappte Knoten</label>")
             .append("<label class=\"filter\"><input id=\"filterEnumeration\" type=\"checkbox\" onchange=\"applyFilters()\"> nur Enumerationen</label>")
             .append("<button type=\"button\" onclick=\"expandAll(true)\">Alles öffnen</button>")

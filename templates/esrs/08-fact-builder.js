@@ -13,22 +13,22 @@ function render(){
     const c=concepts[$('concept').selectedIndex],type=c.type.split(':').pop().replace(/ItemType$/,'');
     const duration=c.period==='duration',num=numeric(c),ratio=type.endsWith('PerMonetary');
     const enumeration=type.startsWith('enumeration'),multi=type==='enumerationSet';
-    const input=(id,t,v)=>`<input id="${id}" type="${t}" value="${v}">`;
+    const input=(id,t,v,label)=>`<input id="${esc(id)}" type="${t}" value="${v}" aria-label="${esc(label)}">`;
     const value=enumeration?select('value','Member',c.members):type==='boolean'?select('value','Wert',['true','false']):
-      type==='date'?input('value','date','2025-12-31'):input('value','text',num?'100':type==='gYear'?'2025':'');
+      type==='date'?input('value','date','2025-12-31','Wert'):input('value','text',num?'100':type==='gYear'?'2025':'','Wert');
     const choices=units[type.replace('PerMonetary','')]||['xbrli:pure'];
     const dimensions=Object.keys(c.axes);
     $('editor').innerHTML=`<div class="split"><article><h2>${esc(c.label)}</h2>${pill(c.type)} ${pill(c.period)}
       <p>Beispielhafte Einheiten · Dezimalpunkt verwenden</p>
-      <div class="tools">Entity ${input('entity','text','Beispiel AG')}</div>
-      <div class="tools">${duration?'Start '+input('start','date','2025-01-01'):''}
-      ${duration?'Ende':'Stichtag'} ${input('end','date','2025-12-31')}</div>
+      <div class="tools">Entity ${input('entity','text','Beispiel AG','Entity')}</div>
+      <div class="tools">${duration?'Start '+input('start','date','2025-01-01','Start'):''}
+      ${duration?'Ende':'Stichtag'} ${input('end','date','2025-12-31',duration?'Ende':'Stichtag')}</div>
       <div class="tools">${multi?'Werte (Mehrfachauswahl)':'Wert'} ${value}</div>
-      ${num?`<div class="tools">Einheit ${select('unit','Einheit',choices)}${ratio?' / EUR':''} Dezimalstellen ${input('dec','number','2')}</div>`:''}
+      ${num?`<div class="tools">Einheit ${select('unit','Einheit',choices)}${ratio?' / EUR':''} Dezimalstellen ${input('dec','number','2','Dezimalstellen')}</div>`:''}
       <h3>Optionale Achsen · ${dimensions.length}</h3>
       <div class="tools">${select('axis','Achse',dimensions)}<button id="add">+ Hinzufügen</button></div>
       <div id="axes"></div><p>Vereinigte lokale all-Bindungen. Kombinationen, Pflichtachsen und externe Werte separat prüfen.</p>
-      </article><article><h2>XML-Vorschau</h2><div id="status"></div><pre id="xml"></pre></article></div>`;
+      </article><article><h2>XML-Vorschau</h2><div id="status" role="status"></div><pre id="xml"></pre></article></div>`;
     if(multi)$('value').multiple=true;
     const selected=new Map();
     $('add').disabled=!dimensions.length;
@@ -42,7 +42,7 @@ function render(){
       const members=c.axes[axis].filter(n=>!defaults.includes(n));
       const row=document.createElement('div');
       row.className='tools';
-      row.innerHTML=esc(axis)+(typed?input('typed-'+axis,'text',''):select('member-'+axis,'Member',members))+'<button>Entfernen</button>';
+      row.innerHTML=esc(axis)+(typed?input('typed-'+axis,'text','',axis):select('member-'+axis,axis,members))+'<button>Entfernen</button>';
       $('axes').append(row);
       selected.set(axis,{typed,input:row.querySelector('input,select')});
       row.querySelector('button').onclick=()=>{selected.delete(axis);row.remove();preview()};
