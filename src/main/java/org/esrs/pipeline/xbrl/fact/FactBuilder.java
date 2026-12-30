@@ -87,6 +87,7 @@ public class FactBuilder {
         if (unit == null || unit.isBlank()) {
             return null;
         }
+        UnitCatalog.resolve(unit);
         return UnitCatalog.sanitizeUnitRef(unit);
     }
 

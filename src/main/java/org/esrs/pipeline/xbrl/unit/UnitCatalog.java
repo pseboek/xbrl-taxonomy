@@ -32,10 +32,11 @@ public final class UnitCatalog {
     }
 
     public static UnitDefinition resolve(String unitKey) {
-        if (unitKey == null || unitKey.isBlank()) {
-            return UnitDefinition.simple("xbrli:pure");
+        UnitDefinition definition = unitKey == null ? null : DEFINITIONS.get(unitKey);
+        if (definition == null) {
+            throw new IllegalArgumentException("Unknown unit: " + unitKey);
         }
-        return DEFINITIONS.getOrDefault(unitKey, UnitDefinition.simple("xbrli:pure"));
+        return definition;
     }
 
     public static String sanitizeUnitRef(String unitKey) {
