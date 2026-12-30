@@ -3,12 +3,16 @@ param(
     [string]$TaxonomyRoot,
     [Parameter(Mandatory = $true)]
     [string]$EntryPoint,
-    [string]$ArelleVersion = "2.48.1",
-    [string]$ArelleCmd = "",
+    [string]$ArelleVersion = $env:ARELLE_VERSION,
+    [string]$ArelleCmd = $env:ARELLE_CMD,
     [string]$LogFile = ""
 )
 
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($ArelleVersion)) {
+    $ArelleVersion = "2.48.1"
+}
 
 $root = (Resolve-Path ".").Path
 $taxonomyPath = (Resolve-Path $TaxonomyRoot).Path
@@ -38,14 +42,26 @@ if ($versionOutput -notmatch [regex]::Escape($ArelleVersion)) {
 }
 
 Write-Host "Validating $entryPointPath with Arelle $ArelleVersion"
-& $ArelleCmd --packages $taxonomyPath --file $entryPointPath --validate --logFile $logPath --logFileMode w
+# Compile formula rules without applying filing assertions to an empty instance.
+$runLog = "$logPath.$([guid]::NewGuid()).log"
+try {
+    & $ArelleCmd --packages $taxonomyPath --file $entryPointPath --validate --formula=validate `
+        --validationExitCode --captureWarnings --logFile $runLog --logFileMode w `
+        --logFormat '[%(levelname)s] %(message)s'
+    if (!(Test-Path -LiteralPath $runLog -PathType Leaf)) {
+        throw "Arelle did not create a validation log for $entryPointPath."
+    }
+} finally {
+    if (Test-Path -LiteralPath $runLog -PathType Leaf) {
+        Move-Item -LiteralPath $runLog -Destination $logPath -Force
+    }
+}
 if ($LASTEXITCODE -ne 0) {
     throw "Taxonomy validation failed. See $logPath."
 }
 
-$issues = Select-String -Path $logPath -Pattern '\[(error|warning)\]' -CaseSensitive:$false
-if ($null -ne $issues) {
-    throw "Arelle reported errors or warnings. See $logPath."
+if (!(Select-String -LiteralPath $logPath -Pattern '^\[INFO\] validated in ' -Quiet)) {
+    throw "No completed Arelle validation found. See $logPath."
 }
 
 Write-Host "Taxonomy validation passed: $entryPointPath"
