@@ -57,16 +57,54 @@ JAVA_VIEWS = {
 }
 
 
+def accessibility(page: Page) -> None:
+    expect(page.locator("html")).to_have_attribute("lang", re.compile(r"^de(?:-|$)"))
+    expect(page).to_have_title(re.compile(r"\S"))
+    expect(page.get_by_role("heading", level=1)).to_have_accessible_name(re.compile(r"\S"))
+    # Check in one pass: some views contain thousands of controls and links.
+    issues, interactive = page.evaluate(r"""() => {
+        const issues = [];
+        let interactive = false;
+        const selector = 'input, select, textarea, button, [role=button], a[href], summary, svg, canvas';
+        for (const el of document.querySelectorAll(selector)) {
+            if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+            const graphic = el.matches('svg, canvas');
+            if (graphic && el.closest('[aria-hidden=true]')) continue;
+            if (!graphic && !el.matches(':disabled')) interactive = true;
+            const labelIds = el.getAttribute('aria-labelledby')?.trim();
+            const name = labelIds
+                ? labelIds.split(/\s+/).map(id => document.getElementById(id)?.textContent).join(' ')
+                : el.getAttribute('aria-label') ||
+                  Array.from(el.labels || [], label => label.innerText).join(' ') ||
+                  (el.matches('button, [role=button], a, summary') && el.textContent);
+            const target = el.localName + (el.id ? '#' + el.id : '');
+            if (!name || !name.trim()) issues.push(`${target}: missing explicit name`);
+            if (el.matches('[role=button]:not(button)') && el.tabIndex < 0)
+                issues.push(`${target}: button not in tab order`);
+            if (issues.length >= 5) break;
+        }
+        return [issues, interactive];
+    }""")
+    if issues:
+        raise AssertionError(f"{page.url}: {'; '.join(issues)}")
+    if interactive:
+        page.keyboard.press("Tab")
+        if not page.evaluate("document.activeElement.matches(':focus-visible:not(body)')"):
+            raise AssertionError(f"{page.url}: Tab did not focus a control")
+
+
 def comparison(page: Page, directory: Path) -> None:
     index = (directory / "index.html").as_uri()
     page.goto(index)
     expect(page.locator("a.card")).to_have_count(len(VIEWS))
+    accessibility(page)
     for name, selector in VIEWS.items():
         filename = f"taxonomy-{name}.html"
         page.locator(f'a.card[href="{filename}"]').click()
         expect(page).to_have_url((directory / filename).as_uri())
         result = page.locator(f"#app {selector}").first
         result.wait_for(state="visible")
+        accessibility(page)
         if name in ("evolution-dashboard", "datatype-explorer"):
             result.click()
             expect(page.locator("#details table")).to_have_count(2)
@@ -76,7 +114,8 @@ def comparison(page: Page, directory: Path) -> None:
         elif name == "migration-sankey":
             band = page.locator("path[data-click]").first
             size = int(band.locator("title").text_content().split(" · ")[-1])
-            band.dispatch_event("click")
+            expect(band).to_have_accessible_name(re.compile(r"\S"))
+            band.press("Enter")
             expect(page.locator("#rows tbody tr")).to_have_count(size)
         elif name in ("treemap", "sunburst"):
             page.locator("#charts button[data-click]").first.click()
@@ -87,11 +126,11 @@ def comparison(page: Page, directory: Path) -> None:
         elif name in ("disclosure-navigator", "breaking-changes"):
             details = page.locator("#app details").first
             was_open = details.evaluate("element => element.open")
-            result.click()
+            result.press("Space")
             expect(details).to_have_js_property("open", not was_open)
         elif name == "fact-builder":
             page.locator("#value").fill("12,50")
-            expect(page.locator("#status")).to_contain_text("ungültig")
+            expect(page.get_by_role("status")).to_contain_text("ungültig")
             expect(result).to_be_empty()
             page.locator("#entity").fill("A & B <Test>")
             page.locator("#value").fill("12.50")
@@ -121,6 +160,7 @@ def comparison(page: Page, directory: Path) -> None:
 
 def network(page: Page, directory: Path) -> None:
     page.goto((directory / "taxonomy-reference-network.html").as_uri())
+    accessibility(page)
     node = page.locator("#list button").first
     node.click()
     expect(page.locator("#detail strong")).to_be_visible()
@@ -139,6 +179,7 @@ def dashboard(page: Page, directory: Path) -> None:
     search = page.locator("#dashSearch")
     cards = page.locator(".dash-card:visible")
     expect(cards.first).to_be_visible()
+    accessibility(page)
     titles = cards.locator(".title a").all_text_contents()
     if titles != sorted(titles, key=str.casefold):
         raise AssertionError(f"Dashboard cards not sorted: {titles}")
@@ -179,6 +220,7 @@ def check_export(page: Page, name: str) -> None:
 def portal(page: Page, output: Path) -> None:
     page.goto((output / "index.html").as_uri())
     expect(page.locator("h1")).to_have_text("ESRS Startportal")
+    accessibility(page)
     for href in page.locator("a").evaluate_all("links => links.map(a => a.getAttribute('href'))"):
         if not (output / href.partition("#")[0]).is_file():
             raise AssertionError(f"Missing portal target: {href}")
@@ -201,6 +243,7 @@ def java_views(page: Page, directory: Path) -> None:
     overview = (directory / "taxonomy-visualization.html").as_uri()
     page.goto(overview)
     expect(page.locator("h1")).to_have_text("ESRS Taxonomie-Visualisierungen")
+    accessibility(page)
     for group in ("struktur", "quality", "coverage"):
         titles = page.locator(f"#{group} .view-card .title a").all_text_contents()
         if not titles or titles != sorted(titles, key=str.casefold):
@@ -223,6 +266,7 @@ def java_views(page: Page, directory: Path) -> None:
         expect(page).to_have_url((directory / filename).as_uri())
         # Large views expose controls before their trailing scripts attach handlers.
         page.wait_for_load_state()
+        accessibility(page)
         if name in ("coverage", "reference", "traceability-matrix"):
             targets.update(page.locator("[id]").evaluate_all(
                 "els => els.map(e => location.href + '#' + e.id)"))
@@ -306,6 +350,7 @@ def java_views(page: Page, directory: Path) -> None:
 def assurance(page: Page, directory: Path, fact_count: int) -> None:
     result = json.loads((directory / "results.json").read_text(encoding="utf8"))
     page.goto((directory / "index.html").as_uri())
+    accessibility(page)
     header = expect(page.locator("header"))
     if directory.name == "synthetic":
         header.to_contain_text("SYNTHETISCHER TEST")
@@ -364,10 +409,12 @@ def report_exports(page: Page, output: Path) -> None:
         directory = output / date
         page.goto((directory / "oim" / "report-oim.html").as_uri())
         expect(page.locator("tbody tr")).to_have_count(count)
+        accessibility(page)
         page.get_by_role("searchbox").fill("not-a-sample-concept")
         expect(page.locator("tbody tr")).to_have_count(0)
         package = directory / "report-package"
         page.goto((package / "index.html").as_uri())
+        accessibility(page)
         page.locator("#filter").select_option("Offen")
         expect(page.locator("#checks article")).to_have_count(1)
         page.locator("#members button").last.click()

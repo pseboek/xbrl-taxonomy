@@ -10,6 +10,18 @@ Der Java-Export erzeugt 28 Fachansichten und zwei Einstiegsseiten je Profil. Die
 - **Master Dashboard:** Suchtext und Themen kombinieren. Mehrere angekreuzte Themen werden gemeinsam angezeigt. „Filter speichern“ und „Filter laden“ arbeiten lokal im Browser.
 - **Optionale Ziele:** `offline` findet das Referenznetz, das Vergleichsportal mit zwölf Einzelansichten und das Assurance Center. Fehlen Kacheln, zuerst die Python-Seiten erzeugen und dann den Java-Export wiederholen.
 
+## Barrierefreiheits-Smoke im Offline-Browser
+
+[browser_smoke.py](../scripts/browser_smoke.py) prüft das Startportal, den Vergleichsindex und alle zwölf Vergleichsansichten sowie je Profil Referenznetz, Übersicht, Dashboard und 28 Java-Ansichten. Nach der unten beschriebenen Erzeugung ausführen:
+
+```powershell
+python -B scripts\browser_smoke.py --output (Resolve-Path .\output).Path
+```
+
+Chromium prüft die deutsche Sprachangabe, den Seitentitel, eine benannte Hauptüberschrift und die Beschriftung sichtbarer Bedienelemente und nicht dekorativer SVG-/Canvas-Grafiken. Platzhalter allein reichen nicht als Feldbeschriftung. Auf interaktiven Seiten prüft der Test den ersten Tab-Fokus. Im Sankey öffnet Enter die Banddetails, in Disclosure Navigator und Breaking Changes schaltet die Leertaste den ersten Abschnitt um. Der Fact Builder meldet ungültige Eingaben über einen Statusbereich.
+
+Mit `--reports-only` gelten die gemeinsamen Prüfungen auch für die Assurance-Startansichten, mit `--exports-only` für OIM- und Paket-Dashboards (jeweils zusätzliche Ausgaben erforderlich). Der Smoke ersetzt keine WCAG-Prüfung: Kontraste, vollständige Fokusreihenfolge und Screenreader-Bedienung separat prüfen.
+
 ## Visuelle Regressionstests
 
 Der [Bildvergleich](../scripts/visual_regression.py) prüft den ersten sichtbaren Bereich von 19 Seiten: Portal, Sankey, Sunburst, Treemap, Dimension Chord, Fact Builder, Report Coverage sowie je Profil iXBRL-Bericht, Dashboard, Graph, Baum, externe Schemas und Impact Heatmap. Er ergänzt die Funktionstests, nicht jede Zeile langer Tabellen oder jeden Interaktionszustand ist im Bild zu sehen.
@@ -29,6 +41,7 @@ foreach ($profile in "set1", "draft") {
     if ($LASTEXITCODE -ne 0) { throw "Export fehlgeschlagen: $profile" }
 }
 python -B scripts\esrs_views.py
+python -B scripts\start_portal.py
 python -B scripts\visual_regression.py
 ```
 

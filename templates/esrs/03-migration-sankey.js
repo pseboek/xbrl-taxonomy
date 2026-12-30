@@ -33,11 +33,21 @@ function render(){
   }
   app.innerHTML=`<article><h2>Set 1 → Revised Draft · ${fmt(rows.length)}</h2>
     ${proofs.map(k=>`<span style="color:${color(k)}">●</span> ${esc(k)} `).join('')}
-    ${rows.length?`<svg viewBox="0 0 960 ${height}">${paths+svg}</svg>`:'Keine Treffer'}
+    ${rows.length?`<svg role="group" aria-label="Zuordnungen von Set 1 zum Revised Draft" viewBox="0 0 960 ${height}">${paths+svg}</svg>`:'Keine Treffer'}
     <p>Band anklicken für Details. Fehlende Zuordnung bedeutet nicht neu oder entfallen.</p></article><article id="rows"></article>`;
   function show(list){
     $('rows').innerHTML=table([...titles,'Nachweis'],list.map(({a,b,proof})=>[esc(a?.name||'–'),esc(b?.name||'–'),esc(proof)+' '+esc(a?.fields.filter(f=>b?.fields.includes(f)).join(', '))]));
   }
   show(rows);
-  for(const p of app.querySelectorAll('path'))p.onclick=()=>{show(groups.get(p.dataset.click));$('rows').scrollIntoView()};
+  for(const p of app.querySelectorAll('path')){
+    p.setAttribute('role','button');
+    p.setAttribute('tabindex','0');
+    p.onclick=()=>{show(groups.get(p.dataset.click));$('rows').scrollIntoView()};
+    p.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){
+        e.preventDefault();
+        p.onclick();
+      }
+    };
+  }
 }

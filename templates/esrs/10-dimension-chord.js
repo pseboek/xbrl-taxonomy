@@ -37,7 +37,7 @@ function render(){
     <text text-anchor="middle" font-size="11" x="${300+(x-300)*1.1}" y="${304+(y-300)*1.1}">${i+1}</text></g>`);
   function axis(n){return `<button data-axis="${names.indexOf(n)}">${names.indexOf(n)+1} · ${esc(n)}</button>`}
   app.innerHTML=`<div class="split"><article><h2>${names.length} Achsen · ${rows.length} Paare</h2>
-    <svg viewBox="0 0 600 600">${links.join('')+dots.join('')}</svg><button id="clear">Alle Paare</button></article>
+    <svg role="img" aria-label="Gemeinsame Netze der Achsenpaare, Details in der Tabelle" viewBox="0 0 600 600">${links.join('')+dots.join('')}</svg><button id="clear">Alle Paare</button></article>
     <article id="pairs"></article></div>`;
   function show(list){
     $('pairs').innerHTML=table(['Achse A','Achse B','Netze'],list.map(({a,b,cubes})=>[axis(a),axis(b),

@@ -142,10 +142,15 @@ function hierarchy(chart){
       }
       const pane=document.createElement('article');
       $('charts').append(pane);
-      pane.innerHTML=`<h2>${titles[i]} · ${fmt(root.weight)}</h2>`+
+      pane.innerHTML=`<h2 id="chart-title-${i}">${titles[i]} · ${fmt(root.weight)}</h2>`+
         (metric===4&&!d.report?'Keine Instanz':root.children.size?chart(root):'')+
         `<div class="scroll tools">${[...root.children.values()].map((n,j)=>`<button data-click="${j}" style="border-left:5px solid ${paletteESRS[j%8]}">${esc(n.key)} · ${n.weight}</button>`).join('')}</div>`+
         table(['Element','Standard','Anzahl'],rows);
+      const graphic=pane.querySelector('svg');
+      if(graphic){
+        graphic.setAttribute('role','img');
+        graphic.setAttribute('aria-labelledby',`chart-title-${i}`);
+      }
       for(const b of pane.querySelectorAll('[data-click]'))b.onclick=()=>{
         let node=root;
         for(const index of b.dataset.click.split(',')){
