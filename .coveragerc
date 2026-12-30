@@ -1,0 +1,9 @@
+[run]
+branch = True
+source = scripts
+omit = */test_*.py
+relative_files = True
+
+[report]
+include_namespace_packages = True
+precision = 1

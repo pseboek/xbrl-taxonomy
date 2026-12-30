@@ -3,6 +3,7 @@ name: ci-xbrl-ixbrl-java
 on:
   push:
     paths:
+      - ".coveragerc"
       - "schemas/**"
       - "**/*.md"
       - "files/**"
@@ -20,6 +21,7 @@ on:
       - "META-INF/**"
   pull_request:
     paths:
+      - ".coveragerc"
       - "schemas/**"
       - "**/*.md"
       - "files/**"
@@ -39,6 +41,8 @@ on:
 
 jobs:
   assurance-tests:
+    env:
+      COVERAGE_FILE: coverage-data.unit
     name: Documentation, schemas, views and Assurance tests
     runs-on: windows-latest
     steps:
@@ -46,16 +50,23 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Check documentation links and example syntax
-        run: python -B -Werror scripts/check_docs.py
       - name: Install test dependencies
         run: python -m pip install -r requirements-test.txt
+      - name: Check documentation links and example syntax
+        run: python -B -Werror -m coverage run scripts/check_docs.py
       - name: Validate project data and view generators
-        run: python -B -m unittest discover -s scripts -v
+        run: python -B -m coverage run -a -m unittest discover -s scripts -v
       - name: Run Assurance tests
-        run: python -B -m unittest discover -s scripts/assurance -v
+        run: python -B -m coverage run -a -m unittest discover -s scripts/assurance -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit
+          path: coverage-data.unit
+          if-no-files-found: error
 
   offline-views:
+    env:
+      COVERAGE_FILE: coverage-data.views
     name: Offline Chromium smoke
     runs-on: windows-latest
     timeout-minutes: 20
@@ -71,8 +82,8 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements-test.txt
       - run: python -m playwright install chromium --only-shell
-      - run: python -B scripts/reference_network.py
-      - run: python -B scripts/esrs_views.py
+      - run: python -B -m coverage run scripts/reference_network.py
+      - run: python -B -m coverage run -a scripts/esrs_views.py
       - name: Generate Java views for both profiles
         shell: pwsh
         env:
@@ -84,7 +95,33 @@ jobs:
             mvn -B compile exec:java
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - run: python -B scripts/browser_smoke.py
+      - run: python -B -m coverage run -a --concurrency=greenlet scripts/browser_smoke.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-views
+          path: coverage-data.views
+          if-no-files-found: error
+
+  python-coverage:
+    needs: [assurance-tests, offline-views, strict-arelle-gate]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-test.txt
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+      - run: python -m coverage combine coverage-data.unit coverage-data.views coverage-data.reports
+      - run: python -m coverage xml -o coverage.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-coverage
+          path: coverage.xml
+      - run: python -m coverage report --fail-under=80
 
   taxonomy-validation:
     name: Taxonomy validation (${{ matrix.name }})
@@ -169,6 +206,8 @@ jobs:
             output/2026-08-30/arelle-ixbrl.log
 
   strict-arelle-gate:
+    env:
+      COVERAGE_FILE: coverage-data.reports
     name: Strict Arelle gate
     runs-on: windows-latest
 
@@ -191,7 +230,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-test.txt
 
       - name: Run strict production gate
         shell: pwsh
@@ -211,7 +250,14 @@ jobs:
           ./scripts/run-strict-production-gate.ps1 -ArelleCmd "$env:ARELLE_CMD"
 
       - name: Compare XBRL and inline sample facts with Arelle
-        run: python -B scripts/assurance/check_roundtrip.py
+        run: python -B -m coverage run scripts/assurance/check_roundtrip.py
+      - name: Exercise synthetic assurance and evidence
+        run: python -B -m coverage run -a scripts/assurance/run.py --date 2026-08-30 --inputs scripts/assurance/synthetic.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-reports
+          path: coverage-data.reports
+          if-no-files-found: error
 
       - name: Write build status summary
         shell: pwsh
