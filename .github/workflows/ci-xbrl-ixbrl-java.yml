@@ -134,11 +134,15 @@ jobs:
           merge-multiple: true
       - run: python -m coverage combine coverage-data.unit coverage-data.views coverage-data.reports
       - run: python -m coverage xml -o coverage.xml
+      - run: python -m coverage html -d coverage-html
       - uses: actions/upload-artifact@v7
         with:
           name: python-coverage
-          path: coverage.xml
-      - run: python -m coverage report --fail-under=80
+          path: |
+            coverage.xml
+            coverage-html/
+          if-no-files-found: error
+      - run: python -m coverage report --show-missing --fail-under=93
 
   taxonomy-validation:
     name: Taxonomy validation (${{ matrix.name }})
