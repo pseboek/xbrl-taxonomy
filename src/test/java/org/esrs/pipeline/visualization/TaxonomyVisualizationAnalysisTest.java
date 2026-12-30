@@ -6,9 +6,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import org.esrs.pipeline.EsrsPipelineApplication;
 import org.esrs.pipeline.mapping.MappingRegistry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -229,10 +231,21 @@ class TaxonomyVisualizationAnalysisTest {
     }
 
     @Test
-    void retainsMappingCoverageWithoutATaxonomyPackage() throws IOException {
-        export("""
-            {"status":{"concept":"esrs:Status","type":"enumeration","enumerationDomain":"esrs:State"}}
-            """, "{}");
+    void visualizationCommandRejectsMissingPaths() {
+        var error = assertThrows(IllegalArgumentException.class,
+            () -> EsrsPipelineApplication.main(new String[] {"visualizations"}));
+        assertTrue(error.getMessage().contains("<mapping> <layout-map> <taxonomy-root> <output-html>"));
+    }
+
+    @Test
+    void visualizationCommandRetainsMappingCoverageWithoutATaxonomyPackage() throws Exception {
+        Path mapping = Files.writeString(root.resolve("mapping.json"), """
+            {"fieldMappings":{"status":{"concept":"esrs:Status","type":"enumeration","enumerationDomain":"esrs:State"}}}
+            """);
+        Path layout = Files.writeString(root.resolve("layout.json"), "{\"placeholders\":{}}");
+        EsrsPipelineApplication.main(new String[] {"Visualizations", mapping.toString(), layout.toString(),
+            root.toString(), root.resolve("report.html").toString()});
+        assertTrue(Files.readString(root.resolve("report.html")).contains("report-coverage.html"));
         assertRow("coverage", "esrs:Status", "ja", "nein", "ja", "nein", "status", "-");
         assertTrue(page("coverage").contains("id=\"esrs_Status\""));
         assertTrue(page("traceability-matrix").contains("id=\"esrs_Status\""));

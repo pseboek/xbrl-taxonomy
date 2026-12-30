@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.w3c.dom.Element;
 import org.xml.sax.InputSource;
 
@@ -71,6 +73,27 @@ class TextBlockRendererTest {
         new XbrlInstanceWriter().write(instance, envelope, contexts, facts, SCHEMA, NAMESPACE);
         Files.writeString(Path.of("target", "textblock.xhtml"), output);
         assertEquals(VALUE, builder.parse(instance.toFile()).getElementsByTagName(CONCEPT).item(0).getTextContent());
+    }
+
+    @Test
+    void rejectsNumericOuterFactsAndContinuationIdCollisions() {
+        var numeric = assertThrows(IllegalArgumentException.class,
+            () -> render("{{textblock:count}}<p>12</p>{{/textblock}}", List.of(COUNT)));
+        assertEquals("Expected text fact: count", numeric.getMessage());
+        var collision = assertThrows(IllegalArgumentException.class,
+            () -> render("<p id=\"ix_text_page_2\"/>" + page(VALUE), List.of(BLOCK)));
+        assertEquals("Reserved continuation ID prefix: ix_text_page_", collision.getMessage());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "<p>{{exclude:<em>label</em>}}</p>, Expected plain text in exclude marker",
+        "<p>unclosed, Invalid XHTML textblock fragment",
+        "<table>text</table>, Unexpected text under table"
+    })
+    void reportsMalformedTextblocksBeforeComparingValues(String fragment, String expected) {
+        var error = assertThrows(IllegalArgumentException.class, () -> render(page(fragment), List.of(BLOCK)));
+        assertEquals(expected, error.getMessage());
     }
 
     @Test

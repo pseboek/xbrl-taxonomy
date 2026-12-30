@@ -1,22 +1,64 @@
 package org.esrs.pipeline.xbrl.serializer;
 
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.esrs.pipeline.ixbrl.embedding.IxbrlEmbeddingService;
+import org.esrs.pipeline.ixbrl.template.IxbrlTemplateRenderer;
 import org.esrs.pipeline.mapping.MappingRegistry;
 import org.esrs.pipeline.model.DisclosureFact;
 import org.esrs.pipeline.model.ReportEnvelope;
 import org.esrs.pipeline.model.ReportingEntity;
 import org.esrs.pipeline.model.ReportingPeriod;
 import org.esrs.pipeline.xbrl.context.ContextBuilder;
+import org.esrs.pipeline.xbrl.context.ContextKey;
 import org.esrs.pipeline.xbrl.fact.XbrlFact;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.w3c.dom.Element;
+import org.xml.sax.InputSource;
 
 class XbrlInstanceWriterTest {
+    @Test
+    void bothFormatsShareOneDivideUnitAndPreserveInstantContext(@TempDir Path root) throws Exception {
+        var date = LocalDate.of(2025, 12, 31);
+        var report = new ReportEnvelope(new ReportingEntity("scheme", "id", "entity"),
+            new ReportingPeriod(date, date, true), List.of());
+        var contexts = Map.of(new ContextKey("scheme", "id", date, date, true, Map.of()), "c1");
+        String unit = "u_EUR_per_share";
+        var facts = List.of(
+            new XbrlFact("price", "price#1", "esrs:Price", "c1", unit, "17", "0", true, false),
+            new XbrlFact("cost", "cost#1", "esrs:Cost", "c1", unit, "12", "0", true, false));
+        Path instance = root.resolve("report.xml");
+        new XbrlInstanceWriter().write(instance, report, contexts, facts, "esrs.xsd");
+        String template = new IxbrlTemplateRenderer().render(Path.of("templates/report-base.xhtml"), report);
+        String inline = new IxbrlEmbeddingService().embed(template, facts, Path.of("mapping/report-layout-map.json"),
+            contexts, "esrs.xsd");
+        var factory = DocumentBuilderFactory.newDefaultNSInstance();
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+        var parser = factory.newDocumentBuilder();
+        for (String xml : List.of(Files.readString(instance), inline)) {
+            var doc = parser.parse(new InputSource(new StringReader(xml)));
+            assertEquals("2025-12-31", doc.getElementsByTagName("xbrli:instant").item(0).getTextContent());
+            var units = doc.getElementsByTagName("xbrli:unit");
+            assertEquals(1, units.getLength());
+            assertEquals(unit, units.item(0).getAttributes().getNamedItem("id").getNodeValue());
+            var divide = (Element) doc.getElementsByTagName("xbrli:divide").item(0);
+            assertEquals("iso4217:EUR", divide.getElementsByTagName("xbrli:unitNumerator").item(0).getTextContent().trim());
+            assertEquals("xbrli:shares", divide.getElementsByTagName("xbrli:unitDenominator").item(0).getTextContent().trim());
+            assertEquals(2, xml.split("unitRef=\"" + unit + "\"", -1).length - 1);
+        }
+    }
+
     @Test
     void shouldWriteBasicXbrlInstance() throws Exception {
         ReportEnvelope envelope = new ReportEnvelope(

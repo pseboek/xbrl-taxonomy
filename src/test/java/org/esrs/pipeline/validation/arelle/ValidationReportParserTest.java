@@ -10,9 +10,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ValidationReportParserTest {
+    @Test
+    void completionDoesNotSuppressEarlierWarningsAndErrors() throws Exception {
+        Path log = Files.writeString(Path.of("target", "arelle-mixed.log"),
+            "Warning: rounded value\n  \nERROR: missing context\n[info] validated in 2 secs");
+        var issues = new ValidationReportParser().parse(log);
+        assertEquals(List.of("WARN", "ERROR", "INFO"), issues.stream().map(ValidationIssue::severity).toList());
+    }
+
     @Test
     void shouldReturnErrorForEmptyLog() throws Exception {
         Path log = Path.of("target", "arelle-empty.log");
