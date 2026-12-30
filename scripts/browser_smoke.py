@@ -1,6 +1,7 @@
 """Exercise generated ESRS pages directly from disk in offline Chromium."""
 
 import argparse
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -272,10 +273,54 @@ def java_views(page: Page, directory: Path) -> None:
         raise AssertionError(f"{directory}: checked {len(links_to_check)} links, missing: {sorted(missing)[:3]}")
 
 
+def assurance(page: Page, directory: Path, fact_count: int) -> None:
+    page.goto((directory / "index.html").as_uri())
+    header = expect(page.locator("header"))
+    if directory.name == "synthetic":
+        header.to_contain_text("SYNTHETISCHER TEST")
+    else:
+        header.not_to_contain_text("SYNTHETISCHER TEST")
+    buttons = page.locator("#nav button")
+    expect(buttons.first).to_be_visible()
+    for button in buttons.all():
+        button.click()
+        expect(page.locator("#title")).to_have_text(button.inner_text())
+        expect(page.locator("#chips strong")).to_have_text(re.compile(r"\d+ / \d+"))
+    page.locator('#nav [data-id="facts"]').click()
+    rows = page.locator("#body tr")
+    expect(rows).to_have_count(fact_count)
+    page.locator("#search").fill("no-such-fact-smoke-test")
+    expect(rows).to_have_count(0)
+    expect(page.locator("#empty")).to_have_text("Keine Treffer")
+    page.locator("#search").clear()
+    expect(rows).to_have_count(fact_count)
+    with page.expect_download() as download:
+        page.locator("#download").click()
+    exported = json.loads(download.value.path().read_text(encoding="utf8"))
+    if exported != json.loads((directory / "results.json").read_text(encoding="utf8"))["facts"]:
+        raise AssertionError(f"{directory}: Fact Explorer export differs from assurance results")
+
+
+def strict_reports(page: Page, output: Path) -> None:
+    for date, xbrl, inline in (("2023-12-22", 40, 78), ("2026-08-30", 13, 26)):
+        directory = output / date
+        page.goto((directory / "report-ixbrl.xhtml").as_uri())
+        expect(page.locator("[contextRef]")).to_have_count(inline)
+        expect(page.locator(".hero")).to_be_visible()
+        page.goto((directory / "report-interaktiv.html").as_uri())
+        report = page.frame_locator('iframe[title="iXBRL document view"]')
+        expect(report.locator(".ixbrl-element")).to_have_count(inline, timeout=15000)
+        assurance(page, directory / "assurance", xbrl + inline)
+        if date == "2026-08-30":
+            assurance(page, directory / "assurance" / "synthetic", xbrl + inline)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "output")
-    output = parser.parse_args().output.resolve()
+    parser.add_argument("--reports-only", action="store_true", help="Check strict reports, viewers and assurance pages")
+    args = parser.parse_args()
+    output = args.output.resolve()
     errors = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -287,10 +332,13 @@ def main() -> int:
         page.on("pageerror", lambda error: errors.append(f"{page.url}: {error}"))
         page.on("console", log_console)
         try:
-            comparison(page, output / "comparison")
-            for date in ("2023-12-22", "2026-08-30"):
-                network(page, output / date)
-                java_views(page, output / date)
+            if args.reports_only:
+                strict_reports(page, output)
+            else:
+                comparison(page, output / "comparison")
+                for date in ("2023-12-22", "2026-08-30"):
+                    network(page, output / date)
+                    java_views(page, output / date)
         except Exception:
             print(f"Smoke failed at {page.url}", file=sys.stderr)
             raise
@@ -300,6 +348,9 @@ def main() -> int:
                 print(error, file=sys.stderr)
     if errors:
         return 1
+    if args.reports_only:
+        print("Offline Chromium passed: 2 inline reports, 2 viewers, 3 assurance centers")
+        return 0
     print(f"Offline Chromium passed: index, {len(VIEWS)} comparison views, "
           f"2 networks, 2 overviews, 2 dashboards, {2 * len(JAVA_VIEWS)} Java views")
     return 0
