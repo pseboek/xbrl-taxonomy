@@ -1,0 +1,31 @@
+{
+  "entity": {"scheme": "http://standards.iso.org/iso/17442", "identifier": "529900T8BM49AURSDO55", "name": "Muster AG"},
+  "period": {"startDate": "2026-01-01", "endDate": "2026-12-31", "instant": false},
+  "facts": [
+    {
+      "field": "scope3.purchasedGoods",
+      "value": "145000",
+      "dimensions": [
+        {"axisQname": "esrs:SignificantScope3GhgEmissionsCategoryGhgProtocolAxis", "memberQname": "esrs:PurchasedGoodsAndServicesMember"},
+        {"axisQname": "esrs:SourceTypeTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Lieferantendaten"},
+        {"axisQname": "esrs:SubsidiaryTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Muster GmbH"},
+        {"axisQname": "esrs:EconomicActivityTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Herstellung"},
+        {"axisQname": "esrs:OperatingSegmentsTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Industrie"},
+        {"axisQname": "esrs:GeographyTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Europa"}
+      ]
+    },
+    {
+      "field": "scope3.purchasedGoods",
+      "value": "141000",
+      "period": {"startDate": "2025-01-01", "endDate": "2025-12-31", "instant": false},
+      "dimensions": [
+        {"axisQname": "esrs:SignificantScope3GhgEmissionsCategoryGhgProtocolAxis", "memberQname": "esrs:PurchasedGoodsAndServicesMember"},
+        {"axisQname": "esrs:SourceTypeTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Lieferantendaten"},
+        {"axisQname": "esrs:SubsidiaryTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Muster & Söhne <West>"},
+        {"axisQname": "esrs:EconomicActivityTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Herstellung"},
+        {"axisQname": "esrs:OperatingSegmentsTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Industrie"},
+        {"axisQname": "esrs:GeographyTypedAxis", "typedDomainQname": "esrs:esrs_TYP", "typedValue": "Europa"}
+      ]
+    }
+  ]
+}
