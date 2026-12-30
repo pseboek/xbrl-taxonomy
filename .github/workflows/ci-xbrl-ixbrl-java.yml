@@ -355,3 +355,23 @@ jobs:
             output/2023-12-22/build-status.md
             target/site/jacoco/index.html
             target/site/jacoco/jacoco.xml
+
+  quality-dashboard:
+    needs: [local-fast-path, assurance-tests, python-coverage, offline-views, taxonomy-validation, strict-arelle-gate, pipeline-benchmark]
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: '{esrs-build-status,python-coverage,pit-reports}'
+          path: target/quality-input
+      - name: Summarize checks and measured coverage
+        env:
+          QUALITY_JOBS: ${{ toJSON(needs) }}
+        run: .\scripts\quality-dashboard.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quality-dashboard
+          path: output/quality.html
+          if-no-files-found: error
