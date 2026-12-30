@@ -59,11 +59,15 @@ public final class InputSchema {
         if (root == null || root.isMissingNode()) {
             throw new IllegalArgumentException("Empty JSON document: " + source);
         }
+        validate(root, source);
+        return root;
+    }
+
+    public void validate(JsonNode root, String source) {
         var errors = schema.validate(root);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException("Schema validation failed for " + source + ": "
                 + errors.iterator().next().getMessage());
         }
-        return root;
     }
 }

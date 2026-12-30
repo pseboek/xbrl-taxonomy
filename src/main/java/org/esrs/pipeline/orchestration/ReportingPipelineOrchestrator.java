@@ -114,11 +114,31 @@ public class ReportingPipelineOrchestrator {
                               boolean skipArelle,
                               boolean failOnValidationIssues,
                               boolean requireViewerPlugin) throws IOException, InterruptedException {
+        return generate(ingestionService.loadFromJson(inputJson), mappingFile, templateFile, layoutMap,
+            outputDir, taxonomyRoot, skipArelle, failOnValidationIssues, requireViewerPlugin);
+    }
+
+    public PipelineResult run(ReportEnvelope envelope) throws IOException, InterruptedException {
+        config.validate();
+        ingestionService.validate(envelope);
+        return generate(envelope, config.mappingFile(), config.templateFile(), config.layoutMap(),
+            config.outputDir(), config.taxonomyRoot(), config.skipArelle(), config.failOnValidationIssues(),
+            config.requireViewerPlugin());
+    }
+
+    private PipelineResult generate(ReportEnvelope envelope,
+                                    Path mappingFile,
+                                    Path templateFile,
+                                    Path layoutMap,
+                                    Path outputDir,
+                                    Path taxonomyRoot,
+                                    boolean skipArelle,
+                                    boolean failOnValidationIssues,
+                                    boolean requireViewerPlugin) throws IOException, InterruptedException {
         LOG.info("Pipeline run started. skipArelle={}, failOnValidationIssues={}, requireViewerPlugin={}",
             skipArelle,
             failOnValidationIssues,
             requireViewerPlugin);
-        ReportEnvelope envelope = ingestionService.loadFromJson(inputJson);
         MappingRegistry mappingRegistry = MappingRegistry.fromPath(mappingFile);
         LayoutSnapshot layout = LayoutSnapshot.fromPath(layoutMap);
         if (config.enforceMappingScope()) {
