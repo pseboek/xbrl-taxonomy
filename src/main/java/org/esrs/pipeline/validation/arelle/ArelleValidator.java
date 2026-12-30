@@ -46,6 +46,7 @@ public class ArelleValidator {
         cmd.add("--file");
         cmd.add(reportFile.toString());
         cmd.add("--validate");
+        cmd.add("--utr");
 
         if (disclosureSystem != null && !disclosureSystem.isBlank()) {
             cmd.add("--disclosureSystem");

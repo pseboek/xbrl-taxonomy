@@ -87,6 +87,7 @@ class ArelleValidatorTest {
             assertEquals("esef", args[options.indexOf("--disclosureSystem") + 1]);
             assertEquals("%(message)s", args[options.indexOf("--logFormat") + 1]);
             assertTrue(options.contains("--internetConnectivity=offline"));
+            assertTrue(options.contains("--utr"));
             return;
         }
         System.out.println("[info] validated in 6,00 secs - report.xhtml");

@@ -258,7 +258,7 @@ Die [Standardwerte](src/main/resources/pipeline-defaults.properties) gelten ohne
 - `REQUIRE_VIEWER_PLUGIN`: `true|false`
 - `IXBRL_VIEWER_PLUGIN`: Optionaler expliziter Plugin-Pfad
 - `ARELLE_LOG_FORMAT`: Standardformat empfohlen. Der Java-Parser erwartet die englische Abschlussmeldung `[info] validated in … secs`. Fehlende, übersprungene oder nicht erkennbare Validierung gilt als Fehler.
-- `ARELLE_INTERNET_CONNECTIVITY`: Optionaler Arelle-Modus, z. B. `offline` fuer reine Cache-Aufloesung ohne Netzwerkzugriff
+- `ARELLE_INTERNET_CONNECTIVITY`: Optionaler Arelle-Modus, z. B. `offline` fuer reine Cache-Aufloesung ohne Netzwerkzugriff. Die Java-Berichtsvalidierung aktiviert auch die Einheitenprüfung (`--utr`); die Units Registry muss offline verfügbar sein.
 
 ## Daten, Mapping, Templates
 
