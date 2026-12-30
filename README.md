@@ -251,7 +251,7 @@ Die [Standardwerte](src/main/resources/pipeline-defaults.properties) gelten ohne
 - `FAIL_ON_VALIDATION_ISSUES`: `true|false`
 - `REQUIRE_VIEWER_PLUGIN`: `true|false`
 - `IXBRL_VIEWER_PLUGIN`: Optionaler expliziter Plugin-Pfad
-- `ARELLE_LOG_FORMAT`: Optionales Arelle-Logformat
+- `ARELLE_LOG_FORMAT`: Standardformat empfohlen. Der Java-Parser erwartet die englische Abschlussmeldung `[info] validated in … secs`. Fehlende, übersprungene oder nicht erkennbare Validierung gilt als Fehler.
 - `ARELLE_INTERNET_CONNECTIVITY`: Optionaler Arelle-Modus, z. B. `offline` fuer reine Cache-Aufloesung ohne Netzwerkzugriff
 
 ## Daten, Mapping, Templates
@@ -342,6 +342,8 @@ Alle Projektleitdokumente liegen in `md-files/`, insbesondere:
 ## Bekannte Betriebsregeln
 
 - In Strict-Mode ist Viewer-Fallback nicht erlaubt.
+- Validierung und Viewer-Export haben jeweils fünf Minuten Zeit pro Prozess. Frühere Logs und Viewer-Dateien zählen nicht als Ergebnis des aktuellen Laufs.
+- Einzelplatzhalter zeigen alle Vorkommen eines Felds in Eingabereihenfolge, getrennt durch Zeilenumbrüche. Textwerte werden als XML-Text ausgegeben, nicht als HTML-Markup.
 - Arelle-Logs werden pro Lauf ueberschrieben (deterministische Fehleranalyse).
 - Die ESRS-Namespace-Verwendung ist auf die Taxonomie abgestimmt.
 - Bei Mapping-Erweiterungen immer Tests und Strict-Gate erneut ausfuehren.
