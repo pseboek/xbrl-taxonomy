@@ -107,7 +107,7 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 | Viewer-Konvertierung | Erfuellt | `ixbrl-viewer==1.5.11`, `--save-viewer` und Nutzbarkeitsprüfung |
 | Taxonomievalidierung beider Pakete | Automatisiert | CI-Matrix `taxonomy-validation` |
 | Semantischer Vergleich beider Beispielpaare | Automatisiert | `scripts/assurance/check_roundtrip.py` nach beiden Strict-Läufen |
-| Interaktionen in den Offline-Ansichten | Teilweise automatisiert | `offline-views`: Vergleichsportal, zwölf Ansichten, zwei Referenznetze und zwei Dashboards |
+| Interaktionen in den Offline-Ansichten | Teilweise automatisiert | `offline-views`: 75 Seiten einschließlich aller 56 Java-Fachansichten beider Profile |
 | Python-Assurance-Tests | Erfuellt | `python -B -m unittest discover -s scripts/assurance -v` |
 | Profiltrennung | Erfuellt | getrennte Inputs, Mappings, Scopes, Taxonomien und Output-Ordner |
 | Fachliche Vollständigkeit des Set-1-Mappings | Teilweise | Scope und Beispielmapping decken nicht die gesamte regulatorische Taxonomie ab |
