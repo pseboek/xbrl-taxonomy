@@ -4,11 +4,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 public class IxbrlViewerExporter {
-    private final String arelleCommand;
+    private final List<String> arelleCommand;
+    private final Duration timeout;
     private final String viewerPlugin;
     private final String internetConnectivity;
 
@@ -21,18 +23,22 @@ public class IxbrlViewerExporter {
     }
 
     public IxbrlViewerExporter(String arelleCommand, String viewerPlugin, String internetConnectivity) {
-        this.arelleCommand = arelleCommand;
+        this(List.of(arelleCommand), viewerPlugin, internetConnectivity, Duration.ofMinutes(5));
+    }
+
+    IxbrlViewerExporter(List<String> arelleCommand, String viewerPlugin, String internetConnectivity, Duration timeout) {
+        this.arelleCommand = List.copyOf(arelleCommand);
+        this.timeout = timeout;
         this.viewerPlugin = (viewerPlugin == null || viewerPlugin.isBlank()) ? "iXBRLViewerPlugin" : viewerPlugin;
         this.internetConnectivity = internetConnectivity;
     }
 
     public ViewerExportResult export(Path ixbrlXhtml, Path htmlOutput) throws IOException, InterruptedException {
-        Files.createDirectories(htmlOutput.getParent());
+        Files.createDirectories(htmlOutput.toAbsolutePath().getParent());
         String sourceContent = Files.readString(ixbrlXhtml, StandardCharsets.UTF_8);
         boolean sourceHasInlineFacts = sourceContent.contains("<ix:nonFraction") || sourceContent.contains("<ix:nonNumeric");
 
-        List<String> cmd = new ArrayList<>();
-        cmd.add(arelleCommand);
+        List<String> cmd = new ArrayList<>(arelleCommand);
         cmd.add("--plugins");
         cmd.add(viewerPlugin);
         cmd.add("--file");
@@ -52,18 +58,36 @@ public class IxbrlViewerExporter {
         boolean fallback = false;
         String reason = "";
 
+        if (Files.isRegularFile(htmlOutput)) {
+            Files.delete(htmlOutput);
+        }
         try {
-            Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-            code = process.waitFor();
+            Process process = new ProcessBuilder(cmd)
+                .redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .start();
+            try {
+                if (process.waitFor(timeout)) {
+                    code = process.exitValue();
+                } else {
+                    reason = "Viewer export timed out after " + timeout;
+                }
+            } finally {
+                if (process.isAlive()) {
+                    process.descendants().forEach(ProcessHandle::destroyForcibly);
+                    process.destroyForcibly().waitFor(Duration.ofSeconds(5));
+                }
+            }
         } catch (IOException e) {
             fallback = true;
             reason = "Failed to start viewer export command: " + e.getMessage();
         }
 
-        if (code != 0 || !Files.exists(htmlOutput)) {
+        if (code != 0 || !Files.isRegularFile(htmlOutput)) {
             fallback = true;
             if (reason.isBlank()) {
-                reason = "Viewer plugin not available or export command returned code " + code;
+                reason = code == 0 ? "Viewer export produced no output."
+                    : "Viewer plugin not available or export command returned code " + code;
             }
         } else {
             String viewerHtml = Files.readString(htmlOutput, StandardCharsets.UTF_8);
