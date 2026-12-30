@@ -1,5 +1,7 @@
 # README Visualisierungen: Taxonomy Explorer lesen
 
+Die [Dimensionsanalyse](../src/main/java/org/esrs/pipeline/visualization/DimensionalAnalysis.java) ordnet den Hypercubes Primärpositionen, Achsen, Domänen und Standardwerte zu. Das Hypercube-Inventar enthält direkte Domänenmitglieder. Für die transitive Auswertung werden auch indirekte Mitglieder ermittelt; mehrfache Pfade und Zyklen führen dabei nicht zu mehrfachen Einträgen.
+
 Stand: 2026-12-20
 
 Der Java-Export erzeugt 28 Fachansichten und zwei Einstiegsseiten je Profil. [Anleitung zur Erzeugung](../README.md).
