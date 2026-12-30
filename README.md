@@ -290,7 +290,9 @@ python -B -m unittest discover -s scripts
 python -B -m unittest discover -s scripts\assurance
 ```
 
-`verify` prüft Java einschließlich Tests, Coverage und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich die Taxonomie-Einstiegspunkte für Set 1 (`esrs_all.xsd`) und Draft (`esrs.xsd`) sowie beide Berichtsprofile mit Arelle. Die Paketprüfung validiert Formula-Regeln, ohne sie auf einen leeren Bericht anzuwenden. Der separate Job `assurance-tests` führt die Python-Tests mit Python 3.12, Arelle und `tinycss2` aus. Große HTML-Exporte und externe ESEF-Referenzdaten sind nicht Bestandteil dieser Tests.
+`verify` prüft Java einschließlich Tests, Coverage und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich die Taxonomie-Einstiegspunkte für Set 1 (`esrs_all.xsd`) und Draft (`esrs.xsd`) sowie beide Berichtsprofile mit Arelle. Die Paketprüfung validiert Formula-Regeln, ohne sie auf einen leeren Bericht anzuwenden. Der separate Job `assurance-tests` führt die Python-Tests mit Python 3.12, Arelle und `tinycss2` aus. Externe ESEF-Referenzdaten sind nicht Bestandteil dieser Tests.
+
+Der CI-Job `offline-views` erzeugt die HTML-Exporte separat ohne Arelle. Lokal nach Erzeugung der Vergleichsseiten, beider Referenznetze und Java-Dashboards einmal `python -m playwright install chromium --only-shell` ausführen, dann `python -B scripts\browser_smoke.py`. Chromium öffnet die 17 Seiten ohne Netzwerk. Der Test prüft Navigation, ausgewählte Filter und sichtbare Inhalte und meldet JavaScript- und Konsolenfehler. Er ersetzt keine Sichtprüfung aller Fachansichten.
 
 Die Tests direkt unter `scripts` prüfen das Referenznetz, die Datenaufbereitung für Vergleichsseiten und die [JSON-Schemas](schemas) für Berichtseingaben, Mapping, Layout, Scopes, Prüfpläne und Regeln. Auch importierte Mapping-Dateien werden geprüft. Das ist eine Strukturprüfung der Projektbeispiele, keine automatische Validierung beliebiger Eingaben beim Java-Start. Taxonomiezugehörigkeit und fachliche Regeln bleiben separate Prüfungen.
 
