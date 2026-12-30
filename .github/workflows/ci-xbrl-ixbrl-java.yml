@@ -55,6 +55,37 @@ jobs:
       - name: Run Assurance tests
         run: python -B -m unittest discover -s scripts/assurance -v
 
+  offline-views:
+    name: Offline Chromium smoke
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install chromium --only-shell
+      - run: python -B scripts/reference_network.py
+      - run: python -B scripts/esrs_views.py
+      - name: Generate Java views for both profiles
+        shell: pwsh
+        env:
+          SKIP_ARELLE: "true"
+          SKIP_TAXONOMY_VISUALIZATION: "false"
+        run: |
+          foreach ($profile in "set1", "draft") {
+            $env:PIPELINE_PROFILE = $profile
+            mvn -B compile exec:java
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - run: python -B scripts/browser_smoke.py
+
   taxonomy-validation:
     name: Taxonomy validation (${{ matrix.name }})
     runs-on: windows-latest

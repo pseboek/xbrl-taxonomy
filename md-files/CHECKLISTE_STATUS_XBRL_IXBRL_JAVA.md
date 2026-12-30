@@ -107,7 +107,7 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 | Viewer-Konvertierung | Erfuellt | `ixbrl-viewer==1.5.11`, `--save-viewer` und Nutzbarkeitsprüfung |
 | Taxonomievalidierung beider Pakete | Automatisiert | CI-Matrix `taxonomy-validation` |
 | Semantischer Vergleich beider Beispielpaare | Automatisiert | `scripts/assurance/check_roundtrip.py` nach beiden Strict-Läufen |
-| Interaktionen in den Offline-Ansichten | Manuell zu prüfen | keine Browser-Tests im CI-Workflow |
+| Interaktionen in den Offline-Ansichten | Teilweise automatisiert | `offline-views`: Vergleichsportal, zwölf Ansichten, zwei Referenznetze und zwei Dashboards |
 | Python-Assurance-Tests | Erfuellt | `python -B -m unittest discover -s scripts/assurance -v` |
 | Profiltrennung | Erfuellt | getrennte Inputs, Mappings, Scopes, Taxonomien und Output-Ordner |
 | Fachliche Vollständigkeit des Set-1-Mappings | Teilweise | Scope und Beispielmapping decken nicht die gesamte regulatorische Taxonomie ab |
@@ -118,7 +118,7 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 
 Der Workflow `.github/workflows/ci-xbrl-ixbrl-java.yml` enthält aktuell:
 
-1. Python-Assurance-Tests,
+1. Dokumentations-, Schema-, Generator- und Assurance-Tests sowie einen separaten Offline-Browsertest,
 2. Set-1- und Draft-Taxonomievalidierung mit Arelle 2.48.1,
 3. schnellen Java- und Pipeline-Lauf ohne Arelle für beide Profile,
 4. strikten Arelle- und Viewer-Lauf für Set 1,
