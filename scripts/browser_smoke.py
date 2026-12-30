@@ -164,6 +164,17 @@ def java_views(page: Page, directory: Path) -> None:
             elif name == "layer":
                 result.click()
                 expect(page.locator("details[open] .layout-row code").first).to_be_visible()
+            elif name == "graph":
+                node = result.get_attribute("data-n")
+                search = page.locator("#graphSearch")
+                search.fill("no-such-node-smoke-test")
+                expect(page.locator("#dependencyGraph circle[data-n]")).to_have_count(0)
+                expect(page.locator("#nodeInfo")).to_contain_text("keine Kanten")
+                search.fill(node)
+                expect(page.locator(f'circle[data-n="{node}"]')).to_be_visible()
+                page.locator('button[onclick="clearGraphSearch()"]').click()
+                expect(search).to_have_value("")
+                expect(result).to_be_visible()
             elif name == "hypercube-3d":
                 expect(page.locator("#hypercube3dCanvas")).to_be_visible()
                 search = page.locator("#cubeSearch")

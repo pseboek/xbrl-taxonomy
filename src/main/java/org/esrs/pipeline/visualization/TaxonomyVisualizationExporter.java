@@ -4213,14 +4213,12 @@ public class TaxonomyVisualizationExporter {
                             if(query){
                                 const candidates=Array.from(adjAll.keys()).filter(n=>{const meta=metaFor(n);return normalize(meta.search).includes(query) || normalize(n).includes(query);});
                                 focusNodes=candidates;
-                                if(candidates.length){
-                                    const keep=new Set(candidates);
-                                    candidates.forEach(n=>{(adjAll.get(n)||new Set()).forEach(m=>keep.add(m));});
-                                    const queryEdges=layerEdges.filter(e=>keep.has(e.s)||keep.has(e.t));
-                                    if(queryEdges.length){
-                                        layerEdges=queryEdges;
-                                    }
-                                }
+                                const hits=new Set(candidates);
+                                const keep=new Set(candidates);
+                                candidates.forEach(n=>adjAll.get(n).forEach(m=>keep.add(m)));
+                                const direct=e=>hits.has(e.s)||hits.has(e.t);
+                                layerEdges=layerEdges.filter(e=>keep.has(e.s)||keep.has(e.t))
+                                    .sort((a,b)=>Number(direct(b))-Number(direct(a)));
                             }
 
                             const byLayer=new Map();
