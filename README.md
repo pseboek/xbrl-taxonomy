@@ -284,6 +284,7 @@ Hinweise:
 
 ```powershell
 mvn -B verify
+python -B -Werror scripts\check_docs.py
 python -B -m unittest discover -s scripts\assurance
 ```
 
@@ -331,6 +332,8 @@ Wichtige Release-Merkmale:
 - `md-files/`: fachliche und technische Dokumentation
 
 ## Dokumentation
+
+`scripts/check_docs.py` prüft in versionierten Markdown-Dateien lokale Inline-Links, einfache Markdown-Überschriften als Sprungziele sowie die Syntax von Python- und JSON-Codeblöcken. Externe URLs, fachliche Aussagen und die Ausführung von Beispielen sind nicht Teil dieser Prüfung.
 
 Alle Projektleitdokumente liegen in `md-files/`, insbesondere:
 
