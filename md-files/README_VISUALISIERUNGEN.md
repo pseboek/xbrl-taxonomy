@@ -178,6 +178,8 @@ Für jede Ansicht gilt: erst Scope und Datenquelle prüfen, dann Struktur oder K
 
 ## 7) Concept Backlog
 
+Der Link „Coverage“ springt zur Zeile des Konzepts. „Traceability“ erscheint nur für Konzepte mit Mapping oder Referenzeintrag.
+
 **Was die Ansicht zeigt:**
 
 - Priorisiert Mapping-, Layout- und Dimensionslücken pro Konzept.
@@ -411,6 +413,8 @@ Für jede Ansicht gilt: erst Scope und Datenquelle prüfen, dann Struktur oder K
 **Beispiel:** Eine Cube-Achse ohne Default oder Members sollte gegenüber einer vergleichbaren, vollständig gepflegten Achse untersucht werden.
 
 ## 25) Impact Heatmap
+
+„Coverage“ springt zum jeweiligen Konzept, „Reference“ direkt zum Nachweis, sofern eine Referenz vorliegt.
 
 **Was die Ansicht zeigt:**
 
