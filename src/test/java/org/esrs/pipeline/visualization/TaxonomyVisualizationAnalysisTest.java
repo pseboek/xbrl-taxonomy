@@ -191,6 +191,8 @@ class TaxonomyVisualizationAnalysisTest {
         assertTrue(page("validation").contains("data-hidden-count=\"1\""));
         String reference = page("reference");
         assertTrue(reference.contains("Name=ESRS E1; Paragraph=7 &amp; 8"));
+        assertTrue(reference.contains("id=\"esrs_Total\""));
+        assertTrue(page("impact-heatmap").contains("href=\"report-reference.html#esrs_Total\""));
         assertTrue(reference.contains("energy.total"));
         assertTrue(reference.contains("kpi"));
         String graph = page("graph");
@@ -232,6 +234,11 @@ class TaxonomyVisualizationAnalysisTest {
             {"status":{"concept":"esrs:Status","type":"enumeration","enumerationDomain":"esrs:State"}}
             """, "{}");
         assertRow("coverage", "esrs:Status", "ja", "nein", "ja", "nein", "status", "-");
+        assertTrue(page("coverage").contains("id=\"esrs_Status\""));
+        assertTrue(page("traceability-matrix").contains("id=\"esrs_Status\""));
+        assertTrue(page("concept-backlog").contains("href=\"report-traceability-matrix.html#esrs_Status\""));
+        assertTrue(page("impact-heatmap").contains("href=\"report-coverage.html#esrs_Status\""));
+        assertFalse(page("impact-heatmap").contains("report-reference.html#"));
         assertRow("enum-domain-validity", "esrs:State", "1", "1", "-");
         assertTrue(page("external-schemas").contains("Keine externen Schemas gefunden."));
         assertTrue(page("graph").contains("const edges=[];"));

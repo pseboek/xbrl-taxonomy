@@ -59,7 +59,6 @@ public class TaxonomyVisualizationExporter {
     private static final Pattern FORMULA_ESRS_QNAME_PATTERN = Pattern.compile("\\besrs:[A-Za-z0-9_]+");
     private static final Pattern SLUG_SEPARATOR = Pattern.compile("[^a-z0-9]+");
     private static final Pattern SLUG_BOUNDARY = Pattern.compile("^-+|-+$");
-    private static final Pattern URL_SEPARATOR = Pattern.compile("[^a-z0-9._-]");
     private static final Pattern NUMERIC_TYPE = Pattern.compile(".*(decimal|integer|int|long|short|byte|double|float|number|amount|percent).*");
     private static final Pattern DATE_TYPE = Pattern.compile(".*(date|time|year|duration).*");
     private static final Pattern BOOLEAN_TYPE = Pattern.compile(".*(boolean|bool).*");
@@ -91,6 +90,7 @@ public class TaxonomyVisualizationExporter {
         Map<String, List<String>> conceptReferences = ConceptReferenceLoader.load(taxonomyRoot);
 
         String stem = outputHtml.getFileName().toString().replaceFirst("\\.html$", "");
+        ConceptLinks links = new ConceptLinks(stem, conceptReferences);
         Path treeHtml = outputHtml.resolveSibling(stem + "-tree.html");
         Path graphHtml = outputHtml.resolveSibling(stem + "-graph.html");
         Path layerHtml = outputHtml.resolveSibling(stem + "-layer.html");
@@ -142,12 +142,12 @@ public class TaxonomyVisualizationExporter {
         Files.writeString(allocationHtml, renderAllocationHtml(layoutSnapshot, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(statsHtml, renderStatsHtml(metadata), StandardCharsets.UTF_8);
         Files.writeString(complexityHtml, renderComplexityHtml(dimensions, metadata, mappingsByConcept), StandardCharsets.UTF_8);
-        Files.writeString(impactHeatmapHtml, renderImpactHeatmapHtml(dimensions, metadata, mappingsByConcept, placeholdersByField), StandardCharsets.UTF_8);
+        Files.writeString(impactHeatmapHtml, renderImpactHeatmapHtml(dimensions, metadata, mappingsByConcept, placeholdersByField, links), StandardCharsets.UTF_8);
         Files.writeString(hypercubeDimensionInventoryHtml, renderHypercubeDimensionInventoryHtml(metadata), StandardCharsets.UTF_8);
         try (Writer writer = Files.newBufferedWriter(mappingFlowHtml, StandardCharsets.UTF_8)) {
             renderMappingFlowHtml(writer, dimensions, mappingsByConcept, metadata);
         }
-        Files.writeString(conceptBacklogHtml, renderConceptBacklogHtml(dimensions, mappingsByConcept, placeholdersByField, metadata), StandardCharsets.UTF_8);
+        Files.writeString(conceptBacklogHtml, renderConceptBacklogHtml(dimensions, mappingsByConcept, placeholdersByField, metadata, links), StandardCharsets.UTF_8);
         Files.writeString(scopePeriodHtml, renderScopePeriodAnalysisHtml(dimensions, metadata, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(ruleCoverageMatrixHtml, renderRuleCoverageMatrixHtml(metadata, mappingsByConcept), StandardCharsets.UTF_8);
         Files.writeString(intersectionRiskHtml, renderIntersectionRiskHtml(metadata), StandardCharsets.UTF_8);
@@ -1748,7 +1748,8 @@ public class TaxonomyVisualizationExporter {
     private String renderImpactHeatmapHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                            TaxonomyMetadata metadata,
                                            Map<String, List<MappingEntry>> mappingsByConcept,
-                                           Map<String, List<String>> placeholdersByField) {
+                                           Map<String, List<String>> placeholdersByField,
+                                           ConceptLinks links) {
         List<ImpactHeatmapRow> rows = new ArrayList<>();
         Map<String, Long> sections = new TreeMap<>();
 
@@ -1884,11 +1885,9 @@ public class TaxonomyVisualizationExporter {
                 .append(row.score())
                 .append("</div></td><td>")
                 .append(escapeHtml(limitJoined(row.fields(), 5)))
-                .append("<div class=\"muted\"><a href=\"taxonomy-visualization-coverage.html#")
-                .append(escapeHtml(urlFragment(row.concept())))
-                .append("\">Coverage</a> | <a href=\"taxonomy-visualization-reference.html#")
-                .append(escapeHtml(urlFragment(row.concept())))
-                .append("\">Reference</a></div></td></tr>");
+                .append(links.coverage(row.concept()))
+                .append(links.reference(row.concept()))
+                .append("</div></td></tr>");
         }
 
         body.append("</tbody></table></section>");
@@ -2643,7 +2642,8 @@ public class TaxonomyVisualizationExporter {
     private String renderConceptBacklogHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                             Map<String, List<MappingEntry>> mappingsByConcept,
                                             Map<String, List<String>> placeholdersByField,
-                                            TaxonomyMetadata metadata) {
+                                            TaxonomyMetadata metadata,
+                                            ConceptLinks links) {
         List<ConceptBacklogRow> rows = new ArrayList<>();
         Set<String> conceptKeys = new TreeSet<>(metadata.taxonomyConceptsByQname().keySet());
         conceptKeys.addAll(mappingsByConcept.keySet());
@@ -2701,11 +2701,9 @@ public class TaxonomyVisualizationExporter {
                 .append(row.formulaMentions())
                 .append("</td><td>")
                 .append(escapeHtml(limitJoined(row.fields(), 5)))
-                .append("<div class=\"muted\"><a href=\"taxonomy-visualization-coverage.html#")
-                .append(escapeHtml(urlFragment(row.concept())))
-                .append("\">Coverage</a> | <a href=\"taxonomy-visualization-traceability-matrix.html#")
-                .append(escapeHtml(urlFragment(row.concept())))
-                .append("\">Traceability</a></div></td></tr>");
+                .append(links.coverage(row.concept()))
+                .append(links.traceability(row.concept(), !row.fields().isEmpty()))
+                .append("</div></td></tr>");
         }
 
         body.append("</tbody></table></section>");
@@ -2911,7 +2909,7 @@ public class TaxonomyVisualizationExporter {
 
         for (TraceabilityMatrixRow row : rows) {
             String search = normalizeSearch(row.concept() + " " + String.join(" ", row.references()) + " " + String.join(" ", row.fields()) + " " + String.join(" ", row.placeholders()));
-            body.append("<tr class=\"trace-row\" data-search=\"")
+            body.append("<tr class=\"trace-row\" id=\"").append(escapeHtml(normalizeConceptKey(row.concept()))).append("\" data-search=\"")
                 .append(escapeHtml(search))
                 .append("\"><td><code>")
                 .append(escapeHtml(row.concept()))
@@ -3579,7 +3577,7 @@ public class TaxonomyVisualizationExporter {
                     + String.join(" ", row.placeholders())
             );
 
-            body.append("<article class=\"concept-item reference-card\" data-search=\"")
+            body.append("<article class=\"concept-item reference-card\" id=\"").append(escapeHtml(normalizeConceptKey(row.concept()))).append("\" data-search=\"")
                 .append(escapeHtml(search))
                 .append("\"><h3><code>")
                 .append(escapeHtml(row.concept()))
@@ -3654,7 +3652,7 @@ public class TaxonomyVisualizationExporter {
 
         for (CoverageRow row : rows) {
             String search = normalizeSearch(row.concept() + " " + String.join(" ", row.fields()) + " " + String.join(" ", row.placeholders()));
-            body.append("<tr class=\"coverage-row\" data-search=\"")
+            body.append("<tr class=\"coverage-row\" id=\"").append(escapeHtml(normalizeConceptKey(row.concept()))).append("\" data-search=\"")
                 .append(escapeHtml(search))
                 .append("\"><td><code>")
                 .append(escapeHtml(row.concept()))
@@ -5524,7 +5522,7 @@ public class TaxonomyVisualizationExporter {
         return "field-" + slug(field);
     }
 
-    private String escapeHtml(String value) {
+    private static String escapeHtml(String value) {
         if (value == null) {
             return "";
         }
@@ -5547,11 +5545,25 @@ public class TaxonomyVisualizationExporter {
             .replace("\r", " ");
     }
 
-    private String urlFragment(String value) {
-        if (value == null || value.isBlank()) {
-            return "";
+    private record ConceptLinks(String stem, Map<String, List<String>> references) {
+        String coverage(String concept) {
+            return "<div class=\"muted\">" + link("coverage", concept, "Coverage");
         }
-        return URL_SEPARATOR.matcher(value.toLowerCase(Locale.ROOT)).replaceAll("-");
+
+        String reference(String concept) {
+            return references.getOrDefault(normalizeConceptKey(concept), List.of()).isEmpty()
+                ? "" : " | " + link("reference", concept, "Reference");
+        }
+
+        String traceability(String concept, boolean mapped) {
+            return mapped || references.containsKey(normalizeConceptKey(concept))
+                ? " | " + link("traceability-matrix", concept, "Traceability") : "";
+        }
+
+        private String link(String view, String concept, String label) {
+            String target = stem + "-" + view + ".html#" + normalizeConceptKey(concept);
+            return "<a href=\"" + escapeHtml(target) + "\">" + label + "</a>";
+        }
     }
 
     private static boolean hasDimensions(MappingEntry entry) {
