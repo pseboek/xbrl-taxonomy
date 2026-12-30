@@ -14,7 +14,6 @@ import org.esrs.pipeline.model.ReportEnvelope;
 import org.esrs.pipeline.model.ReportingEntity;
 import org.esrs.pipeline.model.ReportingPeriod;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,7 @@ class FactBuilderTest {
                             \"type\": \"enumeration\",
                             \"period\": \"duration\",
                             \"enumerationDomain\": \"esrs:AbsoluteOrRelativeTargetMember\",
-                            \"allowedValues\": [\"esrs:AbsoluteMember\", \"esrs:RelativeMember\", \"esrs:OtherMember\"],
+                            \"allowedValues\": [\"esrs:RelativeMember\", \"esrs:AbsoluteMember\", \"esrs:OtherMember\"],
                             \"dimensions\": []
                         }
                     }
@@ -69,16 +68,17 @@ class FactBuilderTest {
     }
 
     @Test
-    void shouldAllowMissingUnitOnlyForNilNumericFacts() throws Exception {
+    void shouldRequireUnitEvenForNilNumericFacts() throws Exception {
         String field = "company.totalEnergyConsumption";
         MappingRegistry registry = MappingRegistry.fromPath(Path.of("mapping/map-esrs-2023-12-22.json"));
         Map<String, String> contexts = Map.of(field + "#1", "c1");
         FactBuilder builder = new FactBuilder();
-        var nil = report(new DisclosureFact(field, " __NIL__ ", null, " ", null));
+        var missing = report(new DisclosureFact(field, " __NIL__ ", null, " ", null));
+        assertThrows(IllegalArgumentException.class, () -> builder.build(missing, registry, contexts));
+        var nil = report(new DisclosureFact(field, " __NIL__ ", null, null, null));
         var result = builder.build(nil, registry, contexts);
         assertEquals(FactBuilder.NIL_SENTINEL, result.facts().getFirst().value());
-        assertNull(result.facts().getFirst().unitRef());
-        assertTrue(result.unitByField().isEmpty());
+        assertEquals("u_kWh", result.facts().getFirst().unitRef());
 
         var zero = report(new DisclosureFact(field, "0", null, " ", null));
         var error = assertThrows(IllegalArgumentException.class, () -> builder.build(zero, registry, contexts));
@@ -120,11 +120,14 @@ class FactBuilderTest {
         var envelope = report(
             new DisclosureFact("region", " http://example.org#North ", List.of(), null, null),
             new DisclosureFact("region", "https://example.org#South", List.of(), null, null),
-            new DisclosureFact("region", "ext:West", List.of(), null, null)
+            new DisclosureFact("region", "ext:West", List.of(), null, null),
+            new DisclosureFact("region", "https://example.org#South http://example.org/a,b#North esrs:West",
+                List.of(), null, null)
         );
         var result = new FactBuilder().build(envelope, registry,
-            Map.of("region#1", "c1", "region#2", "c2", "region#3", "c3"));
-        assertEquals(List.of("http://example.org#North", "https://example.org#South", "ext:West"),
+            Map.of("region#1", "c1", "region#2", "c2", "region#3", "c3", "region#4", "c4"));
+        assertEquals(List.of("http://example.org#North", "https://example.org#South", "ext:West",
+            "http://example.org/a,b#North https://example.org#South https://xbrl.efrag.org/taxonomy/esrs/2023-12-22#West"),
             result.facts().stream().map(XbrlFact::value).toList());
     }
 
@@ -250,7 +253,7 @@ class FactBuilderTest {
     @ValueSource(strings = {"esrs:AbsoluteMember, esrs:RelativeMember",
         "esrs:RelativeMember\t esrs:AbsoluteMember esrs:RelativeMember",
         "esrs:RelativeMember;;esrs:AbsoluteMember"})
-    void shouldNormalizeEnumerationSetInMappingOrderWithoutDuplicates(String input) throws Exception {
+    void shouldNormalizeEnumerationSetInLexicalOrderWithoutDuplicates(String input) throws Exception {
         Path mappingFile = Files.createTempFile("factbuilder-enum-set", ".json");
         Files.writeString(mappingFile, ENUM_SET_MAPPING_JSON, StandardCharsets.UTF_8);
 

@@ -96,8 +96,8 @@ Unter `target/test_csrd.xhtml` speichern, damit der relative Schema-Verweis zum 
 | **Nicht anwendbar (`n/a`)** | Gar nicht taggen | — | Kein Fakt |
 
 ### D. Extensible Enumerations 2.0 (`enum2`)
-* Auswahllisten nutzen vollständige URIs (`Namespace#Member`). Bei Mehrfachauswahl (`enumerationSetItemType`) werden mehrere URIs durch Leerzeichen getrennt und **streng alphabetisch sortiert** in `<ix:hidden>` abgelegt.
-* Im sichtbaren HTML-Body erfolgt die Verknüpfung zwingend über CSS: `style="-esef-ix-hidden: fact_id;"`.
+* Auswahllisten nutzen vollständige URIs (`Namespace#Member`). Bei Mehrfachauswahl (`enumerationSetItemType`) werden die URIs nach der Expansion dedupliziert, lexikografisch sortiert und durch Leerzeichen getrennt. Die Reihenfolge in `allowedValues` ist unerheblich.
+* Standardmäßig bleiben die URIs sichtbar. Die optionale Analyseansicht verknüpft lesbare Bezeichnungen mit `<ix:hidden>` über `style="-esef-ix-hidden: fact_id;"` (siehe Abschnitt 5).
 
 ---
 
@@ -125,3 +125,27 @@ Quelle: [XBRL Transformation Registry 5](https://www.xbrl.org/Specification/inli
 * **Extensions & Anchoring:** Eigene Elemente (`mycomp:...`) werden in einer eigenen `.xsd` angelegt. In der Definition Linkbase (`*_def.xml`, Rolle `http://www.esma.europa.eu/xbrl/role/cor/esef_role-999999`) wird jedes Extension-Element über `arcrole="http://www.esma.europa.eu/xbrl/esef/arcrole/wider-narrower"` an das nächstgelegene Basiskonzept verankert (Ausnahme: reine Zwischensummen). In **Altova XMLSpy** erfolgt dies visuell über die Tabs *Elements*, *Labels*, *Definition* und *Calculation* im XBRL Taxonomy Editor.
 * **Calculations (`*_cal.xml`):** Summenbeziehungen (`summation-item`) mit `weight="1.0"` oder `weight="-1.0"` (abhängig vom `balance`-Attribut `debit`/`credit`). Gilt nur innerhalb identischer Contexts und Units.
 * **XBRL Formulas (`*_for.xml`):** XPath-2.0-basierte Prüfregeln (z. B. Anlagenspiegel über zwei Stichtage hinweg) über `va:valueAssertion`, `variable:factVariable`, Concept-Filter (`cf:conceptName`) und Perioden-Filter (`pf:instantDuration`).
+
+## 5. Optionale Darstellung im Java-Bericht
+
+In einer Kopie von `mapping/report-layout-map.json` die vorhandenen `placeholders` beibehalten und folgende Eigenschaften auf derselben Ebene ergänzen. Die Kopie über `PIPELINE_LAYOUT_MAP` auswählen. `LayoutSnapshot` liest die Einstellungen pro **Feld**, nicht pro Platzhalter. Sie gelten auch für `{{facts:all}}`. Eingabemodell und XML-Instanz benötigen keine Formatanweisungen.
+
+```json
+{
+  "formats": {
+    "company.totalEnergyConsumption": {"format": "num-comma-decimal", "scale": 3},
+    "workforce.totalEmployees": {"format": "num-dot-decimal", "zeroAsDash": true},
+    "full.block0001.baselineValueAgainstWhichProgressIsConsideredPercentage": {"format": "num-comma-decimal", "percentage": true},
+    "full.block0002.dateOfLastProcessModification": {"format": "date-day-monthname-year-de"},
+    "governance.corruptionPolicyExists": {"format": "boolean-de"}
+  },
+  "analysisEnumLabels": {
+    "https://xbrl.efrag.org/taxonomy/esrs/2023-12-22#AbsoluteTargetMember": "Absolut"
+  }
+}
+```
+
+* `scale` (−18 bis 18) dividiert den Anzeigewert ohne Rundung durch 10 hoch `scale`; die Extraktion kehrt dies um. `percentage: true` ersetzt `scale` durch −2: Der Anteil `0.125` erscheint als `12,5 %` mit Prozentzeichen außerhalb des Tags. Einheit und `decimals` bleiben unverändert. Auch ohne Format steht ein negatives Vorzeichen sichtbar vor dem Tag und als `sign="-"` am Tag.
+* `zeroAsDash` erzeugt nur bei echter Null `ixt:fixed-zero`. Numerisches `__NIL__` braucht auch in der XML-Instanz eine Einheit und erhält keine Genauigkeits- oder Formatattribute.
+* ISO-Daten erscheinen als `31. Dezember 2025` oder mit `date-day-month-year` als `31.12.2025`. `boolean-de` stellt `true`/`false` als Ja/Nein mit `ixt:fixed-true`/`ixt:fixed-false` dar.
+* `analysisEnumLabels` ist ausschließlich für Analyseberichte gedacht, keine Zusicherung der Einreichbarkeit. Nur wenn jede URI eines Enum-Fakts beschriftet ist, verweisen alle sichtbaren Vorkommen auf denselben verborgenen Fakt. Ansonsten bleiben die kanonischen Werte sichtbar.

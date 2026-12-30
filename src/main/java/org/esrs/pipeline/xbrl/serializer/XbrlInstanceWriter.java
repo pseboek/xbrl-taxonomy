@@ -208,7 +208,7 @@ public class XbrlInstanceWriter {
             if (nilFact) {
                 writer.writeAttribute("xsi", NS_XSI, "nil", "true");
             }
-            if (!nilFact && fact.unitRef() != null) {
+            if (fact.unitRef() != null && (!nilFact || fact.numeric())) {
                 writer.writeAttribute("unitRef", fact.unitRef());
             }
             if (!nilFact && fact.decimals() != null) {

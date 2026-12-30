@@ -40,6 +40,15 @@ class XbrlInstanceWriterTest {
         assertTrue(xml.contains("esrs:EnergyConsumptionRelatedToOwnOperations") || xml.contains("EnergyConsumptionRelatedToOwnOperations"));
         assertTrue(xml.contains("contextRef"));
         assertTrue(xml.contains("uom:kWh"));
+
+        writer.write(temp, envelope, ctx.contexts(), List.of(
+            new XbrlFact("company.totalEnergyConsumption", "energy#1", "esrs:EnergyConsumptionRelatedToOwnOperations",
+                "c1", "u_kWh", "__NIL__", "2", true, false)), "esrs_all.xsd");
+        String nilXml = Files.readString(temp);
+        assertTrue(nilXml.contains("xsi:nil=\"true\""));
+        assertTrue(nilXml.contains("unitRef=\"u_kWh\""));
+        assertFalse(nilXml.contains("decimals="));
+        assertFalse(nilXml.contains("__NIL__"));
     }
 
     @Test
