@@ -325,3 +325,46 @@ for err in fehler:
   }
 }
 ```
+
+## 7. Ausführbarer Excel-Import und Extension-Generator
+
+Die [CLI](../../scripts/excel_import.py) trennt Berichtsdaten und Taxonomiedefinitionen. Vom Repository-Stamm in einer Python-Umgebung ausführen:
+
+```powershell
+python -m pip install -r requirements-test.txt
+python scripts\excel_import.py report bericht.xlsx output\bericht.json
+python scripts\excel_import.py extension md-files\xbrl\meine_extension_vorlage.xlsx output\extension.zip
+```
+
+### Berichtsdaten
+
+`bericht.xlsx` selbst anlegen. Die erste Zeile jedes Blatts enthält die Spaltennamen. Beispiel für `Report` (genau eine Datenzeile, Kennung als Text, `instant` als Excel-Wahrheitswert):
+
+| scheme | identifier | name | startDate | endDate | instant |
+| --- | --- | --- | --- | --- | --- |
+| https://www.lei-identifier.com | 529900T8BM49AURSDO55 | Muster AG | 2026-01-01 | 2026-12-31 | FALSCH |
+
+Blatt `Facts` (mindestens eine Datenzeile):
+
+| field | value | decimalsOverride |
+| --- | --- | --- |
+| company.totalEnergyConsumption | 1250000.50 | 2 |
+
+`field` ist ein Mapping-Schlüssel, kein automatisch ermitteltes Konzept. Neben `field` und `value` sind `unitOverride`, `decimalsOverride`, `dimensions` und `period` optional. Strukturierte Werte als JSON-Text eingeben, z. B. `[{"axisQname":"esrs:Axis","memberQname":"esrs:Member"}]` für explizite Dimensionen. Für typisierte Dimensionen (`typedDomainQname` und `typedValue` statt `memberQname`) und abweichende Faktperioden (`{"startDate":"2025-01-01","endDate":"2025-12-31","instant":false}`) muss das verwendete [Berichtsschema](../../schemas/report-input.schema.json) diese Varianten unterstützen. Der Import prüft das Schema, nicht das fachliche Mapping.
+
+Datumswerte als Excel-Datum oder `JJJJ-MM-TT` eingeben. Für exakte Nachkommastellen oder führende Nullen vor der Eingabe das Textformat wählen. Formeln und Fehlerzellen sind nicht zugelassen; ggf. vorher als Werte einfügen.
+
+### Extension
+
+Die [mitgelieferte Vorlage](meine_extension_vorlage.xlsx) enthält **keine Fakten**. `DTS` definiert eine importierte Basistaxonomie, das Extension-Schema, die Linkbase-Dateien und eine Rolle. `Concepts` liefert die deutschen Labels und `xbrli:item`-Konzepte. `depth` beginnt bei 0 und darf pro Zeile höchstens um 1 steigen. Für Summen müssen `calculation parent` (QName eines zuvor definierten numerischen Konzepts gleichen Typs und Periodentyps) und `calculation weight` (ungleich 0) gemeinsam gesetzt sein.
+
+Ohne weitere Angaben entstehen XSD, Label-, Presentation- und Calculation-Linkbase. Nur für ausdrücklich festgelegte Verankerungen ein Blatt `Anchors` mit Spalten `wider` und `narrower` ergänzen. Pro Zeile je ein Extension-QName und ein QName aus dem lokal vorliegenden ESRS-Entwurf vom 30.08.2026, in der fachlich geprüften Richtung. Der Generator löst die IDs aus der XSD auf und schreibt die `wider-narrower`-Beziehungen in eine Definition-Linkbase (`*_def.xml`, optional in `DTS` als `extension` / `linkbase` / `definition` benennen). Keine Ableitung aus Labels, Einrückung oder Berechnungen.
+
+Das ZIP ist ein **Taxonomy Package**, kein Report Package. Es enthält `META-INF/taxonomyPackage.xml` und `META-INF/catalog.xml` unter dem Paketordner, nicht die Basistaxonomie. Zur technischen Prüfung der unveränderten Vorlage mit Arelle müssen die weiteren Abhängigkeiten offline im Cache verfügbar sein:
+
+```powershell
+python -m zipfile -c output\basis.zip specifications\Revised-ESRS-Draft-XBRL-Taxonomy-September-2026
+arelleCmdLine --disablePersistentConfig --internetConnectivity=offline --package output\basis.zip --package output\extension.zip -f http://www.beispiel-ag.de/xbrl/2026-12-31/beispiel-2026-12-31.xsd --validate --validationExitCode
+```
+
+Weder die Erstellung noch eine erfolgreiche technische Validierung bescheinigen die regulatorische Zulässigkeit einer Extension oder Verankerung. Das anwendbare Regelwerk und die fachliche Beziehung müssen separat geprüft werden.
