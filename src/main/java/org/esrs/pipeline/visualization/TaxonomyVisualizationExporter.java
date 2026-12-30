@@ -1,7 +1,6 @@
 package org.esrs.pipeline.visualization;
 
 import java.io.IOException;
-import java.io.StringReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -28,19 +27,19 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-
 import org.esrs.pipeline.mapping.MappingEntry;
 import org.esrs.pipeline.mapping.MappingRegistry;
 import org.esrs.pipeline.model.DimensionSelection;
+import static org.esrs.pipeline.visualization.TaxonomySource.LINK_NS;
+import static org.esrs.pipeline.visualization.TaxonomySource.XLINK_NS;
+import static org.esrs.pipeline.visualization.TaxonomySource.extractQName;
+import static org.esrs.pipeline.visualization.TaxonomySource.normalizeConceptKey;
+import static org.esrs.pipeline.visualization.TaxonomySource.parseXml;
+import static org.esrs.pipeline.visualization.TaxonomySource.resolveTaxonomyBase;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
-import org.xml.sax.InputSource;
-import org.xml.sax.SAXException;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -51,8 +50,6 @@ public class TaxonomyVisualizationExporter {
         .connectTimeout(Duration.ofSeconds(3))
         .followRedirects(HttpClient.Redirect.NORMAL)
         .build();
-    private static final String LINK_NS = "http://www.xbrl.org/2003/linkbase";
-    private static final String XLINK_NS = "http://www.w3.org/1999/xlink";
     private static final String XS_NS = "http://www.w3.org/2001/XMLSchema";
     private static final String PARENT_CHILD_ARCROLE = "http://www.xbrl.org/2003/arcrole/parent-child";
     private static final String DIM_ARCROLE_ALL = "http://xbrl.org/int/dim/arcrole/all";
@@ -83,7 +80,7 @@ public class TaxonomyVisualizationExporter {
         TaxonomyMetadata metadata = loadTaxonomyMetadata(taxonomyRoot);
         Map<String, List<MappingEntry>> mappingsByConcept = groupByConcept(entries);
         Map<String, List<String>> placeholdersByField = reverseLayout(layoutSnapshot.placeholderMappings());
-        Map<String, List<String>> conceptReferences = loadConceptReferences(taxonomyRoot);
+        Map<String, List<String>> conceptReferences = ConceptReferenceLoader.load(taxonomyRoot);
 
         String stem = outputHtml.getFileName().toString().replaceFirst("\\.html$", "");
         Path treeHtml = outputHtml.resolveSibling(stem + "-tree.html");
@@ -212,167 +209,6 @@ public class TaxonomyVisualizationExporter {
         return new LayoutSnapshot(placeholders);
     }
 
-    private Map<String, List<String>> loadConceptReferences(Path taxonomyRoot) throws IOException {
-        Path referenceCsv = taxonomyRoot.resolve("output").resolve("arelle-concept-reference.csv");
-        if (Files.exists(referenceCsv)) {
-            return loadConceptReferencesFromCsv(referenceCsv);
-        }
-
-        Path taxonomyBase = resolveTaxonomyBase(taxonomyRoot);
-        if (!Files.exists(taxonomyBase)) {
-            return Map.of();
-        }
-
-        Map<String, Set<String>> referencesByConcept = new TreeMap<>();
-        try (Stream<Path> files = Files.walk(taxonomyBase)) {
-            for (Path file : files
-                .filter(Files::isRegularFile)
-                .filter(path -> {
-                    String fileName = path.getFileName().toString().toLowerCase(Locale.ROOT);
-                    return fileName.endsWith(".xml")
-                        && (fileName.startsWith("ref_") || fileName.contains("reference"));
-                })
-                .toList()) {
-                collectConceptReferences(file, referencesByConcept);
-            }
-        }
-
-        return freezeReferenceMap(referencesByConcept);
-    }
-
-    private Map<String, List<String>> loadConceptReferencesFromCsv(Path referenceCsv) throws IOException {
-        Map<String, Set<String>> referencesByConcept = new TreeMap<>();
-        String currentConcept = null;
-
-        List<String> lines = Files.readAllLines(referenceCsv, StandardCharsets.UTF_8);
-        for (String line : lines) {
-            if (line == null || line.isBlank()) {
-                continue;
-            }
-
-            List<String> columns = parseCsvLine(line);
-            if (columns.size() < 3) {
-                continue;
-            }
-
-            String conceptCandidate = column(columns, 1);
-            if (conceptCandidate.startsWith("esrs:")) {
-                currentConcept = normalizeConceptKey(conceptCandidate);
-                referencesByConcept.computeIfAbsent(currentConcept, key -> new TreeSet<>());
-                continue;
-            }
-
-            String referenceText = column(columns, 2).trim();
-            String arcrole = column(columns, 3);
-            if (currentConcept != null
-                && !referenceText.isBlank()
-                && arcrole.contains("concept-reference")) {
-                referencesByConcept.computeIfAbsent(currentConcept, key -> new TreeSet<>()).add(referenceText);
-            }
-        }
-
-        return freezeReferenceMap(referencesByConcept);
-    }
-
-    private void collectConceptReferences(Path file,
-                                          Map<String, Set<String>> referencesByConcept) throws IOException {
-        Document document = parseXml(file);
-        Map<String, String> conceptsByLocator = new HashMap<>();
-        Map<String, String> resourcesByLabel = new HashMap<>();
-
-        NodeList locators = document.getElementsByTagNameNS(LINK_NS, "loc");
-        for (int index = 0; index < locators.getLength(); index++) {
-            Element locator = (Element) locators.item(index);
-            String label = locator.getAttributeNS(XLINK_NS, "label");
-            String href = locator.getAttributeNS(XLINK_NS, "href");
-            if (!label.isBlank() && !href.isBlank()) {
-                conceptsByLocator.put(label, normalizeConceptKey(extractQName(href)));
-            }
-        }
-
-        NodeList resources = document.getElementsByTagNameNS(LINK_NS, "reference");
-        for (int index = 0; index < resources.getLength(); index++) {
-            Element resource = (Element) resources.item(index);
-            String label = resource.getAttributeNS(XLINK_NS, "label");
-            String reference = referenceText(resource);
-            if (!label.isBlank() && !reference.isBlank()) {
-                resourcesByLabel.put(label, reference);
-            }
-        }
-
-        NodeList arcs = document.getElementsByTagNameNS(LINK_NS, "referenceArc");
-        for (int index = 0; index < arcs.getLength(); index++) {
-            Element arc = (Element) arcs.item(index);
-            if (!"http://www.xbrl.org/2003/arcrole/concept-reference".equals(
-                arc.getAttributeNS(XLINK_NS, "arcrole"))) {
-                continue;
-            }
-            String concept = conceptsByLocator.get(arc.getAttributeNS(XLINK_NS, "from"));
-            String reference = resourcesByLabel.get(arc.getAttributeNS(XLINK_NS, "to"));
-            if (concept != null && reference != null) {
-                referencesByConcept.computeIfAbsent(concept, key -> new TreeSet<>()).add(reference);
-            }
-        }
-    }
-
-    private String referenceText(Element reference) {
-        List<String> values = new ArrayList<>();
-        NodeList children = reference.getChildNodes();
-        for (int index = 0; index < children.getLength(); index++) {
-            Node child = children.item(index);
-            if (child.getNodeType() != Node.ELEMENT_NODE) {
-                continue;
-            }
-            Element element = (Element) child;
-            String value = element.getTextContent();
-            if (value != null && !value.isBlank()) {
-                values.add(element.getLocalName() + "=" + value.trim());
-            }
-        }
-        return String.join("; ", values);
-    }
-
-    private Map<String, List<String>> freezeReferenceMap(Map<String, Set<String>> referencesByConcept) {
-        Map<String, List<String>> result = new TreeMap<>();
-        for (Map.Entry<String, Set<String>> entry : referencesByConcept.entrySet()) {
-            result.put(entry.getKey(), new ArrayList<>(entry.getValue()));
-        }
-        return result;
-    }
-
-    private List<String> parseCsvLine(String line) {
-        List<String> values = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        boolean inQuotes = false;
-        for (int i = 0; i < line.length(); i++) {
-            char ch = line.charAt(i);
-            if (ch == '"') {
-                if (inQuotes && i + 1 < line.length() && line.charAt(i + 1) == '"') {
-                    current.append('"');
-                    i++;
-                } else {
-                    inQuotes = !inQuotes;
-                }
-                continue;
-            }
-            if (ch == ',' && !inQuotes) {
-                values.add(current.toString());
-                current.setLength(0);
-                continue;
-            }
-            current.append(ch);
-        }
-        values.add(current.toString());
-        return values;
-    }
-
-    private String column(List<String> values, int index) {
-        if (values == null || index < 0 || index >= values.size()) {
-            return "";
-        }
-        return values.get(index) == null ? "" : values.get(index);
-    }
-
     private Map<String, List<String>> reverseLayout(Map<String, String> placeholderMappings) {
         Map<String, List<String>> fields = new TreeMap<>();
         for (Map.Entry<String, String> entry : placeholderMappings.entrySet()) {
@@ -469,30 +305,6 @@ public class TaxonomyVisualizationExporter {
         }
 
         return graphs;
-    }
-
-    private Document parseXml(Path file) throws IOException {
-        try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            return factory.newDocumentBuilder().parse(new InputSource(new StringReader(Files.readString(file, StandardCharsets.UTF_8))));
-        } catch (ParserConfigurationException | SAXException e) {
-            throw new IOException("Failed to parse presentation linkbase: " + file, e);
-        }
-    }
-
-    private String extractQName(String href) {
-        int hash = href.lastIndexOf('#');
-        if (hash >= 0 && hash < href.length() - 1) {
-            return href.substring(hash + 1);
-        }
-        return href;
     }
 
     private double parseOrder(String order) {
@@ -1138,19 +950,7 @@ public class TaxonomyVisualizationExporter {
     }
 
     private Document parseXmlText(String xml, String source) throws IOException {
-        try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            return factory.newDocumentBuilder().parse(new InputSource(new StringReader(xml)));
-        } catch (ParserConfigurationException | SAXException e) {
-            throw new IOException("Failed to parse external schema: " + source, e);
-        }
+        return TaxonomySource.parseXmlText(xml, "external schema: " + source);
     }
 
     private String inferSchemaLocationHint(String namespace) {
@@ -1303,7 +1103,7 @@ public class TaxonomyVisualizationExporter {
         if (fileName.startsWith("lab_") || fileName.contains("label")) {
             return "label";
         }
-        if (fileName.startsWith("ref_") || fileName.contains("reference")) {
+        if (ConceptReferenceLoader.isReferenceName(fileName)) {
             return "reference";
         }
         if (fileName.startsWith("dim_")) {
@@ -1320,29 +1120,6 @@ public class TaxonomyVisualizationExporter {
         String type = concept.type();
         int colon = type.indexOf(':');
         return colon >= 0 ? type.substring(colon + 1) : type;
-    }
-
-    private Path resolveTaxonomyBase(Path taxonomyRoot) {
-        List<Path> candidates = List.of(
-            taxonomyRoot,
-            taxonomyRoot.resolve("xbrl.efrag.org")
-                .resolve("taxonomy")
-                .resolve("esrs")
-                .resolve("2023-12-22"),
-            taxonomyRoot.resolve("xbrl.efrag.org")
-                .resolve("taxonomy")
-                .resolve("esrs")
-                .resolve("2026-08-30")
-        );
-
-        for (Path candidate : candidates) {
-            if (Files.exists(candidate.resolve("esrs_cor.xsd"))
-                || Files.exists(candidate.resolve("common").resolve("esrs_cor.xsd"))
-                || Files.exists(candidate.resolve("esrs.xsd"))) {
-                return candidate;
-            }
-        }
-        return candidates.get(1);
     }
 
     private String renderOverviewHtml(PresentationForest forest,
@@ -5984,13 +5761,6 @@ public class TaxonomyVisualizationExporter {
     private static boolean hasEnumeration(MappingEntry entry) {
         return (entry.enumerationDomain() != null && !entry.enumerationDomain().isBlank())
             || (entry.allowedValues() != null && !entry.allowedValues().isEmpty());
-    }
-
-    private static String normalizeConceptKey(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace(':', '_');
     }
 
     private static String toDisplayQName(String value) {
