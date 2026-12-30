@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import esrs_views
+import start_portal
 from reference_network import graph
 
 
@@ -18,6 +19,18 @@ class ViewTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         return path
+
+    def test_portal_only_links_existing_pages_and_skips_fallback_viewer(self):
+        self.write("2023-12-22/assurance/index.html", "Assurance")
+        self.write("2023-12-22/ixbrlviewer.js", "old script")
+        viewer = self.write("2023-12-22/report-interaktiv.html", "Viewer export fallback")
+        page = start_portal.generate(self.root)
+        html = page.read_text("utf8")
+        self.assertIn('href="2023-12-22/assurance/index.html#statements"', html)
+        self.assertNotIn('href="2026-08-30/', html)
+        self.assertNotIn('href="2023-12-22/report-interaktiv.html"', html)
+        viewer.write_text('<script src="ixbrlviewer.js"></script>', "utf8")
+        self.assertIn('href="2023-12-22/report-interaktiv.html"', start_portal.generate(self.root).read_text("utf8"))
 
     def test_graph_merges_local_fragments_but_preserves_external_targets(self):
         self.write("META-INF/catalog.xml", """

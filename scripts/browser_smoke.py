@@ -173,6 +173,27 @@ def check_export(page: Page, name: str) -> None:
     search.clear()
 
 
+def portal(page: Page, output: Path) -> None:
+    page.goto((output / "index.html").as_uri())
+    expect(page.locator("h1")).to_have_text("ESRS Startportal")
+    for href in page.locator("a").evaluate_all("links => links.map(a => a.getAttribute('href'))"):
+        if not (output / href.partition("#")[0]).is_file():
+            raise AssertionError(f"Missing portal target: {href}")
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.get_by_role("checkbox").check()
+    search = page.get_by_role("searchbox")
+    search.fill("draft referenznetz")
+    expect(page.locator("a:visible")).to_have_count(1)
+    expect(page.locator("a:visible")).to_have_attribute("href", "2026-08-30/taxonomy-reference-network.html")
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        raise AssertionError("Portal overflows mobile viewport")
+    search.fill("no-such-view")
+    expect(page.locator("#empty")).to_be_visible()
+    search.fill("")
+    expect(page.locator("#empty")).to_be_hidden()
+    page.set_viewport_size({"width": 1280, "height": 720})
+
+
 def java_views(page: Page, directory: Path) -> None:
     overview = (directory / "taxonomy-visualization.html").as_uri()
     page.goto(overview)
@@ -390,6 +411,7 @@ def main() -> int:
             elif args.reports_only:
                 strict_reports(page, output)
             else:
+                portal(page, output)
                 comparison(page, output / "comparison")
                 for date in ("2023-12-22", "2026-08-30"):
                     network(page, output / date)
@@ -409,7 +431,7 @@ def main() -> int:
     if args.reports_only:
         print("Offline Chromium passed: 2 inline reports, 2 viewers, 3 assurance centers")
         return 0
-    print(f"Offline Chromium passed: index, {len(VIEWS)} comparison views, "
+    print(f"Offline Chromium passed: start portal, index, {len(VIEWS)} comparison views, "
           f"2 networks, 2 overviews, 2 dashboards, {2 * len(JAVA_VIEWS)} Java views")
     return 0
 

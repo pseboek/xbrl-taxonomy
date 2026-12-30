@@ -100,6 +100,7 @@ jobs:
           }
       - name: Refresh comparison with generated sample facts
         run: python -B -m coverage run -a scripts/esrs_views.py
+      - run: python -B -m coverage run -a scripts/start_portal.py
       - run: python -B -m coverage run -a --concurrency=greenlet scripts/browser_smoke.py
       - name: Compare visual baselines
         id: screenshots
