@@ -240,8 +240,9 @@ jobs:
           java-version: "25"
           cache: maven
       - shell: pwsh
-        run: .\scripts\benchmark-pipeline.ps1 -Runs 1
+        run: .\scripts\benchmark-pipeline.ps1 -CheckLimits
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: pipeline-benchmark
           path: target/benchmarks/*/results.csv
