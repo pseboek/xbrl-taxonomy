@@ -27,6 +27,16 @@ Die technischen Standards für XBRL und Inline XBRL (iXBRL) werden von **XBRL In
 
 ## 2. Empfohlener Lernpfad (Top-Down-Ansatz)
 
+**Projektpraxis OIM:** Nach der Berichtserzeugung im Projektstamm
+`python -B scripts/assurance/export_oim.py output/2026-08-30/report-instance.xml`
+ausführen. Weitere XML-Instanzen können als zusätzliche Argumente folgen.
+Im Unterordner `oim` liegen xBRL-JSON, xBRL-CSV mit Metadaten und der offline
+nutzbare `report-oim.html` (OIM Data Explorer mit Text- und Einheitenfilter).
+Arelle prüft die XML-OIM-Kompatibilität und liest beide Formate offline zurück.
+Nur bei übereinstimmenden Fakten einschließlich Anzahl, Kontext, Wert und
+Genauigkeit werden Dateien veröffentlicht. Relative Taxonomiepfade beibehalten.
+Nach einem Fehler bleiben frühere Exporte gegebenenfalls bestehen.
+
 Für den Einstieg empfiehlt sich ein praxisorientierter Top-Down-Ansatz: Zuerst das Datenmodell an einem realen Bericht verstehen, bevor man in die XML-Spezifikationen einsteigt.
 
 1. **Grundkonzepte trennen (Tag 1–2):**
