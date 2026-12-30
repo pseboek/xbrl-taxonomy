@@ -3,6 +3,7 @@ branch = True
 source = scripts
 omit = */test_*.py
 relative_files = True
+patch = ${COVERAGE_PATCH-}
 
 [report]
 include_namespace_packages = True
