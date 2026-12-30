@@ -50,7 +50,7 @@ Folgende Artefakte muessen konsistent gepflegt werden:
 - `src/main/java/`: Java-25-Pipeline, Mapping, Faktbildung, Arelle-Adapter, Viewer und Visualisierungsexporter.
 - `mapping/`: profilbezogene Mappings, Domain-Imports, Layout-Mapping und Scopes.
 - `templates/`: Berichtsvorlage, Visualisierungstemplates und gemeinsame Assets.
-- `scripts/`: Taxonomievalidierung, Strict-Gate, Referenznetz, Vergleichsportal und Assurance.
+- `scripts/`: Taxonomievalidierung, Strict-Gate, [Pipeline-Benchmark](../scripts/benchmark-pipeline.ps1), Referenznetz, Vergleichsportal und Assurance.
 - `output/2023-12-22/`: Set-1-Artefakte.
 - `output/2026-08-30/`: Draft-Artefakte.
 - `output/comparison/`: zwölf profilübergreifende Offline-Ansichten.

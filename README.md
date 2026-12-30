@@ -314,6 +314,16 @@ mvn '-Dtest=IxbrlEmbeddingServiceTest#rendersLargeRepeatedFieldWithoutLosingOccu
 
 Der letzte Test rendert 10.000 synthetische Werte eines Felds und prüft alle 20.000 Auszeichnungen in Übersicht und Tabelle auf Reihenfolge, Kontextreferenz und Inhalt. Die 30 Sekunden für Rendering, XML-Parsing und Prüfung sind eine Abbruchgrenze für Regressionen, keine Laufzeitgarantie für vollständige Berichte oder Arelle.
 
+### Laufzeit und Speicher der Java-Pipeline
+
+```powershell
+pwsh -File .\scripts\benchmark-pipeline.ps1 -Runs 3 -Facts 10000
+```
+
+Der [Benchmark](scripts/benchmark-pipeline.ps1) startet unter Windows mit PowerShell 7 für Set 1 und Draft je Szenario und Wiederholung eine eigene JVM. `sample` verarbeitet die Beispieldaten, `views` erzeugt zusätzlich die Java-Ansichten. `load` schreibt die angegebene Anzahl Energieverbrauchswerte ohne Ansichten und prüft je Wert eine XBRL- und zwei Inline-Auszeichnungen. Die wiederholten Werte sind synthetische Lastdaten, kein einreichbarer Bericht.
+
+`target/benchmarks/<Lauf-ID>/results.csv` enthält pro JVM die Laufzeit inklusive Start in Millisekunden, den beobachteten Spitzenwert des physischen Prozessspeichers in Bytes (alle 50 ms abgefragt, nicht nur Java-Heap), Faktanzahlen und Berichtsgrößen. Maven, Testdatenerzeugung, nachträgliche XML-Prüfung, Arelle und Viewer-Plugin werden nicht mitgemessen. `mvn clean` entfernt die Messdaten. Die CI veröffentlicht einen Durchlauf als `pipeline-benchmark`. Nur vergleichbare Rechner und JDKs gegenüberstellen; es gibt keine maschinenabhängige Laufzeit- oder Speichergrenze.
+
 ## Release- und Operations-Checkliste
 
 Vor jedem Release oder produktionsnahen Snapshot gilt:
