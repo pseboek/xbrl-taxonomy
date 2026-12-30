@@ -5,6 +5,8 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -15,6 +17,7 @@ import org.esrs.pipeline.model.ReportingPeriod;
 import org.esrs.pipeline.xbrl.fact.XbrlFact;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -22,6 +25,24 @@ import org.xml.sax.InputSource;
 
 class IxbrlEmbeddingServiceTest {
     private static final String IX = "http://www.xbrl.org/2013/inlineXBRL";
+
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.SECONDS)
+    void rendersLargeRepeatedFieldWithoutLosingOccurrences() throws Exception {
+        int count = 10_000;
+        List<XbrlFact> facts = IntStream.range(0, count)
+            .mapToObj(i -> new XbrlFact("company.totalEnergyConsumption", "fact" + i, "esrs:Energy",
+                "context" + i, "u_MWh", Integer.toString(i), "0", true, false))
+            .toList();
+        Document document = render("Load test", "ID", facts);
+        NodeList values = document.getElementsByTagNameNS(IX, "nonFraction");
+        assertEquals(count * 2, values.getLength());
+        for (int i = 0; i < count * 2; i++) {
+            Element element = (Element) values.item(i);
+            assertEquals("context" + (i % count), element.getAttribute("contextRef"));
+            assertEquals(Integer.toString(i % count), element.getTextContent());
+        }
+    }
 
     @Test
     void preservesOccurrencesInOrderInBothLayoutAndTable() throws Exception {
