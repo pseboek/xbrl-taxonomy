@@ -273,6 +273,7 @@ Zentrale Projektdateien:
 Hinweise:
 
 - Das Mapping steuert Konzept, Typ, Zeitraum, Einheit und Dimensionen.
+- Eine Dimensionsachse darf je Fakt nur einmal vorkommen. Bei aktivierter Scope-Prüfung sind leere Scope-Objekte, unbekannte Schlüssel, ungültige Mindestzahlen und doppelte oder leere Feldnamen Fehler. Siehe [Scope-Schema](schemas/scope.schema.json).
 - Einheiten in Mapping und `unitOverride` müssen exakt einem Schlüssel im [Einheitenkatalog](src/main/java/org/esrs/pipeline/xbrl/unit/UnitCatalog.java) entsprechen. Unbekannte Einheiten brechen die Faktenerzeugung ab. Für dimensionslose Verhältnisse `ratio` verwenden.
 - Das Draft-Mapping deckt die direkt gegen die Revised-Taxonomie pruefbaren Felder des Draft-Beispielberichts ab.
   Nicht belegbare Set-1-Zuordnungen werden nicht automatisch uebernommen.
