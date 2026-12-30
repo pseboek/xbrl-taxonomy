@@ -11,6 +11,8 @@ Diese Referenzpipeline erzeugt aus Beispieldaten XBRL und Inline XBRL. Die HTML-
 
 ## Gemeinsames Startportal
 
+**Qualitätsdashboard:** `pwsh -File .\scripts\quality-dashboard.ps1` liest vorhandene Messungen unter `target` (JaCoCo, PIT und `coverage.xml`). Mit `-CheckReports` führt es zusätzlich die Browserprüfungen und den Arelle-Roundtrip aus; dafür sind die vollständigen lokalen Berichte und die aktivierte Testumgebung erforderlich. Danach `python -B scripts\start_portal.py` ausführen, um `output/quality.html` im Startportal zu verlinken. Lokale Messungen können aus unterschiedlichen Läufen stammen. Das CI-Artefakt `quality-dashboard` verwendet dagegen die Jobstatus und verfügbaren Berichte eines einzelnen Workflow-Laufs.
+
 `output/index.html` bündelt Set 1, Revised Draft und den Vergleich. Die Suche kombiniert Begriffe wie `Draft OIM`. Fehlende Ausgaben und Viewer-Ersatzdateien sind nicht anklickbar. Das Portal funktioniert offline und zeigt den Stand der letzten Erzeugung.
 
 ```powershell

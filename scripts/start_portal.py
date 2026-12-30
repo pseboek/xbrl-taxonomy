@@ -57,6 +57,7 @@ def generate(output: Path) -> Path:
         groups.append(f'<article><h2>{escape(profile)} <time>{date}</time></h2>{"".join(sections)}</article>')
 
     comparison = entry(output, "Alle Vergleichsansichten", "comparison/index.html")
+    comparison += entry(output, "Qualitätsdashboard", "quality.html", optional=True)
     for script in sorted((ROOT / "templates" / "esrs").glob("[0-9][0-9]-*.js")):
         title = script.read_text("utf8").split(" | ", 1)[0].removeprefix("// ")
         comparison += entry(output, title, f"comparison/taxonomy-{script.stem[3:]}.html")
