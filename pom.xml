@@ -279,7 +279,7 @@
                                 <param>org.esrs.pipeline.xbrl.fact.FactBuilderTest</param>
                             </targetTests>
                             <threads>2</threads>
-                            <mutationThreshold>80</mutationThreshold>
+                            <mutationThreshold>95</mutationThreshold>
                             <coverageThreshold>90</coverageThreshold>
                             <failWhenNoMutations>true</failWhenNoMutations>
                             <timestampedReports>false</timestampedReports>
