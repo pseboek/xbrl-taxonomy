@@ -20,11 +20,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 final class ExternalSchemaAnalysis {
+    private static final Logger LOG = LoggerFactory.getLogger(ExternalSchemaAnalysis.class);
     private static final HttpClient EXTERNAL_SCHEMA_CLIENT = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(3))
         .followRedirects(HttpClient.Redirect.NORMAL)
@@ -149,12 +152,12 @@ final class ExternalSchemaAnalysis {
                         // Only the type inventory substitutes the file URI for an absent namespace.
                         collectTypes(document, namespace.isBlank() ? file.toUri().toString() : namespace, file.toString());
                         collectSubstitutions(document, namespace, file.toString());
-                    } catch (IOException ignored) {
-                        // ignore malformed local schema files for the overview
+                    } catch (IOException e) {
+                        LOG.warn("Skipping local schema {} in visualization inventory: {}", file, e.getMessage());
                     }
                 }
-            } catch (IOException ignored) {
-                // ignore walk failures for the overview
+            } catch (IOException e) {
+                LOG.warn("Cannot scan local schemas in {} for visualization inventory: {}", taxonomyBase, e.getMessage());
             }
         }
 

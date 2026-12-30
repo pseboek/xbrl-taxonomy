@@ -18,6 +18,8 @@ Fuer eine schnelle visuelle Einordnung:
 
 ## Externe Schemas
 
+Die [Schemaanalyse](../src/main/java/org/esrs/pipeline/visualization/ExternalSchemaAnalysis.java) ermittelt die Referenzen und erstellt das Inventar für Typen, Importbeziehungen und Substitution Groups. Lokale XSD-Dateien werden dafür pro Analyse nur einmal eingelesen. Nicht lesbare lokale Schemas werden mit einer Warnung übersprungen. Die Verfügbarkeit externer Schemas kann das Inventar beeinflussen.
+
 Die Ansicht `taxonomy-visualization-external-schemas.html` ist eine tabellarische Analyse der referenzierten externen XBRL-Schemata. Die Substitution-Group-Tabelle zeigt Element, Zielgruppe, Typ, Namespace und Abstrakt-Status und kann nach Gruppe, Text und jeder Spalte gefiltert bzw. sortiert werden.
 
 ## Alphabetisches Verzeichnis
