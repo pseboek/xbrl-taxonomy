@@ -32,6 +32,13 @@ if (Test-Path -LiteralPath $java) {
 }
 if (Test-Path -LiteralPath $python) {
     $coverage = ([xml](Get-Content $python -Raw)).coverage
+    foreach ($kind in 'lines', 'branches') {
+        $covered = $coverage."$kind-covered"
+        $valid = $coverage."$kind-valid"
+        if ($covered -notmatch '^\d+$' -or $valid -notmatch '^\d+$' -or [int]$covered -gt [int]$valid) {
+            throw "Invalid ratio for Python ${kind}: $covered/$valid"
+        }
+    }
     $numbers['Python · Zeilen und Zweige'] = Ratio `
         ([int]$coverage.'lines-covered' + [int]$coverage.'branches-covered') `
         ([int]$coverage.'lines-valid' + [int]$coverage.'branches-valid')

@@ -285,6 +285,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-test.txt
 
+      - name: Check exact Arelle version matching
+        run: ./scripts/test-arelle-version.ps1
+      - name: Check local and CI dashboard results
+        run: ./scripts/test-quality-dashboard.ps1
       - name: Verify detached CMS signatures and reject changed content
         run: ./scripts/test-package-signature.ps1
       - name: Run strict production gate

@@ -33,13 +33,7 @@ if ([string]::IsNullOrWhiteSpace($LogFile)) {
 $logPath = [IO.Path]::GetFullPath($LogFile)
 New-Item -ItemType Directory -Force (Split-Path $logPath -Parent) | Out-Null
 
-$versionOutput = & $ArelleCmd --version 2>&1
-if ($LASTEXITCODE -ne 0) {
-    throw "Arelle version check failed for $ArelleCmd."
-}
-if ($versionOutput -notmatch [regex]::Escape($ArelleVersion)) {
-    throw "Expected Arelle $ArelleVersion, but command returned: $versionOutput"
-}
+& "$PSScriptRoot\assert-arelle-version.ps1" -Command $ArelleCmd -Expected $ArelleVersion
 
 Write-Host "Validating $entryPointPath with Arelle $ArelleVersion"
 # Compile formula rules without applying filing assertions to an empty instance.

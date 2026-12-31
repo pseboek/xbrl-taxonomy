@@ -33,11 +33,7 @@ if (-not (Test-ArelleCommand -Cmd $ArelleCmd)) {
     exit 2
 }
 
-$versionOutput = & $ArelleCmd --version 2>&1
-if ($LASTEXITCODE -ne 0 -or $versionOutput -notmatch [regex]::Escape($ArelleVersion)) {
-    Write-Error "Expected Arelle $ArelleVersion, but command returned: $versionOutput"
-    exit 2
-}
+& "$PSScriptRoot\assert-arelle-version.ps1" -Command $ArelleCmd -Expected $ArelleVersion
 
 $env:ARELLE_CMD = $ArelleCmd
 $env:ARELLE_VERSION = $ArelleVersion
