@@ -1,6 +1,6 @@
 # Checkliste und Statusbericht: XBRL/iXBRL Java-Umsetzung
 
-Stand: 2026-12-30
+Stand: 2026-12-31
 
 „Erfuellt“ bezeichnet eine vorhandene Implementierung oder Prüfung, nicht das Ergebnis eines bestimmten CI-Laufs. Für eine Freigabe die Ergebnisse zum konkreten Commit prüfen.
 
@@ -50,7 +50,7 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 
 | Deliverable | Status | Evidenz und Bemerkung |
 | --- | --- | --- |
-| Java-25-/Maven-Projekt | Erfuellt | `pom.xml`, Enforcer, Tests, Checkstyle, PMD, SpotBugs und JaCoCo (mindestens 90 % Zeilen und 75 % Zweige); PIT für Kontext- und Faktaufbau |
+| Java-25-/Maven-Projekt | Erfuellt | `pom.xml`, Enforcer, Tests, Checkstyle, PMD, SpotBugs und JaCoCo (mindestens 95 % Zeilen und 75 % Zweige); PIT für Kontext- und Faktaufbau |
 | Mapping-Registry und Domain-Imports | Erfuellt | `MappingRegistry` und `mapping/domains/` |
 | Mapping-Taxonomie-Validierung | Erfuellt | `MappingTaxonomyValidator` |
 | Mapping-Scope-Validierung | Erfuellt | `MappingScopeValidator` |
@@ -110,7 +110,7 @@ Die Checkliste gibt den Soll-/Ist-Stand für diese Bereiche wieder:
 | Interaktionen in den Offline-Ansichten | Teilweise automatisiert | `offline-views`: 76 Seiten einschließlich Startportal und aller 56 Java-Fachansichten; `strict-arelle-gate`: zwei iXBRL-Berichte, zwei Viewer, drei Assurance Center und vier Exportseiten |
 | Python-Assurance-Tests | Erfuellt | `python -B -m unittest discover -s scripts/assurance -v` |
 | Profiltrennung | Erfuellt | getrennte Inputs, Mappings, Scopes, Taxonomien und Output-Ordner |
-| Fachliche Vollständigkeit des Set-1-Mappings | Teilweise | Scope und Beispielmapping decken nicht die gesamte regulatorische Taxonomie ab |
+| Fachliche Vollständigkeit des Set-1-Mappings | Teilweise | Alle als Datenpunkt klassifizierten Konzepte haben technische Zuordnungen, aber nur ein Teil gehört zum Beispiel-Scope. |
 | Fachliche Vollständigkeit des Draft-Mappings | Teilweise | nur gegen die Taxonomie belegbare Felder des Draft-Beispiels |
 | Regulatorische oder fachliche Freigabe | Offen | technische Gates sind kein CSRD-, ESRS- oder ESEF-Freigabenachweis |
 
@@ -124,7 +124,10 @@ Der Workflow `.github/workflows/ci-xbrl-ixbrl-java.yml` enthält aktuell:
 4. strikten Arelle- und Viewer-Lauf für Set 1,
 5. strikten Arelle- und Viewer-Lauf für den Revised Draft,
 6. semantischen Vergleich der Berichte und Kontrolle der Faktenanzahl,
-7. JaCoCo- und Build-Status-Artefakte.
+7. PIT für Kontext- und Faktaufbau (95 % Mutation Score, 90 % Zeilen), Python-Coverage (93 % kombiniert, 90 % separat für `supplementary.py`),
+8. exakten Arelle-Versionsvergleich, Signaturtests, OIM-Abgleich, Report Packages und Extension-Prüfung,
+9. automatisierte WCAG-Prüfungen, 19 Screenshotvergleiche und Laufzeit-/Speichergrenzen,
+10. JaCoCo-, Build-Status- und Qualitätsdashboard-Artefakte. Das Dashboard fasst die Ergebnisse zusammen; es ersetzt keine Prüfung.
 
 Der strikte Viewer-Anteil ist damit nicht optional. Lokal kann weiterhin ein nicht-strikter
 Fallback erzeugt werden; `run-strict-production-gate.ps1` setzt
@@ -174,3 +177,30 @@ mvn "-Dtest=TypedContextTest" test
 arelleCmdLine --file target\chapter3\report.xbrl --workOffline --validate --utr --validationExitCode
 arelleCmdLine --file target\chapter3\report.xhtml --workOffline --validate --utr --validationExitCode
 ```
+
+## J. Abdeckung der Beispielprofile
+
+Stand 31.12.2026. Die Tabelle zählt **Konzepte**, keine Berichtspflichten. Je Zelle: **Datenpunkte / davon mit Mapping / davon im Projekt-Scope**. Ein Konzept kann über Präsentationsrollen oder Referenzen mehreren Standards zugeordnet sein. Die Gesamtzeile zählt jedes Konzept nur einmal.
+
+| Standard | Set 1 | Revised Draft |
+| --- | ---: | ---: |
+| ESRS 1 | 11 / 11 / 0 | 1 / 0 / 0 |
+| ESRS 2 | 277 / 277 / 7 | 116 / 1 / 1 |
+| E1 | 325 / 325 / 11 | 101 / 8 / 8 |
+| E2 | 126 / 126 / 3 | 19 / 0 / 0 |
+| E3 | 121 / 121 / 5 | 11 / 2 / 2 |
+| E4 | 206 / 206 / 5 | 13 / 0 / 0 |
+| E5 | 121 / 121 / 2 | 19 / 0 / 0 |
+| S1 | 293 / 293 / 11 | 78 / 1 / 1 |
+| S2 | 154 / 154 / 12 | 15 / 0 / 0 |
+| S3 | 154 / 154 / 14 | 17 / 0 / 0 |
+| S4 | 148 / 148 / 12 | 12 / 0 / 0 |
+| G1 | 128 / 128 / 5 | 25 / 1 / 1 |
+| Ohne Standardzuordnung | 0 / 0 / 0 | 17 / 0 / 0 |
+| **Gesamt** | **1.217 / 1.217 / 37** | **444 / 13 / 13** |
+
+Die [Vergleichsauswertung](../scripts/esrs_views.py) zählt nicht abstrakte `xbrli:item` als Datenpunkte. Zur Kontrolle `python -B scripts\esrs_views.py` ausführen und `output/comparison/taxonomy-report-coverage.html` nach Standard filtern. Für den Draft bleiben 431 Datenpunkte ohne Mapping. Ein fehlendes Mapping ist keine Aussage zur Wesentlichkeit.
+
+Auf **Feldebene** enthält Set 1 nach Imports 1.218 Zuordnungen. 38 Pflichtfelder beziehen sich auf 37 Konzepte. Alle 38 haben Beispielwerte und Layout-Platzhalter. Zwei weitere Felder zu Vorperiodenfehlern erscheinen nur in der vollständigen Faktentabelle. Beim Draft sind alle 13 Pflichtfelder im Beispiel und Layout enthalten. Der [Regressionstest](../scripts/test_schemas.py) prüft diese Beziehungen für beide Profile.
+
+Vor einer Scope-Erweiterung Anwendbarkeit und Quelle dokumentieren, Konzept, Datentyp, Einheit, Zeitraum und Dimensionen fachlich bestätigen und erst danach Mapping, Scope, Beispieldaten und gegebenenfalls Layout gemeinsam ändern. Anschließend Strict-Gate und Roundtrip erneut ausführen.
