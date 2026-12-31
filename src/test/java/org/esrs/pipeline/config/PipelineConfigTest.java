@@ -13,6 +13,16 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PipelineConfigTest {
     @Test
+    void rejectsMisspelledFlagsInsteadOfDisablingChecks() {
+        for (String flag : new String[] {"FAIL_ON_VALIDATION_ISSUES", "ENFORCE_MAPPING_SCOPE",
+                "REQUIRE_VIEWER_PLUGIN", "SKIP_ARELLE", "SKIP_TAXONOMY_VISUALIZATION"}) {
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> PipelineConfig.load(Path.of("."), Map.of(flag, "ture")));
+            assertTrue(error.getMessage().contains(flag));
+        }
+    }
+
+    @Test
     void shouldRejectUnknownProfileBeforeChoosingPaths() {
         for (String profile : new String[] {"darft", ""}) {
             IllegalArgumentException error = assertThrows(IllegalArgumentException.class,

@@ -231,6 +231,13 @@ class TaxonomyVisualizationAnalysisTest {
     }
 
     @Test
+    void misspelledCommandDoesNotStartAReportRun() {
+        var error = assertThrows(IllegalArgumentException.class,
+            () -> EsrsPipelineApplication.main(new String[] {"visualiztions"}));
+        assertTrue(error.getMessage().contains("visualiztions"));
+    }
+
+    @Test
     void visualizationCommandRejectsMissingPaths() {
         var error = assertThrows(IllegalArgumentException.class,
             () -> EsrsPipelineApplication.main(new String[] {"visualizations"}));

@@ -236,7 +236,7 @@ class FactBuilderTest {
     }
 
     @Test
-    void shouldRejectPeriodMismatch() throws Exception {
+    void acceptsGlobalInstantWhenDurationMappingHasAnAssignedContext() throws Exception {
         ReportEnvelope instantEnvelope = new ReportEnvelope(
             new ReportingEntity("scheme", "id", "entity"),
             new ReportingPeriod(LocalDate.parse("2025-12-31"), LocalDate.parse("2025-12-31"), true),
@@ -251,6 +251,7 @@ class FactBuilderTest {
             Map.of("company.totalEnergyConsumption#1", "c1")
         );
         assertEquals(1, result.facts().size());
+        assertEquals("c1", result.facts().getFirst().contextRef());
     }
 
     @Test

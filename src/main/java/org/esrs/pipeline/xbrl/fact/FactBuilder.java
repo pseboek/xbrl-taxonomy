@@ -38,7 +38,6 @@ public class FactBuilder {
         int seq = 1;
         for (DisclosureFact sourceFact : envelope.facts()) {
             MappingEntry entry = mappingRegistry.getRequired(sourceFact.field());
-            validatePeriod(entry, sourceFact.field());
             validateDimensions(entry, sourceFact);
             String normalized = normalizeValue(entry, sourceFact.value(), esrsNamespace);
             String occurrence = sourceFact.field() + "#" + seq;
@@ -88,18 +87,6 @@ public class FactBuilder {
         }
         UnitCatalog.resolve(unit);
         return UnitCatalog.sanitizeUnitRef(unit);
-    }
-
-    private void validatePeriod(MappingEntry entry, String field) {
-        if (entry.period() == null || entry.period().isBlank()) {
-            return;
-        }
-
-        boolean mappingInstant = "instant".equalsIgnoreCase(entry.period());
-        boolean mappingDuration = "duration".equalsIgnoreCase(entry.period());
-        if (!mappingInstant && !mappingDuration) {
-            throw new IllegalArgumentException("Unsupported period type in mapping for field " + field + ": " + entry.period());
-        }
     }
 
     private void validateDimensions(MappingEntry entry, DisclosureFact sourceFact) {
@@ -202,9 +189,6 @@ public class FactBuilder {
     }
 
     private String canonicalizeEnumerationValue(String value, String esrsNamespace) {
-        if (value == null || value.isBlank()) {
-            return value;
-        }
         String trimmed = value.trim();
         if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
             return trimmed;

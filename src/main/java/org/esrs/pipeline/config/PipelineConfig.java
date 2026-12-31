@@ -96,10 +96,6 @@ public record PipelineConfig(
             throw new IllegalArgumentException("IXBRL_VIEWER_PLUGIN must be configured when REQUIRE_VIEWER_PLUGIN=true.");
         }
 
-        if (failOnValidationIssues && !skipArelle && (arelleCommand == null || arelleCommand.isBlank())) {
-            throw new IllegalArgumentException("FAIL_ON_VALIDATION_ISSUES requires a valid ARELLE_CMD when Arelle is enabled.");
-        }
-
         if (root == null || !root.toFile().exists()) {
             throw new IllegalArgumentException("Root path does not exist: " + root);
         }
@@ -138,7 +134,13 @@ public record PipelineConfig(
 
     private static boolean getBoolean(Properties defaults, Map<String, String> env, String key, String envName) {
         String value = get(defaults, env, key, envName);
-        return value != null && !value.isBlank() && Boolean.parseBoolean(value);
+        if (value == null || value.isBlank() || "false".equalsIgnoreCase(value)) {
+            return false;
+        }
+        if ("true".equalsIgnoreCase(value)) {
+            return true;
+        }
+        throw new IllegalArgumentException(envName + " must be true or false, got: " + value);
     }
 
     private static String resolveArelleCommand(Path root,

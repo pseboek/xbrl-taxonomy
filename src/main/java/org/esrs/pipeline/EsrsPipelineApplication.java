@@ -14,7 +14,11 @@ public final class EsrsPipelineApplication {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0 && "visualizations".equalsIgnoreCase(args[0])) {
+        if (args.length > 0) {
+            if (!"visualizations".equalsIgnoreCase(args[0])) {
+                throw new IllegalArgumentException("Unknown command: " + args[0]
+                    + ". Use visualizations or omit arguments to generate reports.");
+            }
             TaxonomyVisualizationApplication.main(java.util.Arrays.copyOfRange(args, 1, args.length));
             return;
         }
@@ -46,7 +50,9 @@ public final class EsrsPipelineApplication {
         LOG.info("iXBRL: {}", result.ixbrlPath());
         LOG.info("Viewer: {}", result.interactiveHtmlPath());
         LOG.info("Viewer fallback used: {}", result.viewerFallbackUsed());
-        LOG.info("Taxonomy visualization: {}", config.outputDir().resolve("taxonomy-visualization.html"));
+        if (!config.skipTaxonomyVisualization()) {
+            LOG.info("Taxonomy visualization: {}", config.outputDir().resolve("taxonomy-visualization.html"));
+        }
         result.validationIssues().forEach(issue ->
             LOG.info("{} {} - {}", issue.severity(), issue.code(), issue.message())
         );
