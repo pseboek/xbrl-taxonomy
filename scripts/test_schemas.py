@@ -6,6 +6,8 @@ import unittest
 
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 
+from esrs_views import read_fields
+
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = {
@@ -40,6 +42,18 @@ class SchemaTests(unittest.TestCase):
                 for path in paths:
                     with self.subTest(path=path.relative_to(ROOT)):
                         self.validators[name].validate(load(path))
+
+    def test_sample_reports_cover_their_project_scopes(self):
+        layout = set(load(ROOT / "mapping/report-layout-map.json")["placeholders"].values())
+        for date, scope_name, suffix in (("2023-12-22", "full", ""), ("2026-08-30", "draft", "-draft")):
+            with self.subTest(date=date):
+                scope = load(ROOT / f"mapping/scopes/esrs-{scope_name}-scope.json")
+                mapped = read_fields(ROOT / f"mapping/map-esrs-{date}.json").keys()
+                report = load(ROOT / f"src/main/resources/testdata/fictive-esrs-input{suffix}.json")
+                supplied = {fact["field"] for fact in report["facts"] if str(fact["value"]).strip()}
+                self.assertFalse(set(scope["requiredFields"]) - supplied)
+                self.assertFalse(supplied - mapped)
+                self.assertFalse(set(scope["requiredTemplateFields"]) - (layout & supplied))
 
     def test_import_graph(self):
         def visit(path, ancestors):

@@ -2,7 +2,8 @@
 
 ## Integration der ESRS-XBRL-/iXBRL-Berichtserzeugung in ein Java-Projekt
 
-**Stand der Bestandsaufnahme:** 13. Dezember 2026  
+**Bestandsaufnahme:** 13. Dezember 2026, abgeglichen am 31. Dezember 2026
+
 **Ausgangsprojekt:** [xbrl-taxonomy](../../README.md)
 **Zielgruppe:** Coding-KI und verantwortliche Softwareentwickler  
 **Zweck:** Umsetzungsanleitung, keine Behauptung, dass die beschriebenen Änderungen bereits implementiert sind.
@@ -67,8 +68,7 @@ Die aktuelle Konfiguration verwendet standardmäßig `SKIP_ARELLE=true`. Ein Sch
 ### 3.1 Datenfluss
 
 ```text
-JSON-Datei
-  -> ApiIngestionService
+JSON-Datei -> ApiIngestionService oder Java-Fachobjekt -> ReportAdapter
   -> ReportEnvelope: Unternehmen, Zeitraum, Faktenliste
   -> MappingRegistry + Mapping-/Taxonomieprüfung
   -> ContextBuilder + FactBuilder
@@ -105,17 +105,17 @@ Alle folgenden Pfade sind **relativ zum Ausgangsprojekt**, sofern nicht anders a
 
 ### 3.3 Beobachtete Einschränkungen und Risiken
 
-1. **Eingang:** Der öffentliche Orchestrator lädt aktuell eine JSON-Datei. Ein verschachteltes Java-Objekt kann noch nicht direkt über diese Einstiegsschnittstelle übergeben werden.
+1. **Eingang:** Neben JSON unterstützt [ReportGenerator](../../src/main/java/org/esrs/pipeline/api/ReportGenerator.java) `generate(ReportEnvelope)` und `generate(source, adapter)`. Für verschachtelte Fachobjekte die Zuordnung mit [ReportAdapter](../../src/main/java/org/esrs/pipeline/api/ReportAdapter.java) im Zielprojekt implementieren.
 2. **Dateiorientierung:** Template, Layout-Mapping, Mapping und Ausgaben sind derzeit überwiegend über `Path` angebunden. Ein JAR allein enthält nicht automatisch alle externen Ressourcen.
-3. **Taxonomieversion:** `XbrlInstanceWriter` und Template enthalten ESRS-Namespaces der Version 2023-12-22. Der Orchestrator wählt den Schema-Pfad aus festen Kandidaten; daraus folgt keine generelle Mehrversionsfähigkeit. Namespace, `schemaRef`, Mapping und tatsächlich verwendeter Einstiegspunkt müssen zusammenpassen.
+3. **Taxonomieversion:** Der Orchestrator ermittelt den Namespace aus dem Einstiegsschema für Set 1 oder Draft. Für weitere Profile müssen Namespace, `schemaRef`, Mapping und tatsächlich verwendeter Einstiegspunkt zusammenpassen.
 4. **iXBRL-Platzhalter:** Pro Feld erscheinen alle Vorkommen in Eingabereihenfolge. Eine gezielte Auswahl nach Dimension oder Periode ist im einzelnen Platzhalter nicht vorgesehen.
-5. **Kontexte:** `ReportEnvelope` enthält einen globalen Zeitraum. `ContextBuilder` nutzt diesen Zeitraum und das im Mapping definierte Instant-/Duration-Verhalten. Unterschiedliche Vergleichsperioden je Fakt sind damit nicht ohne Erweiterung ausdrückbar. Die vorhandene Dimensionsprüfung vergleicht die definierten und gelieferten Dimensionen exakt; flexible Dimensionskombinationen nicht voraussetzen.
+5. **Kontexte:** Ohne eigene Periode gilt der Berichtszeitraum mit dem im Mapping definierten Periodentyp. Ein Fakt kann eine Vergleichsperiode angeben; deren Typ muss zum Mapping passen. Explizite und typisierte Dimensionen im Adapter berücksichtigen.
 6. **Units:** `UnitCatalog.resolve` lehnt unbekannte Einheiten ab. Neue Schlüssel müssen fachlich geprüft und explizit registriert werden.
-7. **Escaping:** `IxbrlTemplateRenderer` ersetzt Metadaten direkt im XHTML-String; `IxbrlEmbeddingService` baut Inline-Fakten teils per String-Konkatenation. Dynamische Text- und Attributwerte müssen kontextgerecht escaped und auf unzulässige XML-Zeichen geprüft werden.
+7. **Escaping:** Renderer und Embedding verwenden `XmlText`. Bei zusätzlichen Platzhaltern dieselben Hilfsfunktionen für dynamische Text- und Attributwerte verwenden.
 8. **Template-Annahmen:** Der Header wird durch Suche nach exakt `<body>` eingefügt. Ein Template mit Attributen am Body kann diese Annahme verletzen. Platzhalterprüfung und XML-/XHTML-Struktur müssen robust sein.
 9. **Fehlende Fakten:** Ein nicht gefundener gemappter Platzhalter wird aktuell zu `N/A`. Ob dies zulässig ist, ist fachlich zu entscheiden; Pflichtangaben dürfen nicht stillschweigend verschwinden.
 10. **Viewer-Fallback:** Bei fehlgeschlagenem Export wird eine Ersatz-HTML-Datei geschrieben. Sie ist kein interaktiver Viewer. Bei `SKIP_ARELLE=true` entsteht ebenfalls nur ein Stub.
-11. **Assets:** Das Template verweist relativ auf `assets/report.css` und `assets/report.js`. Die Berichtserzeugung muss die Dateien für das gewählte Ausgabepaket zuverlässig bereitstellen; nicht allein auf eine bestehende lokale Ordnerstruktur vertrauen.
+11. **Assets:** Der Renderer kopiert `assets/report.css` und `assets/report.js` in die Ausgabe. Beim Weitergeben relative Pfade erhalten.
 12. **Skalierung:** Das Embedding arbeitet mit vollständigen Strings und mehrfachen Ersetzungen. Große Berichte können erhöhten Speicherverbrauch verursachen; mit repräsentativen Daten messen, bevor Optimierungen zugesagt werden.
 
 Diese Punkte sind Prüf- und gegebenenfalls Umsetzungsaufgaben, keine Aussage, dass jede Erweiterung des Standards bereits unterstützt wird.
@@ -214,7 +214,7 @@ Dokumentierte Ausgangsbasis mit bekannten Fehlern, Zielversionen und Liste der t
 
 1. Abhängigkeitsgraph vom Orchestrator bis zum Writer/Renderer prüfen; benötigte Klassen als bestehendes oder neues Modul bereitstellen.
 2. Maven-/Gradle-Abhängigkeiten im Zielprojekt sauber einbinden. Logging-Backend nicht unnötig erzwingen, falls das Zielprojekt bereits eines bereitstellt.
-3. Bestehende JSON-Einstiegsschnittstelle erhalten. Eine gemeinsame Verarbeitungsfunktion schaffen, die ein bereits aufgebautes `ReportEnvelope` verarbeitet; JSON-Aufnahme und Objektadapter nutzen denselben Kern.
+3. Bestehende JSON-Einstiegsschnittstelle erhalten. Für den Objektadapter den vorhandenen gemeinsamen Verarbeitungskern über `ReportGenerator` nutzen.
 4. Konfiguration für Taxonomie, Mapping, Template, Layout-Mapping, Assets, Ausgabeort und gegebenenfalls Arelle/Plugin explizit übergeben. Relative Pfade und Arbeitsverzeichnis nicht stillschweigend voraussetzen.
 5. Alle Mapping-Imports mitliefern und ihre Auflösung im gewählten Bereitstellungsmodell prüfen. Bei Classpath-Verwendung Importauflösung gezielt implementieren oder Dateien kontrolliert extern bereitstellen.
 6. Schreibrechte, Dateinamen und Ablage festlegen. Pro Lauf einen isolierten Ausgabeort vorsehen; niemals veraltete Ausgaben eines vorherigen Laufs als neues Ergebnis werten.

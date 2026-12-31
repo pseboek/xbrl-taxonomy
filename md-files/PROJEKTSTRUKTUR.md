@@ -1,6 +1,6 @@
 # Projektstruktur-Analyse
 
-Stand: 2026-12-20
+Stand: 2026-12-31
 
 Diese Analyse beschreibt das historische und technische Set-1-Inventar. Deren Paketroot
 ist `specifications/ESRS Set 1 XBRL Taxonomy/`; relative Angaben wie `META-INF/` und
@@ -36,6 +36,8 @@ Für eine schnelle Orientierung über die vorhandenen Markdown-Dokumente:
 - `EXTERNE_SCHEMA_ANALYSEN.md`: Analyse externer XBRL-/XSD-Schemata.
 - `REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md`: konsolidiertes Draft-Paket und aktiver Parallelbetrieb.
 - `XHTML_STRUKTUR.md`: tatsächlich vorhandenes Template und erzeugte iXBRL-Struktur.
+- [Java-Integration](esrs_taxo_assessment/Einschaetzung_Integration_XBRL_iXBRL.md): Einbindung in ein Zielprojekt und benötigte Ressourcen.
+- [XBRL-Kapitel](xbrl/): Grundlagen, Taxonomien, Inline-Markup, OIM und Beispiele.
 
 Die vorhandene Berichtsvorlage wird als versionierte Basis fuer beide Profile verwendet.
 Folgende Artefakte muessen konsistent gepflegt werden:
@@ -48,14 +50,26 @@ Folgende Artefakte muessen konsistent gepflegt werden:
 ## Aktueller Repository-Rahmen außerhalb des Set-1-Pakets
 
 - `src/main/java/`: Java-25-Pipeline, Mapping, Faktbildung, Arelle-Adapter, Viewer und Visualisierungsexporter.
+- [Java-API](../src/main/java/org/esrs/pipeline/api/): Berichte aus `ReportEnvelope` oder aus Fachobjekten über `ReportAdapter` erzeugen.
+- [Schemas](../schemas/): JSON-Verträge für Eingaben, Mappings, Layout, Scopes und Assurance.
 - `mapping/`: profilbezogene Mappings, Domain-Imports, Layout-Mapping und Scopes.
 - `templates/`: Berichtsvorlage, Visualisierungstemplates und gemeinsame Assets.
 - `scripts/`: Taxonomievalidierung, Strict-Gate, [Pipeline-Benchmark](../scripts/benchmark-pipeline.ps1), Referenznetz, Vergleichsportal und Assurance.
+- [Ausgaben](../output/README.md): gemeinsames Startportal, optionales Qualitätsdashboard und je Profil OIM- und Report-Package-Exporte.
 - `output/2023-12-22/`: Set-1-Artefakte.
 - `output/2026-08-30/`: Draft-Artefakte.
 - `output/comparison/`: zwölf profilübergreifende Offline-Ansichten.
 - `output/<datum>/assurance/`: Assurance Center, Verlauf und Nachweise.
 - `.github/workflows/ci-xbrl-ixbrl-java.yml`: Java-, Python-, Taxonomie-, Arelle- und Viewer-Gates.
+
+## Architektur der Berichtserzeugung
+
+1. **Einstieg:** Die CLI lädt Profil und Pfade aus [PipelineConfig](../src/main/java/org/esrs/pipeline/config/PipelineConfig.java). Der Berichtslauf liest JSON. Die [Java-API](../src/main/java/org/esrs/pipeline/api/ReportGenerator.java) akzeptiert alternativ ein `ReportEnvelope` oder ein Fachobjekt mit Adapter. Beide Wege treffen sich im [Orchestrator](../src/main/java/org/esrs/pipeline/orchestration/ReportingPipelineOrchestrator.java).
+2. **Verträge:** Die [MappingRegistry](../src/main/java/org/esrs/pipeline/mapping/MappingRegistry.java) lädt relative Imports vor lokalen Zuordnungen. JSON-Schemas prüfen die Struktur. Projekt-Scope, Taxonomie und Dimensionen werden gesondert geprüft. Die fachliche Auswahl der Angaben bleibt Aufgabe des Berichtserstellers.
+3. **Gemeinsame Fakten:** Kontext- und Faktaufbau liefern die Basis für XML-Instanz und Inline-Bericht. Die Übersicht kann Tabellenfakten wiederholen. Deshalb vergleicht der [Roundtrip](../scripts/assurance/check_roundtrip.py) die fachlichen Merkmale und Werte, nicht nur die Anzahl der Tags.
+4. **Externe Prozesse:** Arelle validiert die beiden Formate. Das Viewer-Plugin erzeugt die interaktive Fassung. Nur ein erfolgreicher Strict-Lauf verlangt beides; ein erfolgreicher Schnelllauf belegt keine Validierung.
+5. **Ansichten:** Der [Java-Exporter](../src/main/java/org/esrs/pipeline/visualization/TaxonomyVisualizationExporter.java) kombiniert Taxonomiedaten mit `hypercube-3d.html` und `dependency-graph.js` aus den [Visualisierungsressourcen](../src/main/resources/org/esrs/pipeline/visualization/). Maven kopiert beide Ressourcen in den Klassenpfad. Der Export bindet sie in die HTML-Seiten ein. Die 3D-Ansicht benötigt daneben `three.min.js`.
+6. **Auswertung:** Python liest die Pakete und Berichtsausgaben für Referenznetz, Vergleich und Assurance. Die Navigation erkennt optionale Seiten beim Erzeugen. Nach Änderungen erst die Fachseiten, dann die Java-Navigation und zuletzt das Startportal aktualisieren.
 
 ## Beobachtete Struktur
 

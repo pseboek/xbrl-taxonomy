@@ -1,6 +1,6 @@
 # Anleitung: Start, Maven, Tests und Template-HTML
 
-Stand: 2026-12-20
+Stand: 2026-12-31
 
 Für beide Profile, Python-Auswertungen und den aktuellen Gesamtaufruf siehe [Schnellstart](../README.md).
 
@@ -115,7 +115,26 @@ Hinweis:
   - REQUIRE_VIEWER_PLUGIN=true
 - Ohne verfuegbares Arelle + iXBRL-Viewer-Plugin bricht das Strict-Gate absichtlich mit Fehler ab. Die separate Taxonomiepruefung braucht kein Viewer-Plugin.
 
+## Betriebsdiagnose
+
+Vor einem neuen Lauf vorhandene Berichte und Logs sichern. Für parallele Prozesse getrennte `PIPELINE_OUTPUT_DIR` verwenden. Vergleich und Startportal erwarten die Standardordner.
+
+| Symptom | Prüfung und Maßnahme |
+| --- | --- |
+| Falsches Profil oder unerwartete Pfade | `Get-ChildItem Env:PIPELINE_*` lokal prüfen. Einzelpfade haben Vorrang. Für einen unabhängigen Lauf eine frische Sitzung verwenden. |
+| Arelle-Version weicht ab | `Get-Command arelleCmdLine` und `arelleCmdLine --version` prüfen. Im Strict-Skript `-ArelleCmd` und `-ArelleVersion` explizit setzen. |
+| Offline-Validierung scheitert | Im betreffenden Datumsordner beide `arelle-*.log` auf nicht auflösbare Taxonomien oder Unit Registry prüfen. Benötigte Ressourcen im verwendeten Cache bereitstellen, nicht die Validierung deaktivieren. |
+| Viewer ist eine Ersatzseite | `SKIP_ARELLE`, `IXBRL_VIEWER_PLUGIN` und die aktive Python-Umgebung prüfen. Nach dem Strict-Lauf `report-interaktiv.html`, `ixbrlviewer.js` und `assets` gemeinsam weitergeben. |
+| 3D- oder Graph-Ressource fehlt | `mvn compile` im Projektstamm ausführen. Bei leerer 3D-Ansicht zusätzlich `three.min.js` im Ausgabeordner prüfen. |
+| Dashboard zeigt „Nicht geprüft“ | Lokale Messdateien sind keine Jobstatus. Erst Tests ausführen, dann das Dashboard erzeugen. `-CheckReports` benötigt beide vollständigen Berichte. |
+
+Nach Fehlern zuerst die Ursache beheben, dann beide Profile erneut prüfen. Für einen Freigabenachweis Commit, Profil, Toolversionen, Logs und Ergebnisse desselben Laufs zusammen archivieren. Frühere HTML-Dateien sind kein Beleg für den aktuellen Lauf.
+
 ## 5. Maven-Kurzreferenz
+
+`mvn test` führt die schnellen Java-Tests aus. `mvn -B verify` ergänzt JaCoCo, Checkstyle, PMD und SpotBugs. Der Mutationstest ist separat: `mvn -B -ntp -Ppitest test-compile pitest:mutationCoverage`.
+
+Für die [gesamte Testfolge](../README.md#build--und-testbefehle) auch Python, PowerShell und die Browserprüfungen berücksichtigen. `pwsh -File .\scripts\quality-dashboard.ps1` liest vorhandene Messungen, führt aber ohne `-CheckReports` keine neuen Prüfungen aus.
 
 Haefig genutzte Befehle:
 

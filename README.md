@@ -9,6 +9,8 @@ Diese Referenzpipeline erzeugt aus Beispieldaten XBRL und Inline XBRL. Die HTML-
 | `set1` (Standard) | ESRS Set 1 | `output/2023-12-22/` |
 | `draft` | [Revised ESRS Draft, September 2026](md-files/REVISED_ESRS_TAXONOMY_PROJEKTUEBERBLICK.md) | `output/2026-08-30/` |
 
+**Entwicklung und Betrieb:** [Architektur und Datenfluss](md-files/PROJEKTSTRUKTUR.md#architektur-der-berichtserzeugung) · [Betrieb und Fehlerdiagnose](md-files/ANLEITUNG_START_MAVEN_TESTS_TEMPLATE.md#betriebsdiagnose) · [ESRS-Abdeckung je Standard](md-files/CHECKLISTE_STATUS_XBRL_IXBRL_JAVA.md#j-abdeckung-der-beispielprofile)
+
 ## Gemeinsames Startportal
 
 **Qualitätsdashboard:** `pwsh -File .\scripts\quality-dashboard.ps1` liest vorhandene Messungen unter `target` (JaCoCo, PIT und `coverage.xml`). Mit `-CheckReports` führt es zusätzlich die Browserprüfungen und den Arelle-Roundtrip aus; dafür sind die vollständigen lokalen Berichte und die aktivierte Testumgebung erforderlich. Danach `python -B scripts\start_portal.py` ausführen, um `output/quality.html` im Startportal zu verlinken. Lokale Messungen können aus unterschiedlichen Läufen stammen. Das CI-Artefakt `quality-dashboard` verwendet dagegen die Jobstatus und verfügbaren Berichte eines einzelnen Workflow-Laufs.
@@ -71,7 +73,7 @@ foreach ($script in "reference_network.py", "esrs_views.py", "assurance\run.py")
 
 ### 3. Java-Ansichten und Verknüpfungen aktualisieren
 
-Diese Befehle funktionieren auch separat, ohne Berichte, Logs oder Assurance-Historien neu zu schreiben. Nach Änderungen an Java zuerst kompilieren. Bei Set 1 sind die inneren einfachen Anführungszeichen wegen der Leerzeichen wichtig.
+Diese Befehle funktionieren auch separat, ohne Berichte, Logs oder Assurance-Historien neu zu schreiben. Ohne Argumente startet der Berichtslauf; der einzige Unterbefehl ist `visualizations`. Unbekannte Befehle brechen vor dem Schreiben ab. Nach Änderungen an Java oder Klassenpfadvorlagen zuerst kompilieren. Bei Set 1 sind die inneren einfachen Anführungszeichen wegen der Leerzeichen wichtig.
 
 ```powershell
 mvn -B compile
@@ -309,6 +311,10 @@ Die [Standardwerte](src/main/resources/pipeline-defaults.properties) gelten ohne
 - `ARELLE_LOG_FORMAT`: Standardformat empfohlen. Der Java-Parser erwartet die englische Abschlussmeldung `[info] validated in … secs`. Fehlende, übersprungene oder nicht erkennbare Validierung gilt als Fehler.
 - `ARELLE_INTERNET_CONNECTIVITY`: Optionaler Arelle-Modus, z. B. `offline` fuer reine Cache-Aufloesung ohne Netzwerkzugriff. Die Java-Berichtsvalidierung aktiviert auch die Einheitenprüfung (`--utr`); die Units Registry muss offline verfügbar sein.
 
+Für die fünf Java-Schalter `SKIP_ARELLE`, `FAIL_ON_VALIDATION_ISSUES`, `REQUIRE_VIEWER_PLUGIN`, `ENFORCE_MAPPING_SCOPE` und `SKIP_TAXONOMY_VISUALIZATION` gelten `true` und `false` unabhängig von Groß-/Kleinschreibung. Leere oder nur aus Leerraum bestehende Werte bedeuten weiterhin `false`. Andere Werte brechen den Start ab. Für den Standardwert die Variable entfernen.
+
+Das Strict-Gate und die Taxonomieprüfung vergleichen die von der CLI gemeldete Arelle-Version exakt mit der angeforderten Version. `2.48.10` erfüllt daher nicht die Anforderung `2.48.1`.
+
 ## Daten, Mapping, Templates
 
 Zentrale Projektdateien:
@@ -340,13 +346,15 @@ Hinweise:
 
 ```powershell
 mvn -B verify
+pwsh -File .\scripts\test-arelle-version.ps1
+pwsh -File .\scripts\test-quality-dashboard.ps1
 python -m pip install -r requirements-test.txt
 python -B -Werror scripts\check_docs.py
 python -B -m unittest discover -s scripts
 python -B -m unittest discover -s scripts\assurance
 ```
 
-`verify` prüft Java einschließlich Tests, Coverage und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich die Taxonomie-Einstiegspunkte für Set 1 (`esrs_all.xsd`) und Draft (`esrs.xsd`) sowie beide Berichtsprofile mit Arelle. Die Paketprüfung validiert Formula-Regeln, ohne sie auf einen leeren Bericht anzuwenden. Der separate Job `assurance-tests` führt die Python-Tests mit Python 3.12, Arelle und `tinycss2` aus. Externe ESEF-Referenzdaten sind nicht Bestandteil dieser Tests.
+`verify` prüft Java einschließlich Tests, JaCoCo (mindestens 95 % Zeilen und 75 % Zweige) und statischer Analyse. Der [CI-Workflow](.github/workflows/ci-xbrl-ixbrl-java.yml) prüft zusätzlich die Taxonomie-Einstiegspunkte für Set 1 (`esrs_all.xsd`) und Draft (`esrs.xsd`) sowie beide Berichtsprofile mit Arelle. Die Paketprüfung validiert Formula-Regeln, ohne sie auf einen leeren Bericht anzuwenden. Der separate Job `assurance-tests` führt die Python-Tests mit Python 3.12, Arelle und `tinycss2` aus. Externe ESEF-Referenzdaten sind nicht Bestandteil dieser Tests.
 
 Der CI-Job `python-coverage` kombiniert die Messungen aus Dokumentationsprüfung, Unit-Tests, Offline-Ansichten, Roundtrip und synthetischer Assurance. Die gemeinsame Anweisungs- und Zweigabdeckung der Python-Skripte muss mindestens 93 % erreichen. Das Artefakt `python-coverage` wird vor der Schwellenprüfung hochgeladen. Es enthält `coverage.xml` und einen HTML-Bericht. Zum Anzeigen das gesamte Archiv entpacken und `coverage-html/index.html` öffnen. Ein Klick auf ein Modul zeigt die nicht ausgeführten Zeilen und Zweige.
 
@@ -398,9 +406,9 @@ Die CI verwendet `-CheckLimits` (drei Läufe, 10.000 Lastfakten) und veröffentl
 Vor jedem Release oder produktionsnahen Snapshot gilt:
 
 1. `mvn clean verify`
-2. Strict-Gate ausfuehren: `./scripts/run-strict-production-gate.ps1 -ArelleVersion "2.48.1"`
-3. Arelle-Validierung separat pruefen und Ergebnis dokumentieren
-4. Viewer-Plugin-Check durchfuehren (`REQUIRE_VIEWER_PLUGIN=true`)
+2. [Beide Profile](#beide-profile-mit-allen-ansichten-erzeugen) im Strict-Modus erzeugen, einschließlich Viewer-Plugin.
+3. Beide Taxonomie-Einstiegspunkte separat validieren und `python -B scripts\assurance\check_roundtrip.py` ausführen.
+4. [CI-Prüfungen](#build--und-testbefehle) für denselben Commit kontrollieren, einschließlich PIT, Python-Coverage, Browser-, Export- und Bildvergleichstests sowie Benchmark. Offene manuelle Prüfungen dokumentieren.
 5. Snapshot/Artefakte archivieren, z. B. exportierte HTML-/XML-Ausgaben und Validierungslogs unter `output/`
 6. Build-Status und Coverage erfassen, z. B. Maven-Report, Surefire-/Jacoco-Ergebnisse sowie Fail/Pass-Status dokumentieren
 
