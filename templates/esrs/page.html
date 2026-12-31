@@ -34,6 +34,7 @@ tr:hover td{background:#f3faf9}
 details{margin:8px 0}summary{font-weight:650}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#122c47;color:#d1faf3;padding:16px;border-radius:12px}
 svg{width:100%;height:auto;display:block}svg [data-click]:hover{opacity:.65}
+svg g[data-click]:hover{opacity:1}svg g[data-click]:hover rect{stroke-width:4}
 .note{border-left:4px solid #dd9237;padding:10px 14px;background:#fff6e6;color:#794909}
 @media(max-width:760px){.split{grid-template-columns:1fr}article{padding:12px}header{flex-wrap:wrap}}
 </style>
@@ -113,7 +114,7 @@ function migration(){
   for(const b of draft)if(!used.has(b))rows.push({b,proof:'Ohne Set-1-Treffer'});
   return rows;
 }
-const paletteESRS=['#00877b','#6556bf','#2875b3','#c07722','#b14770','#527235','#397a91','#834c95'];
+const paletteESRS=['#007e73','#6556bf','#2875b3','#a56016','#b14770','#527235','#397a91','#834c95'];
 function hierarchy(chart){
   const path=[];
   controls(select('metric','Gewichtung',['Elemente','Datenpunkte','Dimensionen','Mit Mapping','Facts','Referenzen']),false);

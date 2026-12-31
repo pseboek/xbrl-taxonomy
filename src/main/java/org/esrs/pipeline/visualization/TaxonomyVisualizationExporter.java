@@ -633,667 +633,91 @@ public class TaxonomyVisualizationExporter {
         return renderPage("Master Dashboard", body.toString(), script, NAVIGATION_CSS);
     }
 
-        private String renderHypercube3dHtml(TaxonomyMetadata metadata) {
-                HypercubeMetadata hypercubeMetadata = metadata.hypercubeMetadata();
-                List<HypercubeCube> cubes = hypercubeMetadata.cubes();
+    private String renderHypercube3dHtml(TaxonomyMetadata metadata) throws IOException {
+        HypercubeMetadata hypercubeMetadata = metadata.hypercubeMetadata();
+        List<HypercubeCube> cubes = hypercubeMetadata.cubes();
 
-                StringBuilder cubesJson = new StringBuilder("[");
-                for (int cubeIndex = 0; cubeIndex < cubes.size(); cubeIndex++) {
-                        HypercubeCube cube = cubes.get(cubeIndex);
-                        if (cubeIndex > 0) {
-                                cubesJson.append(',');
-                        }
+        StringBuilder cubesJson = new StringBuilder("[");
+        for (int cubeIndex = 0; cubeIndex < cubes.size(); cubeIndex++) {
+            HypercubeCube cube = cubes.get(cubeIndex);
+            if (cubeIndex > 0) {
+                cubesJson.append(',');
+            }
 
-                        int primaryBindings = cube.primaryItemsAll().size() + cube.primaryItemsNotAll().size();
-                        int totalDefaults = 0;
-                        int totalDomains = 0;
-                        int totalMembers = 0;
+            int primaryBindings = cube.primaryItemsAll().size() + cube.primaryItemsNotAll().size();
+            int totalDefaults = 0;
+            int totalDomains = 0;
+            int totalMembers = 0;
 
-                        cubesJson.append("{id:\"")
-                                .append(escapeJs(cube.cube()))
-                                .append("\",primaryBindings:")
-                                .append(primaryBindings)
-                                .append(",dimensions:[");
+            cubesJson.append("{id:\"")
+                .append(escapeJs(cube.cube()))
+                .append("\",primaryBindings:")
+                .append(primaryBindings)
+                .append(",dimensions:[");
 
-                        List<String> dimensions = cube.dimensions();
-                        for (int dimensionIndex = 0; dimensionIndex < dimensions.size(); dimensionIndex++) {
-                                String dimension = dimensions.get(dimensionIndex);
-                                if (dimensionIndex > 0) {
-                                        cubesJson.append(',');
-                                }
-
-                                List<String> domains = cube.domainsPerDimension().getOrDefault(dimension, List.of());
-                                List<String> defaults = cube.defaultsPerDimension().getOrDefault(dimension, List.of());
-                                int memberCount = 0;
-                                for (String domain : domains) {
-                                        memberCount += cube.membersPerDomain().getOrDefault(domain, List.of()).size();
-                                }
-
-                                totalDefaults += defaults.size();
-                                totalDomains += domains.size();
-                                totalMembers += memberCount;
-
-                                cubesJson.append("{id:\"")
-                                        .append(escapeJs(dimension))
-                                        .append("\",domains:")
-                                        .append(domains.size())
-                                        .append(",members:")
-                                        .append(memberCount)
-                                        .append(",defaults:")
-                                        .append(defaults.size())
-                                        .append("}");
-                        }
-
-                        cubesJson.append("],totalDomains:")
-                                .append(totalDomains)
-                                .append(",totalMembers:")
-                                .append(totalMembers)
-                                .append(",totalDefaults:")
-                                .append(totalDefaults)
-                                .append("}");
+            List<String> dimensions = cube.dimensions();
+            for (int dimensionIndex = 0; dimensionIndex < dimensions.size(); dimensionIndex++) {
+                String dimension = dimensions.get(dimensionIndex);
+                if (dimensionIndex > 0) {
+                    cubesJson.append(',');
                 }
-                cubesJson.append(']');
 
-                StringBuilder body = new StringBuilder();
-                body.append("<h1>Hypercube 3D View: Raumstruktur der Dimensionen</h1>")
-                        .append("<p class=\"lead\">Interaktive 3D-Ansicht mit Zoom, Pan und Orbit. Die Stage nutzt die volle verfuegbare Breite und eine 1440px-optimierte Hoehe fuer 2560x1440-Monitore.</p>")
-                        .append("<div class=\"summary\">")
-                        .append(summaryCard("Hypercubes", hypercubeMetadata.cubes().size()))
-                        .append(summaryCard("Dimensionen", hypercubeMetadata.cubes().stream().mapToInt(c -> c.dimensions().size()).sum()))
-                        .append(summaryCard("Dimensionale Relationen", hypercubeMetadata.relationCount()))
-                        .append("</div>")
-                        .append("<div class=\"toolbar\">")
-                        .append("<button type=\"button\" onclick=\"resetCamera()\">Kamera reset</button>")
-                        .append("<button type=\"button\" class=\"secondary\" onclick=\"fitToSelection()\">Auswahl fokussieren</button>")
-                        .append("<button type=\"button\" class=\"secondary\" onclick=\"toggleFullscreen()\">Fullscreen</button>")
-                        .append("<input id=\"cubeSearch\" type=\"search\" aria-label=\"Hypercube oder Dimension suchen\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyCubeFilter()\">")
-                        .append("</div>")
-                        .append("<section><h2>3D Stage</h2><div id=\"hypercube3dStage\" class=\"hypercube-3d-stage\"><canvas id=\"hypercube3dCanvas\" aria-label=\"Hypercubes und Dimensionen in 3D, Details in der Tabelle\"></canvas><div id=\"hypercube3dTooltip\" class=\"hypercube-3d-tooltip\" hidden></div><aside id=\"hypercube3dOverlay\" class=\"hypercube-3d-overlay\"><div class=\"overlay-title\">Auswahl</div><div class=\"overlay-body\">Objekt anklicken, um Details zu sehen.</div></aside></div>")
-                        .append("<div id=\"hypercube3dInfo\" class=\"node-info\">Objekt anklicken fuer Details. Maus: Linke Taste orbit, Shift+Linksklick oder rechte Taste pan, Scroll zoom. Tastatur: W/A/S/D fuer Vor/Zurueck/Seitwaerts, Q/E fuer Hoch/Runter.</div></section>")
-                        .append("<section><h2>Top Hypercubes nach Member-Anzahl</h2><table class=\"layout-table\"><thead><tr><th>Hypercube</th><th>Dimensionen</th><th>Domains</th><th>Members</th><th>Defaults</th><th>Primary-Bindings</th></tr></thead><tbody id=\"hypercube3dTable\"></tbody></table></section>");
-
-                String scriptTemplate = """
-                        <style>
-                        main{max-width:none;padding:16px 16px 28px;}
-                        .hypercube-3d-stage{position:relative;width:100%;height:min(1440px,calc(100vh - 140px));min-height:740px;background:radial-gradient(circle at 20% 10%,#13263f 0%,#0c1a2c 52%,#050a12 100%);border:1px solid #1b3b5f;border-radius:16px;overflow:hidden;}
-                        #hypercube3dCanvas{width:100%;height:100%;display:block;}
-                        .hypercube-3d-tooltip{position:absolute;pointer-events:none;background:rgba(8,18,30,.94);color:#e8f2ff;border:1px solid #2f5f8f;border-radius:10px;padding:8px 10px;max-width:360px;font-size:.9rem;line-height:1.35;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:20;}
-                        .hypercube-3d-tooltip code{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;background:rgba(40,86,130,.45);color:#d9ecff;padding:2px 6px;border-radius:6px;}
-                        .hypercube-3d-overlay{display:none;position:absolute;top:16px;right:16px;width:min(460px,42vw);max-height:calc(100% - 32px);overflow:auto;background:rgba(7,15,24,.82);backdrop-filter:blur(6px);border:1px solid #3f5c7c;border-radius:12px;color:#e9f2ff;padding:10px 12px;z-index:22;box-shadow:0 8px 24px rgba(0,0,0,.35);}
-                        .hypercube-3d-overlay .overlay-title{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:#8fc3ff;margin-bottom:6px;font-weight:700;}
-                        .hypercube-3d-overlay .overlay-body{font-size:.9rem;line-height:1.45;}
-                        .hypercube-3d-overlay code{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;background:rgba(23,55,88,.72);color:#d8ecff;}
-                        .hypercube-3d-stage:fullscreen .hypercube-3d-overlay,.hypercube-3d-stage.is-fullscreen .hypercube-3d-overlay{display:block;}
-                        @media (max-width: 1400px){
-                            .hypercube-3d-stage{height:min(1080px,calc(100vh - 130px));min-height:620px;}
-                        }
-                        </style>
-                        <script src="three.min.js"></script>
-                        <script>
-                        const hypercubeData=__HYPERCUBE_DATA__;
-                        const stage=document.getElementById('hypercube3dStage');
-                        const canvas=document.getElementById('hypercube3dCanvas');
-                        const tooltip=document.getElementById('hypercube3dTooltip');
-                        const info=document.getElementById('hypercube3dInfo');
-                        const instructions=info.textContent;
-                        const overlay=document.getElementById('hypercube3dOverlay');
-                        const tableBody=document.getElementById('hypercube3dTable');
-
-                        let scene,camera,renderer,controls,raycaster;
-                        let pointer;
-                        const pickables=[];
-                        const cubeGroups=[];
-                        let hovered=null;
-                        let selected=null;
-
-                        function qualityRatio(){
-                            const ratio=window.devicePixelRatio||1;
-                            return Math.min(3,Math.max(1.25,ratio));
-                        }
-
-                        function initScene(){
-                            if(typeof THREE==='undefined'){
-                                info.textContent='Three.js konnte nicht geladen werden. Bitte lokales Bundle pruefen (output/three.min.js).';
-                                return;
-                            }
-
-                            pointer=new THREE.Vector2();
-
-                            scene=new THREE.Scene();
-                            scene.background=new THREE.Color(0x070f18);
-
-                            const width=stage.clientWidth;
-                            const height=stage.clientHeight;
-                            camera=new THREE.PerspectiveCamera(52,width/Math.max(1,height),0.1,4200);
-                            camera.position.set(210,160,260);
-
-                            renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-                            renderer.setPixelRatio(qualityRatio());
-                            renderer.setSize(width,height,false);
-                            renderer.outputColorSpace=THREE.SRGBColorSpace;
-
-                            controls=createSimpleOrbitController(camera,renderer.domElement);
-                            controls.target.set(0,0,0);
-                            controls.minDistance=40;
-                            controls.maxDistance=1400;
-
-                            raycaster=new THREE.Raycaster();
-
-                            addLights();
-                            addReferenceGrid();
-                            buildCubeScene(hypercubeData);
-
-                            renderer.domElement.addEventListener('mousemove',onPointerMove);
-                            renderer.domElement.addEventListener('mouseleave',onPointerLeave);
-                            renderer.domElement.addEventListener('click',onPointerClick);
-                            window.addEventListener('resize',resizeScene);
-                            document.addEventListener('fullscreenchange',syncFullscreenUi);
-                            syncFullscreenUi();
-
-                            animate();
-                        }
-
-                        function addLights(){
-                            const hemi=new THREE.HemisphereLight(0xd7e8ff,0x243a54,1.05);
-                            scene.add(hemi);
-
-                            const ambient=new THREE.AmbientLight(0x8fb2d6,0.42);
-                            scene.add(ambient);
-
-                            const dirA=new THREE.DirectionalLight(0xffffff,0.9);
-                            dirA.position.set(180,220,140);
-                            scene.add(dirA);
-
-                            const dirB=new THREE.DirectionalLight(0x89b7ff,0.72);
-                            dirB.position.set(-160,120,-180);
-                            scene.add(dirB);
-
-                            const dirC=new THREE.DirectionalLight(0xa7d6ff,0.48);
-                            dirC.position.set(0,80,260);
-                            scene.add(dirC);
-                        }
-
-                        function addReferenceGrid(){
-                            const grid=new THREE.GridHelper(1200,28,0x3d648d,0x284763);
-                            grid.position.y=-38;
-                            scene.add(grid);
-                        }
-
-                        function createSimpleOrbitController(camera,domElement){
-                            const state={
-                                target:new THREE.Vector3(0,0,0),
-                                distance:370,
-                                azimuth:0.78,
-                                polar:1.1,
-                                minDistance:40,
-                                maxDistance:1400,
-                                rotating:false,
-                                panning:false,
-                                moving:false,
-                                lastX:0,
-                                lastY:0,
-                                keyState:Object.create(null)
-                            };
-
-                            const tmpDir=new THREE.Vector3();
-                            const tmpRight=new THREE.Vector3();
-                            const tmpUp=new THREE.Vector3();
-
-                            function clampPolar(){
-                                state.polar=Math.max(0.1,Math.min(Math.PI-0.1,state.polar));
-                            }
-
-                            function clampDistance(){
-                                state.distance=Math.max(state.minDistance,Math.min(state.maxDistance,state.distance));
-                            }
-
-                            function apply(){
-                                clampPolar();
-                                clampDistance();
-                                const sin=Math.sin(state.polar);
-                                const x=state.target.x+state.distance*sin*Math.cos(state.azimuth);
-                                const y=state.target.y+state.distance*Math.cos(state.polar);
-                                const z=state.target.z+state.distance*sin*Math.sin(state.azimuth);
-                                camera.position.set(x,y,z);
-                                camera.lookAt(state.target);
-                            }
-
-                            function onPointerDown(event){
-                                state.lastX=event.clientX;
-                                state.lastY=event.clientY;
-                                state.rotating=event.button===0 && !event.shiftKey;
-                                state.panning=event.button===2 || event.button===1 || (event.button===0 && event.shiftKey);
-                                state.moving=state.rotating||state.panning;
-                                if(state.rotating||state.panning){
-                                    domElement.setPointerCapture?.(event.pointerId);
-                                }
-                            }
-
-                            function onPointerMove(event){
-                                if(!state.rotating && !state.panning){
-                                    return;
-                                }
-                                const dx=event.clientX-state.lastX;
-                                const dy=event.clientY-state.lastY;
-                                state.lastX=event.clientX;
-                                state.lastY=event.clientY;
-
-                                if(state.rotating){
-                                    state.azimuth-=dx*0.007;
-                                    state.polar-=dy*0.006;
-                                } else if(state.panning){
-                                    const panScale=Math.max(0.08,state.distance*0.0017);
-                                    camera.getWorldDirection(tmpDir);
-                                    tmpRight.crossVectors(tmpDir,camera.up).normalize();
-                                    tmpUp.copy(camera.up).normalize();
-                                    state.target.addScaledVector(tmpRight,-dx*panScale);
-                                    state.target.addScaledVector(tmpUp,dy*panScale);
-                                }
-                                apply();
-                            }
-
-                            function onPointerUp(event){
-                                state.rotating=false;
-                                state.panning=false;
-                                state.moving=false;
-                                domElement.releasePointerCapture?.(event.pointerId);
-                            }
-
-                            function onWheel(event){
-                                event.preventDefault();
-                                const factor=event.deltaY<0?0.9:1.1;
-                                state.distance*=factor;
-                                apply();
-                            }
-
-                            function onKeyDown(event){
-                                state.keyState[event.code]=true;
-                            }
-
-                            function onKeyUp(event){
-                                delete state.keyState[event.code];
-                            }
-
-                            function moveByKeys(){
-                                if(!camera){
-                                    return;
-                                }
-                                const keys=state.keyState;
-                                if(!keys || Object.keys(keys).length===0){
-                                    return;
-                                }
-
-                                const speedBase=Math.max(0.8,state.distance*0.008);
-                                const fast=(keys.ShiftLeft||keys.ShiftRight)?2.2:1.0;
-                                const speed=speedBase*fast;
-
-                                camera.getWorldDirection(tmpDir);
-                                tmpDir.normalize();
-                                tmpRight.crossVectors(tmpDir,camera.up).normalize();
-                                tmpUp.copy(camera.up).normalize();
-
-                                const delta=new THREE.Vector3();
-                                if(keys.KeyW||keys.ArrowUp){
-                                    delta.addScaledVector(tmpDir,speed);
-                                }
-                                if(keys.KeyS||keys.ArrowDown){
-                                    delta.addScaledVector(tmpDir,-speed);
-                                }
-                                if(keys.KeyA||keys.ArrowLeft){
-                                    delta.addScaledVector(tmpRight,-speed);
-                                }
-                                if(keys.KeyD||keys.ArrowRight){
-                                    delta.addScaledVector(tmpRight,speed);
-                                }
-                                if(keys.KeyQ){
-                                    delta.addScaledVector(tmpUp,speed);
-                                }
-                                if(keys.KeyE){
-                                    delta.addScaledVector(tmpUp,-speed);
-                                }
-
-                                if(delta.lengthSq()>0){
-                                    state.target.add(delta);
-                                    apply();
-                                }
-                            }
-
-                            domElement.addEventListener('contextmenu',event=>event.preventDefault());
-                            domElement.addEventListener('pointerdown',onPointerDown);
-                            domElement.addEventListener('pointermove',onPointerMove);
-                            domElement.addEventListener('pointerup',onPointerUp);
-                            domElement.addEventListener('pointercancel',onPointerUp);
-                            domElement.addEventListener('wheel',onWheel,{passive:false});
-                            window.addEventListener('keydown',onKeyDown);
-                            window.addEventListener('keyup',onKeyUp);
-
-                            return {
-                                target:state.target,
-                                minDistance:state.minDistance,
-                                maxDistance:state.maxDistance,
-                                update(){
-                                    state.minDistance=this.minDistance;
-                                    state.maxDistance=this.maxDistance;
-                                    moveByKeys();
-                                    apply();
-                                }
-                            };
-                        }
-
-                        function buildCubeScene(cubes){
-                            if(!Array.isArray(cubes) || cubes.length===0){
-                                info.textContent='Keine Hypercube-Daten verfuegbar.';
-                                return;
-                            }
-
-                            const columns=Math.max(1,Math.ceil(Math.sqrt(cubes.length)));
-                            const spacing=128;
-                            const startX=-((columns-1)*spacing)/2;
-                            const startZ=-((Math.ceil(cubes.length/columns)-1)*spacing)/2;
-
-                            cubes.forEach((cube,cubeIndex)=>{
-                                const row=Math.floor(cubeIndex/columns);
-                                const col=cubeIndex%columns;
-                                const center=new THREE.Vector3(startX+col*spacing,0,startZ+row*spacing);
-
-                                const group=new THREE.Group();
-                                group.position.copy(center);
-                                scene.add(group);
-
-                                const dimCount=Math.max(1,(cube.dimensions||[]).length);
-                                const size=Math.min(52,20+dimCount*2.8);
-                                const cubeGeometry=new THREE.BoxGeometry(size,size,size);
-                                const cubeMaterial=new THREE.MeshPhysicalMaterial({
-                                    color:0x1d5ea8,
-                                    emissive:0x10233a,
-                                    roughness:0.38,
-                                    metalness:0.18,
-                                    transmission:0.12,
-                                    transparent:true,
-                                    opacity:0.88
-                                });
-                                const cubeMesh=new THREE.Mesh(cubeGeometry,cubeMaterial);
-                                cubeMesh.userData={type:'cube',cube};
-                                group.add(cubeMesh);
-                                pickables.push(cubeMesh);
-
-                                const edgeLine=new THREE.LineSegments(
-                                    new THREE.EdgesGeometry(cubeGeometry),
-                                    new THREE.LineBasicMaterial({color:0x8dc3ff,transparent:true,opacity:0.75})
-                                );
-                                group.add(edgeLine);
-
-                                const axisRadius=Math.max(30,size*1.2);
-                                (cube.dimensions||[]).forEach((dimension,dimIndex)=>{
-                                    const angle=(Math.PI*2*dimIndex)/Math.max(1,dimCount);
-                                      const level=((dimIndex%3)-1)*16;
-                                    const radialBoost=Math.min(34,dimension.members*0.55+dimension.domains*2.2);
-                                    const orbit=axisRadius+radialBoost;
-
-                                    const x=Math.cos(angle)*orbit;
-                                    const y=level;
-                                    const z=Math.sin(angle)*orbit;
-
-                                    const lineGeometry=new THREE.BufferGeometry().setFromPoints([
-                                        new THREE.Vector3(0,0,0),
-                                        new THREE.Vector3(x,y,z)
-                                    ]);
-                                    const lineMaterial=new THREE.LineBasicMaterial({color:0x6fa2d4,transparent:true,opacity:0.58});
-                                    const line=new THREE.Line(lineGeometry,lineMaterial);
-                                    group.add(line);
-
-                                    const sphereSize=Math.max(2.8,Math.min(14,3.2+dimension.domains*0.65+dimension.members*0.09));
-                                    const sphereGeometry=new THREE.SphereGeometry(sphereSize,20,20);
-                                    const sphereMaterial=new THREE.MeshStandardMaterial({
-                                        color:dimension.defaults>0?0xf3c06c:0x6fd1b8,
-                                        emissive:dimension.defaults>0?0x5a2f00:0x0f3e33,
-                                        roughness:0.45,
-                                        metalness:0.12
-                                    });
-                                    const sphere=new THREE.Mesh(sphereGeometry,sphereMaterial);
-                                    sphere.position.set(x,y,z);
-                                    sphere.userData={type:'dimension',cube,dimension};
-                                    group.add(sphere);
-                                    pickables.push(sphere);
-                                });
-
-                                cubeGroups.push({cube,group,cubeMesh});
-                            });
-
-                            resetCamera();
-                        }
-
-                        function fillCubeTable(cubes){
-                            const sorted=[...(cubes||[])].sort((a,b)=>b.totalMembers-a.totalMembers).slice(0,120);
-                            if(sorted.length===0){
-                                tableBody.innerHTML='<tr><td colspan="6" class="muted">Keine Hypercubes gefunden.</td></tr>';
-                                return;
-                            }
-                            tableBody.innerHTML=sorted.map(cube=>{
-                                return '<tr>'
-                                    + '<td><code>'+escapeHtml(cube.id)+'</code></td>'
-                                    + '<td>'+((cube.dimensions||[]).length)+'</td>'
-                                    + '<td>'+cube.totalDomains+'</td>'
-                                    + '<td>'+cube.totalMembers+'</td>'
-                                    + '<td>'+cube.totalDefaults+'</td>'
-                                    + '<td>'+cube.primaryBindings+'</td>'
-                                    + '</tr>';
-                            }).join('');
-                        }
-
-                        function resizeScene(){
-                            if(!renderer||!camera){
-                                return;
-                            }
-                            const width=stage.clientWidth;
-                            const height=stage.clientHeight;
-                            renderer.setPixelRatio(qualityRatio());
-                            renderer.setSize(width,height,false);
-                            camera.aspect=width/Math.max(1,height);
-                            camera.updateProjectionMatrix();
-                        }
-
-                        function animate(){
-                            requestAnimationFrame(animate);
-                            if(controls){
-                                controls.update();
-                            }
-                            if(renderer&&scene&&camera){
-                                renderer.render(scene,camera);
-                            }
-                        }
-
-                        function onPointerMove(event){
-                            if(!renderer||!camera||!raycaster||!pointer){
-                                return;
-                            }
-                            const rect=renderer.domElement.getBoundingClientRect();
-                            pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
-                            pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
-
-                            raycaster.setFromCamera(pointer,camera);
-                            const hits=raycaster.intersectObjects(pickables.filter(object=>object.parent.visible),false);
-                            hovered=hits.length?hits[0].object:null;
-                            if(!hovered){
-                                tooltip.hidden=true;
-                                return;
-                            }
-
-                            tooltip.hidden=false;
-                            tooltip.style.left=Math.min(rect.width-16,event.clientX-rect.left+14)+'px';
-                            tooltip.style.top=Math.min(rect.height-16,event.clientY-rect.top+14)+'px';
-                            tooltip.innerHTML=tooltipText(hovered.userData);
-                        }
-
-                        function onPointerLeave(){
-                            hovered=null;
-                            tooltip.hidden=true;
-                        }
-
-                        function onPointerClick(){
-                            if(!hovered){
-                                return;
-                            }
-                            selected=hovered;
-                            highlightSelection();
-                            const data=hovered.userData||{};
-                            const detailsHtml=selectionDetailsHtml(data);
-                            info.innerHTML=detailsHtml;
-                            renderOverlay(detailsHtml);
-                        }
-
-                        function selectionDetailsHtml(data){
-                            if(data.type==='cube'){
-                                return '<strong>Hypercube:</strong> <code>'+escapeHtml(data.cube.id)+'</code>'
-                                    + '<div class="neighbor-list">'
-                                    + '<div>Dimensionen: '+(data.cube.dimensions||[]).length+'</div>'
-                                    + '<div>Domains: '+data.cube.totalDomains+'</div>'
-                                    + '<div>Members: '+data.cube.totalMembers+'</div>'
-                                    + '<div>Defaults: '+data.cube.totalDefaults+'</div>'
-                                    + '<div>Primary-Bindings: '+data.cube.primaryBindings+'</div>'
-                                    + '</div>';
-                            }
-                            if(data.type==='dimension'){
-                                return '<strong>Dimension:</strong> <code>'+escapeHtml(data.dimension.id)+'</code>'
-                                    + '<div class="neighbor-list">'
-                                    + '<div>Hypercube: <code>'+escapeHtml(data.cube.id)+'</code></div>'
-                                    + '<div>Domains: '+data.dimension.domains+'</div>'
-                                    + '<div>Members: '+data.dimension.members+'</div>'
-                                    + '<div>Defaults: '+data.dimension.defaults+'</div>'
-                                    + '</div>';
-                            }
-                            return 'Objekt anklicken, um Details zu sehen.';
-                        }
-
-                        function renderOverlay(detailsHtml){
-                            if(!overlay){
-                                return;
-                            }
-                            const body=overlay.querySelector('.overlay-body');
-                            if(body){
-                                body.innerHTML=detailsHtml;
-                            }
-                        }
-
-                        function syncFullscreenUi(){
-                            if(!stage||!overlay){
-                                return;
-                            }
-                            const isFullscreen=document.fullscreenElement===stage;
-                            stage.classList.toggle('is-fullscreen',isFullscreen);
-                        }
-
-                        function tooltipText(data){
-                            if(!data){
-                                return '';
-                            }
-                            if(data.type==='cube'){
-                                return '<strong>Hypercube</strong><br><span class="muted">Cube-ID:</span><br><code>'+escapeHtml(data.cube.id)+'</code>'
-                                    + '<br>Dimensionen: '+(data.cube.dimensions||[]).length
-                                    + '<br>Members: '+data.cube.totalMembers;
-                            }
-                            if(data.type==='dimension'){
-                                return '<strong>Dimension</strong><br><span class="muted">Dimension-ID:</span><br><code>'+escapeHtml(data.dimension.id)+'</code>'
-                                    + '<br><span class="muted">Cube-ID:</span><br><code>'+escapeHtml(data.cube.id)+'</code>'
-                                    + '<br>Domains: '+data.dimension.domains
-                                    + '<br>Members: '+data.dimension.members
-                                    + '<br>Defaults: '+data.dimension.defaults;
-                            }
-                            return '';
-                        }
-
-                        function highlightSelection(){
-                            cubeGroups.forEach(item=>{
-                                item.cubeMesh.material.emissive.setHex(0x10233a);
-                                item.cubeMesh.material.opacity=0.82;
-                            });
-                            pickables.forEach(object=>{
-                                if(object.material && object.material.emissive){
-                                    if(object.userData.type==='dimension'){
-                                        object.material.emissive.setHex(object.userData.dimension.defaults>0?0x5a2f00:0x0f3e33);
-                                    }
-                                    object.material.emissiveIntensity=0.9;
-                                }
-                            });
-
-                            if(!selected || !selected.userData){
-                                return;
-                            }
-
-                            const data=selected.userData;
-                            if(data.type==='cube'){
-                                selected.material.emissive.setHex(0x1f8fff);
-                                selected.material.opacity=1;
-                            }
-                            if(data.type==='dimension'){
-                                selected.material.emissive.setHex(0xff8f1f);
-                                selected.material.emissiveIntensity=1.2;
-                            }
-                        }
-
-                        function resetCamera(){
-                            if(!camera||!controls){
-                                return;
-                            }
-                            camera.position.set(210,160,260);
-                            controls.target.set(0,0,0);
-                            controls.update();
-                        }
-
-                        function fitToSelection(){
-                            if(!selected||!camera||!controls){
-                                return;
-                            }
-                            const worldPos=new THREE.Vector3();
-                            selected.getWorldPosition(worldPos);
-                            controls.target.copy(worldPos);
-                            const offset=selected.userData&&selected.userData.type==='dimension'?46:72;
-                            camera.position.set(worldPos.x+offset,worldPos.y+offset*0.75,worldPos.z+offset);
-                            controls.update();
-                        }
-
-                        function applyCubeFilter(){
-                            const query=(document.getElementById('cubeSearch').value||'').toLowerCase().trim();
-                            const matches=hypercubeData.filter(cube=>!query||cube.id.toLowerCase().includes(query)
-                                ||cube.dimensions.some(d=>d.id.toLowerCase().includes(query)));
-                            fillCubeTable(matches);
-                            const visible=new Set(matches);
-                            cubeGroups.forEach(item=>{item.group.visible=visible.has(item.cube);});
-                            onPointerLeave();
-                            if(selected&&!selected.parent.visible){
-                                selected=null;
-                                highlightSelection();
-                                info.textContent=instructions;
-                                renderOverlay(selectionDetailsHtml({}));
-                            }
-                        }
-
-                        function toggleFullscreen(){
-                            if(!document.fullscreenElement){
-                                stage.requestFullscreen?.();
-                            } else {
-                                document.exitFullscreen?.();
-                            }
-                        }
-
-                        function escapeHtml(value){
-                            return String(value||'')
-                                .replaceAll('&','&amp;')
-                                .replaceAll('<','&lt;')
-                                .replaceAll('>','&gt;')
-                                .replaceAll('"','&quot;')
-                                .replaceAll("'",'&#39;');
-                        }
-
-                        fillCubeTable(hypercubeData);
-                        initScene();
-                        </script>
-                        """;
-
-                    String script = scriptTemplate.replace("__HYPERCUBE_DATA__", cubesJson.toString());
-
-                return renderPage("Hypercube 3D View", body.toString(), script);
+                List<String> domains = cube.domainsPerDimension().getOrDefault(dimension, List.of());
+                List<String> defaults = cube.defaultsPerDimension().getOrDefault(dimension, List.of());
+                int memberCount = 0;
+                for (String domain : domains) {
+                    memberCount += cube.membersPerDomain().getOrDefault(domain, List.of()).size();
+                }
+
+                totalDefaults += defaults.size();
+                totalDomains += domains.size();
+                totalMembers += memberCount;
+
+                cubesJson.append("{id:\"")
+                    .append(escapeJs(dimension))
+                    .append("\",domains:")
+                    .append(domains.size())
+                    .append(",members:")
+                    .append(memberCount)
+                    .append(",defaults:")
+                    .append(defaults.size())
+                    .append("}");
+            }
+
+            cubesJson.append("],totalDomains:")
+                .append(totalDomains)
+                .append(",totalMembers:")
+                .append(totalMembers)
+                .append(",totalDefaults:")
+                .append(totalDefaults)
+                .append("}");
         }
+        cubesJson.append(']');
+
+        StringBuilder body = new StringBuilder();
+        body.append("<h1>Hypercube 3D View: Raumstruktur der Dimensionen</h1>")
+            .append("<p class=\"lead\">Interaktive 3D-Ansicht mit Zoom, Pan und Orbit. Die Stage nutzt die volle verfuegbare Breite und eine 1440px-optimierte Hoehe fuer 2560x1440-Monitore.</p>")
+            .append("<div class=\"summary\">")
+            .append(summaryCard("Hypercubes", hypercubeMetadata.cubes().size()))
+            .append(summaryCard("Dimensionen", hypercubeMetadata.cubes().stream().mapToInt(c -> c.dimensions().size()).sum()))
+            .append(summaryCard("Dimensionale Relationen", hypercubeMetadata.relationCount()))
+            .append("</div>")
+            .append("<div class=\"toolbar\">")
+            .append("<button type=\"button\" onclick=\"resetCamera()\">Kamera reset</button>")
+            .append("<button type=\"button\" class=\"secondary\" onclick=\"fitToSelection()\">Auswahl fokussieren</button>")
+            .append("<button type=\"button\" class=\"secondary\" onclick=\"toggleFullscreen()\">Fullscreen</button>")
+            .append("<input id=\"cubeSearch\" type=\"search\" aria-label=\"Hypercube oder Dimension suchen\" placeholder=\"Hypercube oder Dimension suchen...\" oninput=\"applyCubeFilter()\">")
+            .append("</div>")
+            .append("<section><h2>3D Stage</h2><div id=\"hypercube3dStage\" class=\"hypercube-3d-stage\"><canvas id=\"hypercube3dCanvas\" aria-label=\"Hypercubes und Dimensionen in 3D, Details in der Tabelle\"></canvas><div id=\"hypercube3dTooltip\" class=\"hypercube-3d-tooltip\" hidden></div><aside id=\"hypercube3dOverlay\" class=\"hypercube-3d-overlay\"><div class=\"overlay-title\">Auswahl</div><div class=\"overlay-body\">Objekt anklicken, um Details zu sehen.</div></aside></div>")
+            .append("<div id=\"hypercube3dInfo\" class=\"node-info\">Objekt anklicken fuer Details. Maus: Linke Taste orbit, Shift+Linksklick oder rechte Taste pan, Scroll zoom. Tastatur: W/A/S/D fuer Vor/Zurueck/Seitwaerts, Q/E fuer Hoch/Runter.</div></section>")
+            .append("<section><h2>Top Hypercubes nach Member-Anzahl</h2><table class=\"layout-table\"><thead><tr><th>Hypercube</th><th>Dimensionen</th><th>Domains</th><th>Members</th><th>Defaults</th><th>Primary-Bindings</th></tr></thead><tbody id=\"hypercube3dTable\"></tbody></table></section>");
+
+        String scriptTemplate = readResource("hypercube-3d.html");
+
+        String script = scriptTemplate.replace("__HYPERCUBE_DATA__", cubesJson.toString());
+
+        return renderPage("Hypercube 3D View", body.toString(), script);
+    }
 
     private String renderComplexityHtml(Map<String, Set<String>> taxonomyDimensionsByConcept,
                                         TaxonomyMetadata metadata,
@@ -2877,107 +2301,6 @@ public class TaxonomyVisualizationExporter {
             """;
     }
 
-    private String renderExternalSchemaGraphScript(List<ExternalSchemaReference> references,
-                                                   List<ExternalSchemaType> types,
-                                                   List<ExternalSchemaEdge> schemaEdges) {
-        StringBuilder nodes = new StringBuilder("[");
-        StringBuilder edges = new StringBuilder("[");
-        Set<String> groups = new HashSet<>();
-        int edgeIndex = 0;
-        for (ExternalSchemaReference ref : references) {
-            String schemaId = "schema:" + ref.namespace();
-            String groupId = "group:" + ref.kind();
-            if (nodes.length() > 1) nodes.append(',');
-            nodes.append("{id:'").append(escapeJs(schemaId)).append("',label:'").append(escapeJs(ref.namespace()))
-                .append("',type:'schema',kind:'").append(escapeJs(ref.kind())).append("',location:'")
-                .append(escapeJs(ref.schemaLocation())).append("',source:'").append(escapeJs(ref.source())).append("'}");
-            if (groups.add(groupId)) {
-                nodes.append(',').append("{id:'").append(escapeJs(groupId)).append("',label:'").append(escapeJs(ref.kind()))
-                    .append("',type:'group',kind:'").append(escapeJs(ref.kind())).append("',location:'',source:''}");
-            }
-            if (edgeIndex > 0) edges.append(',');
-            edges.append("{s:'").append(escapeJs(groupId)).append("',t:'").append(escapeJs(schemaId)).append("'}");
-            edgeIndex++;
-        }
-        for (ExternalSchemaType type : types) {
-            String typeId = "type:" + type.namespace() + ":" + type.name();
-            String categoryId = "category:" + type.category();
-            String schemaId = "schema:" + type.namespace();
-            if (nodes.length() > 1) nodes.append(',');
-            nodes.append("{id:'").append(escapeJs(typeId)).append("',label:'").append(escapeJs(type.name()))
-                .append("',type:'type',kind:'").append(escapeJs(type.category())).append("',base:'")
-                .append(escapeJs(type.base())).append("',facets:'").append(escapeJs(type.facets())).append("',location:'")
-                .append(escapeJs(type.source())).append("',source:'").append(escapeJs(type.status())).append("'}");
-            if (groups.add(categoryId)) {
-                nodes.append(',').append("{id:'").append(escapeJs(categoryId)).append("',label:'").append(escapeJs(type.category()))
-                    .append("',type:'group',kind:'").append(escapeJs(type.category())).append("',location:'',source:''}");
-            }
-            if (edgeIndex > 0) edges.append(',');
-            edges.append("{s:'").append(escapeJs(categoryId)).append("',t:'").append(escapeJs(typeId)).append("'}");
-            edgeIndex++;
-            if (references.stream().anyMatch(reference -> reference.namespace().equals(type.namespace()))) {
-                edges.append(',').append("{s:'").append(escapeJs(schemaId)).append("',t:'").append(escapeJs(typeId)).append("'}");
-            }
-        }
-        for (ExternalSchemaEdge edge : schemaEdges) {
-            String sourceId = "schema:" + edge.source();
-            String targetId = "schema:" + edge.target();
-            if (references.stream().anyMatch(reference -> reference.namespace().equals(edge.source()) || reference.namespace().equals(edge.target()))) {
-                edges.append(',').append("{s:'").append(escapeJs(sourceId)).append("',t:'").append(escapeJs(targetId)).append("'}");
-            }
-        }
-        nodes.append(']');
-        edges.append(']');
-        return """
-            <script>
-            const externalSchemaNodes=%s;
-            const externalSchemaEdges=%s;
-            function clearExternalSchemaSearch(){const e=document.getElementById('externalSchemaSearch');if(e)e.value='';drawExternalSchemaGraph();}
-                        function applyExternalSchemaTableFilters(){
-                            const typeQuery=((document.getElementById('externalTypeSearch')||{}).value||'').toLowerCase().trim();
-                            const typeCategory=((document.getElementById('externalTypeCategory')||{}).value||'');
-                            const typeStatus=((document.getElementById('externalTypeStatus')||{}).value||'');
-                            document.querySelectorAll('.external-type-row').forEach(row=>{const match=(!typeQuery||(row.dataset.search||'').includes(typeQuery))&&(!typeCategory||row.dataset.category===typeCategory)&&(!typeStatus||row.dataset.status===typeStatus);row.hidden=!match;});
-                            const namespaceQuery=((document.getElementById('externalNamespaceSearch')||{}).value||'').toLowerCase().trim();
-                            const namespaceKind=((document.getElementById('externalNamespaceKind')||{}).value||'');
-                            document.querySelectorAll('.external-namespace-row').forEach(row=>{const match=(!namespaceQuery||(row.dataset.search||'').includes(namespaceQuery))&&(!namespaceKind||row.dataset.kind===namespaceKind);row.hidden=!match;});
-                        }
-            function drawExternalSchemaGraph(){
-              const svg=document.getElementById('externalSchemaGraph');if(!svg)return;
-              const query=((document.getElementById('externalSchemaSearch')||{}).value||'').toLowerCase();
-                            const category=((document.getElementById('externalSchemaCategory')||{}).value||'');
-                            const status=((document.getElementById('externalSchemaStatus')||{}).value||'');
-                            const matches=n=>!query||[n.label,n.location,n.source,n.kind,n.base,n.facets].join(' ').toLowerCase().includes(query);
-                            const visibleTypes=externalSchemaNodes.filter(n=>n.type==='type'&&matches(n)&&(!category||n.kind===category)&&(!status||n.source===status));
-                            const visibleSchemaIds=new Set(visibleTypes.map(n=>n.id.replace(/^type:/,'').split(':').slice(0,-1).join(':')).map(n=>'schema:'+n));
-                            const isVisible=n=>{if(n.type==='type')return visibleTypes.includes(n);if(n.type==='group')return !category||n.kind===category;return !query||matches(n)||visibleSchemaIds.has(n.id);};
-                            const visible=externalSchemaNodes.filter(isVisible);
-              const ids=new Set(visible.map(n=>n.id));
-              const edges=externalSchemaEdges.filter(e=>ids.has(e.s)&&ids.has(e.t));
-              const groups=visible.filter(n=>n.type==='group'),schemas=visible.filter(n=>n.type==='schema'||n.type==='type'),positions=new Map();
-                            const typeNodes=schemas.filter(n=>n.type==='type');
-                            const schemaNodes=schemas.filter(n=>n.type==='schema');
-                            groups.forEach((n,i)=>positions.set(n.id,{x:35,y:26+i*52}));
-                            schemaNodes.forEach((n,i)=>positions.set(n.id,{x:220,y:26+i*28}));
-                            const maxPerColumn=12;
-                            typeNodes.forEach((n,i)=>{
-                                const col=Math.floor(i/maxPerColumn);
-                                const row=i%%maxPerColumn;
-                                positions.set(n.id,{x:500+col*160,y:26+row*24});
-                            });
-                            const graphWidth=Math.max(980, 500 + Math.max(1, Math.ceil(typeNodes.length/maxPerColumn))*160 + 110);
-                            const graphHeight=Math.max(220, 26 + Math.min(maxPerColumn, Math.max(1, typeNodes.length || 1))*24 + 30);
-                            svg.setAttribute('viewBox','0 0 '+graphWidth+' '+graphHeight);svg.style.width=graphWidth+'px';svg.style.height=graphHeight+'px';
-              svg.innerHTML='';
-              edges.forEach(e=>{const a=positions.get(e.s),b=positions.get(e.t);if(!a||!b)return;const direction=a.x<b.x?1:-1;const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',direction>0?b.x:a.x+24);line.setAttribute('y1',b.y);line.setAttribute('x2',direction>0?a.x+24:b.x);line.setAttribute('y2',a.y);line.setAttribute('class','graph-edge');svg.appendChild(line);});
-                            visible.forEach(n=>{const p=positions.get(n.id),g=document.createElementNS('http://www.w3.org/2000/svg','g');if(!p)return;const details=()=>{document.getElementById('externalSchemaInfo').innerHTML='<strong>'+n.label+'</strong><br>Kategorie: '+n.kind+(n.base?'<br>Basistyp: <code>'+n.base+'</code>':'')+(n.facets?'<br>Facets: '+n.facets:'')+(n.location?'<br>Quelle: '+n.location:'')+(n.source?'<br>Status: '+n.source:'');};g.addEventListener('click',(event)=>{event.stopPropagation();const isVisible=text.style.display!=='none';text.style.display=isVisible?'none':'inline';details();});const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=n.label;g.appendChild(title);const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx',p.x);circle.setAttribute('cy',p.y);circle.setAttribute('r',n.type==='group'?14:n.type==='type'?9:12);circle.setAttribute('fill',n.type==='group'?'#0b5fff':n.type==='type'?'#f59e0b':'#00a878');g.appendChild(circle);const text=document.createElementNS('http://www.w3.org/2000/svg','text');text.setAttribute('x',p.x+16);text.setAttribute('y',p.y-8);text.setAttribute('class','external-graph-label');text.setAttribute('font-size','10');text.setAttribute('style','white-space:nowrap;display:none;');const label=n.label||'';const span=document.createElementNS('http://www.w3.org/2000/svg','tspan');span.setAttribute('x',p.x+16);span.setAttribute('dy','0');span.textContent=label;text.appendChild(span);g.appendChild(text);svg.appendChild(g);});
-            }
-            drawExternalSchemaGraph();
-                        applyExternalSchemaTableFilters();
-            </script>
-            """.formatted(nodes, edges);
-    }
-
     private long countByKind(List<ExternalSchemaReference> externalSchemaReferences, String kind) {
         if (externalSchemaReferences == null || externalSchemaReferences.isEmpty()) {
             return 0;
@@ -3783,14 +3106,14 @@ public class TaxonomyVisualizationExporter {
             const edges=%s;
             const nodeMeta=%s;
             %s</script>
-            """.formatted(edgesJson, nodeMetaJson, dependencyGraphScript());
+            """.formatted(edgesJson, nodeMetaJson, readResource("dependency-graph.js"));
         return renderPage("Graph View", body.toString(), script);
     }
 
-    private static String dependencyGraphScript() throws IOException {
-        try (InputStream stream = TaxonomyVisualizationExporter.class.getResourceAsStream("dependency-graph.js")) {
+    private static String readResource(String name) throws IOException {
+        try (InputStream stream = TaxonomyVisualizationExporter.class.getResourceAsStream(name)) {
             if (stream == null) {
-                throw new IOException("Missing classpath resource: dependency-graph.js");
+                throw new IOException("Missing classpath resource: " + name);
             }
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         }
@@ -4139,314 +3462,6 @@ public class TaxonomyVisualizationExporter {
             .append("a{color:#1e5f99;text-decoration:none;}code{background:#eef4fa;padding:2px 6px;border-radius:6px;}.muted{color:#5b7086;}")
             .append(extraCss)
             .append("</style></head><body><main>");
-        return html.toString();
-    }
-
-    private String renderHtml(PresentationForest forest,
-                              TaxonomyMetadata metadata,
-                              Map<String, List<MappingEntry>> mappingsByConcept,
-                              Map<String, List<String>> placeholdersByField,
-                              LayoutSnapshot layoutSnapshot) throws IOException {
-        Map<String, Set<String>> taxonomyDimensionsByConcept = buildTaxonomyDimensionsByConcept(metadata, forest);
-        long fieldsWithDimensions = countFieldsWithDimensions(mappingsByConcept, taxonomyDimensionsByConcept);
-        long totalDimensions = mappingsByConcept.values().stream().flatMap(List::stream)
-            .mapToLong(entry -> entry.dimensions() == null ? 0 : entry.dimensions().size()).sum();
-        long enumFields = mappingsByConcept.values().stream().flatMap(List::stream)
-            .filter(TaxonomyVisualizationExporter::hasEnumeration).count();
-
-        StringBuilder html = new StringBuilder();
-        html.append("<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\">")
-            .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
-            .append("<title>ESRS Taxonomie-Explorer</title>")
-            .append("<style>")
-            .append("body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#f4f7fb 0,#ffffff 40%);color:#17324d;}")
-            .append("main{max-width:2440px;margin:0 auto;padding:26px 28px 44px;}")
-            .append("h1{margin:0 0 8px;font-size:2rem;}")
-            .append("p.lead{margin:0 0 24px;color:#4a6278;max-width:980px;line-height:1.5;}")
-            .append(".summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:24px 0;}")
-            .append(".card{background:#fff;border:1px solid #d9e3ee;border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(23,50,77,.06);}")
-            .append(".card .value{font-size:1.6rem;font-weight:700;display:block;margin-bottom:4px;}")
-            .append(".toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 12px;}")
-            .append(".toolbar input[type=search]{flex:1;min-width:280px;border:1px solid #cfdbe8;border-radius:999px;padding:11px 14px;font-size:1rem;}")
-            .append("label.filter{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #d9e3ee;border-radius:999px;padding:9px 12px;}")
-            .append("button{border:0;border-radius:999px;padding:10px 16px;background:#17324d;color:#fff;font-weight:600;cursor:pointer;}")
-            .append("button.secondary{background:#d7e2ef;color:#17324d;}")
-            .append("section{margin-top:28px;}")
-            .append("section h2{margin:0 0 12px;font-size:1.25rem;}")
-            .append(".role-list{display:grid;gap:14px;}")
-            .append("details.role{background:#ffffff;border:1px solid #d9e3ee;border-radius:16px;padding:10px 12px;}")
-            .append("details.role > summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;}")
-            .append("details.role > summary::-webkit-details-marker{display:none;}")
-            .append(".role-meta{color:#5b7086;font-weight:500;font-size:.92rem;}")
-            .append(".node-children{display:grid;gap:10px;margin-top:10px;padding-left:16px;border-left:2px solid #edf2f7;}")
-            .append("details.taxonomy-node{background:#f8fbfe;border:1px solid #d9e3ee;border-radius:14px;padding:10px 12px;}")
-            .append("details.taxonomy-node > summary{cursor:pointer;list-style:none;display:flex;align-items:flex-start;gap:10px;justify-content:space-between;}")
-            .append("details.taxonomy-node > summary::-webkit-details-marker{display:none;}")
-            .append(".node-title{font-weight:700;}")
-            .append(".node-code{font-family:Consolas,monospace;color:#21527e;}")
-            .append(".node-badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#e9f1fb;color:#234462;font-size:.78rem;margin-left:8px;}")
-            .append(".node-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px;font-size:.94rem;margin-top:10px;}")
-            .append(".node-meta div,.concept-item,.layout-row{background:#fff;border:1px solid #e5edf5;border-radius:10px;padding:8px 10px;}")
-            .append(".node-meta strong,.concept-item strong,.layout-row strong{display:block;font-size:.75rem;color:#5b7086;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px;}")
-            .append(".pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#e9f1fb;color:#234462;font-size:.8rem;margin:2px 6px 2px 0;}")
-            .append(".concept-list{display:grid;gap:10px;}")
-            .append(".concept-item h3{margin:0 0 6px;font-size:1rem;}")
-            .append(".layout-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d9e3ee;border-radius:14px;overflow:hidden;}")
-            .append(".layout-table th,.layout-table td{text-align:left;padding:10px 12px;border-bottom:1px solid #edf2f7;vertical-align:top;white-space:normal;overflow-wrap:anywhere;word-break:break-word;max-width:100ch;}")
-            .append(".layout-table th{background:#f3f7fb;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:#5b7086;}")
-            .append(".graph-wrap{background:#fff;border:1px solid #d9e3ee;border-radius:14px;padding:12px;overflow:auto;}")
-            .append("svg.graph{width:100%;min-width:860px;height:520px;background:linear-gradient(180deg,#fbfdff,#f4f8fc);border-radius:10px;}")
-            .append(".flow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;}")
-            .append(".flow-step{background:#fff;border:1px solid #d9e3ee;border-radius:14px;padding:12px;position:relative;}")
-            .append(".flow-step .step{font-size:.75rem;color:#5b7086;text-transform:uppercase;letter-spacing:.05em;}")
-            .append(".flow-step .title{font-weight:700;margin:4px 0;}")
-            .append(".flow-step .count{font-size:1.3rem;font-weight:700;color:#17324d;}")
-            .append(".tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px;}")
-            .append(".tab-btn{border:1px solid #c7d7e6;background:#fff;color:#17324d;border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer;}")
-            .append(".tab-btn.active{background:#17324d;color:#fff;border-color:#17324d;}")
-            .append("section.viz-panel{display:none;}")
-            .append("section.viz-panel.active{display:block;}")
-            .append(".layer-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px;}")
-            .append("a{color:#1e5f99;text-decoration:none;}")
-            .append("code,.node-code{display:inline-block;max-width:100ch;white-space:normal;overflow-wrap:anywhere;word-break:break-word;background:#eef4fa;padding:2px 6px;border-radius:6px;vertical-align:top;}")
-            .append(".muted{color:#5b7086;}")
-            .append(".flow-step .title,.flow-step .muted,.card,.node-meta div,.concept-item,.layout-row{overflow-wrap:anywhere;word-break:break-word;}")
-            .append("@media (min-width: 2200px){.summary{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));}.flow-grid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}}")
-            .append("</style>")
-            .append("</head><body><main>")
-            .append("<h1>ESRS Taxonomie-Explorer</h1>")
-            .append("<p class=\"lead\">Hierarchie, Mapping, Layout-Zuordnung und Konzeptbeziehungen aus dem lokalen ESRS-Paket. Die Hierarchie kommt jetzt direkt aus den Presentation Linkbases, nicht mehr aus Feldnamen.</p>")
-            .append("<div class=\"summary\">")
-            .append(summaryCard("Präsentationsrollen", forest.roleCount()))
-            .append(summaryCard("Knoten", forest.nodeCount()))
-            .append(summaryCard("Felder", entriesCount(mappingsByConcept)))
-            .append(summaryCard("Konzepte", mappingsByConcept.size()))
-            .append(summaryCard("Layout-Placeholders", layoutSnapshot.placeholderMappings().size()))
-            .append(summaryCard("Felder mit Dimensionen", fieldsWithDimensions))
-            .append(summaryCard("Dimensionen gesamt", totalDimensions))
-            .append(summaryCard("Enumeration-Felder", enumFields))
-            .append(summaryCard("XSD Elemente", metadata.xsdElementCount()))
-            .append(summaryCard("XSD Importe/Includes", metadata.xsdImportCount()))
-            .append(summaryCard("href-Stichprobe (max.)", metadata.hrefTargets().size()))
-            .append("</div>")
-            .append("<div class=\"toolbar\">")
-            .append("<input id=\"taxonomySearch\" type=\"search\" aria-label=\"Suchen nach Rolle, Konzept, Feld oder Placeholder\" placeholder=\"Suchen nach Rolle, Konzept, Feld oder Placeholder...\" oninput=\"applyFilters()\">")
-            .append("<label class=\"filter\"><input id=\"filterMapped\" type=\"checkbox\" onchange=\"applyFilters()\"> nur gemappte Knoten</label>")
-            .append("<label class=\"filter\"><input id=\"filterEnumeration\" type=\"checkbox\" onchange=\"applyFilters()\"> nur Enumerationen</label>")
-            .append("<button type=\"button\" onclick=\"expandAll(true)\">Alles öffnen</button>")
-            .append("<button type=\"button\" class=\"secondary\" onclick=\"expandAll(false)\">Alles schließen</button>")
-            .append(fieldsWithDimensions == 0
-                ? "<span class=\"muted\">Keine Dimensionen im Mapping vorhanden; der Dimensionsfilter ist ausgeblendet.</span>"
-                : "<label class=\"filter\"><input id=\"filterDimensional\" type=\"checkbox\" onchange=\"applyFilters()\"> nur Dimensionen</label>")
-            .append("</div>")
-            .append("<div class=\"tabs\">")
-            .append("<button type=\"button\" class=\"tab-btn active\" data-view=\"tree\" onclick=\"setView('tree')\">1. Tree</button>")
-            .append("<button type=\"button\" class=\"tab-btn\" data-view=\"graph\" onclick=\"setView('graph')\">2. Graph</button>")
-            .append("<button type=\"button\" class=\"tab-btn\" data-view=\"layer\" onclick=\"setView('layer')\">3. Layer</button>")
-            .append("<button type=\"button\" class=\"tab-btn\" data-view=\"matrix\" onclick=\"setView('matrix')\">4. Matrix</button>")
-            .append("<button type=\"button\" class=\"tab-btn\" data-view=\"flow\" onclick=\"setView('flow')\">5. Flow</button>")
-            .append("</div>")
-            .append("<section class=\"viz-panel active\" data-view=\"tree\"><h2>Präsentationshierarchie</h2><div class=\"role-list\" id=\"hierarchyRoot\">");
-
-        for (PresentationRoleGraph role : forest.roles()) {
-            html.append("<details class=\"role taxonomy-node\" open data-search=\"")
-                .append(escapeHtml(normalizeSearch(role.searchText())))
-                .append("\" data-has-mapping=\"")
-                .append(role.nodeCount() > 0)
-                .append("\" data-has-dimensions=\"")
-                .append(hasDimensionalMappings(role, mappingsByConcept, taxonomyDimensionsByConcept))
-                .append("\" data-has-enumeration=\"")
-                .append(hasEnumerationMappings(role, mappingsByConcept, metadata))
-                .append("\">")
-                .append("<summary><span>")
-                .append(escapeHtml(role.displayLabel()))
-                .append("</span><span class=\"role-meta\">")
-                .append(role.rootLabels().size()).append(" Wurzelknoten, ")
-                .append(role.nodeCount()).append(" Knoten</span></summary>")
-                .append("<div class=\"node-children\">");
-
-            for (String rootLabel : role.rootLabels()) {
-                renderNode(html, role, rootLabel, metadata, mappingsByConcept, placeholdersByField,
-                    taxonomyDimensionsByConcept, new LinkedHashSet<>(), new HashSet<>(), 0);
-            }
-
-            html.append("</div></details>");
-        }
-
-        html.append("</div></section>")
-            .append("<section class=\"viz-panel\" data-view=\"matrix\"><h2>Konzeptindex</h2><div class=\"concept-list\" id=\"conceptIndex\">");
-
-        for (Map.Entry<String, List<MappingEntry>> conceptEntry : mappingsByConcept.entrySet()) {
-            List<MappingEntry> conceptFields = conceptEntry.getValue();
-            String conceptDisplay = conceptFields.isEmpty() ? conceptEntry.getKey() : conceptFields.get(0).concept();
-            html.append("<article class=\"concept-item search-card\" data-search=\"")
-                .append(escapeHtml(normalizeSearch(conceptSearchText(conceptDisplay, conceptFields, placeholdersByField))))
-                .append("\" data-has-mapping=\"true\" data-has-dimensions=\"")
-                .append(conceptFields.stream().anyMatch(TaxonomyVisualizationExporter::hasDimensions))
-                .append("\" data-has-enumeration=\"")
-                .append(conceptFields.stream().anyMatch(TaxonomyVisualizationExporter::hasEnumeration))
-                .append("\">")
-                .append("<h3><code>").append(escapeHtml(conceptDisplay)).append("</code></h3>")
-                .append("<div class=\"muted\">")
-                .append(conceptFields.size()).append(" Feldzuordnung(en)</div>")
-                .append("<div>");
-
-            for (MappingEntry mappingEntry : conceptFields) {
-                html.append("<div><a href=\"#").append(fieldId(mappingEntry.field())).append("\">")
-                    .append(escapeHtml(mappingEntry.field())).append("</a></div>");
-            }
-
-            html.append("</div></article>");
-        }
-
-        html.append("</div>")
-            .append("<section><h2>Layout-Zuordnung</h2>")
-            .append("<table class=\"layout-table\" id=\"layoutTable\"><thead><tr><th>Placeholder</th><th>Feld</th><th>Konzept</th></tr></thead><tbody>");
-
-        for (Map.Entry<String, String> mapping : layoutSnapshot.placeholderMappings().entrySet()) {
-            List<MappingEntry> mappedEntries = entriesForField(mappingsByConcept, mapping.getValue());
-            String conceptLabel = mappedEntries.isEmpty() ? "-" : mappedEntries.get(0).concept();
-            html.append("<tr class=\"layout-row search-row\" data-search=\"")
-                .append(escapeHtml(normalizeSearch(mapping.getKey() + " " + mapping.getValue() + " " + conceptLabel)))
-                .append("\" data-has-mapping=\"true\" data-has-dimensions=\"")
-                .append(mappedEntries.stream().anyMatch(TaxonomyVisualizationExporter::hasDimensions))
-                .append("\" data-has-enumeration=\"")
-                .append(mappedEntries.stream().anyMatch(TaxonomyVisualizationExporter::hasEnumeration))
-                .append("\">")
-                .append("<td><code>").append(escapeHtml(mapping.getKey())).append("</code></td>")
-                .append("<td><a href=\"#").append(fieldId(mapping.getValue())).append("\">")
-                .append(escapeHtml(mapping.getValue())).append("</a></td>")
-                .append("<td>").append(mappedEntries.isEmpty() ? "-" : "<code>" + escapeHtml(conceptLabel) + "</code>")
-                .append("</td></tr>");
-        }
-
-        html.append("</tbody></table></section></section>")
-            .append("<section class=\"viz-panel\" data-view=\"graph\"><h2>Graph-Ansicht (Knowledge Graph, Sample)</h2>")
-            .append("<p class=\"lead\">Beziehungen aus Presentation/Calculation/Definition werden als Abhängigkeitsgraph visualisiert. Zur Performance ist dies ein repräsentatives Sample.</p>")
-            .append("<div class=\"layer-toolbar\" id=\"layerToggles\">");
-
-        for (String layer : metadata.allLayers()) {
-            html.append("<label class=\"filter\"><input type=\"checkbox\" class=\"layer-toggle\" value=\"")
-                .append(escapeHtml(layer))
-                .append("\" checked onchange=\"drawDependencyGraph()\"> ")
-                .append(escapeHtml(layer))
-                .append("</label>");
-        }
-
-        html.append("</div>")
-            .append("<div class=\"graph-wrap\"><svg id=\"dependencyGraph\" class=\"graph\" viewBox=\"0 0 1400 520\" role=\"img\" aria-label=\"ESRS Dependency Graph\"></svg></div>")
-            .append("</section>")
-            .append("<section class=\"viz-panel\" data-view=\"layer\"><h2>Linkbase-Layer View</h2>")
-            .append("<p class=\"lead\">Dateien und Kanten nach Layer getrennt (Presentation, Calculation, Definition, Label, Reference, Dimensions).</p>")
-            .append("<table class=\"layout-table\"><thead><tr><th>Layer</th><th>Dateien</th><th>Kanten</th></tr></thead><tbody>");
-
-        for (String layer : metadata.allLayers()) {
-            html.append("<tr><td><code>")
-                .append(escapeHtml(layer))
-                .append("</code></td><td>")
-                .append(metadata.fileCountByLayer().getOrDefault(layer, 0L))
-                .append("</td><td>")
-                .append(metadata.edgeCountByLayer().getOrDefault(layer, 0L))
-                .append("</td></tr>");
-        }
-
-        html.append("</tbody></table>")
-            .append("<details class=\"role\"><summary>Externe/Referenz-HREFs (Sample)</summary><div class=\"node-children\">\n");
-
-        for (String href : metadata.hrefTargets()) {
-            html.append("<div class=\"layout-row\"><code>")
-                .append(escapeHtml(href))
-                .append("</code></div>");
-        }
-
-        html.append("</div></details></section>")
-            .append("<section class=\"viz-panel\" data-view=\"flow\"><h2>Reporting-Flow View</h2>")
-            .append("<p class=\"lead\">Taxonomie-Elemente entlang des Reporting-Prozesses: Datensammlung -> Mapping -> Hierarchie -> Berechnung/Semantik -> Disclosure.</p>")
-            .append("<div class=\"flow-grid\">")
-            .append(flowStep("1", "Datensammlung", "Input-Felder", entriesCount(mappingsByConcept)))
-            .append(flowStep("2", "Mapping", "Gemappte Konzepte", mappingsByConcept.size()))
-            .append(flowStep("3", "Navigation", "Präsentationsrollen", forest.roleCount()))
-            .append(flowStep("4", "Semantik", "Calc/Def-Kanten", metadata.edgeCountByLayer().getOrDefault("calculation", 0L) + metadata.edgeCountByLayer().getOrDefault("definition", 0L)))
-            .append(flowStep("5", "Disclosure", "Layout-Placeholders", layoutSnapshot.placeholderMappings().size()))
-            .append("</div></section>")
-            .append("<script>")
-            .append("function normalize(text){return (text||'').toLowerCase();}")
-            .append("function matchesNode(node, query, mappedOnly, dimensionalOnly, enumerationOnly){")
-            .append("  const search = node.dataset.search || '';")
-            .append("  if (query && !search.includes(query)) { return false; }")
-            .append("  if (mappedOnly && node.dataset.hasMapping !== 'true') { return false; }")
-            .append("  if (dimensionalOnly && node.dataset.hasDimensions !== 'true') { return false; }")
-            .append("  if (enumerationOnly && node.dataset.hasEnumeration !== 'true') { return false; }")
-            .append("  return true;")
-            .append("}")
-            .append("function updateNode(node, query, mappedOnly, dimensionalOnly, enumerationOnly){")
-            .append("  const childrenContainer = Array.from(node.children).find(function(child){ return child.classList && child.classList.contains('node-children'); });")
-            .append("  let childVisible = false;")
-            .append("  if (childrenContainer) {")
-            .append("    Array.from(childrenContainer.children).forEach(function(child){")
-            .append("      if (child.classList && child.classList.contains('taxonomy-node')) {")
-            .append("        if (updateNode(child, query, mappedOnly, dimensionalOnly, enumerationOnly)) { childVisible = true; }")
-            .append("      }")
-            .append("    });")
-            .append("  }")
-            .append("  const selfMatches = matchesNode(node, query, mappedOnly, dimensionalOnly, enumerationOnly);")
-            .append("  const visible = selfMatches || childVisible;")
-            .append("  node.hidden = !visible;")
-            .append("  if (!visible) { node.open = false; }")
-            .append("  else if (query || mappedOnly || dimensionalOnly || enumerationOnly) { node.open = true; }")
-            .append("  return visible;")
-            .append("}")
-            .append("function applyFilters(){")
-            .append("  const query = normalize(document.getElementById('taxonomySearch').value.trim());")
-            .append("  const mappedOnly = document.getElementById('filterMapped').checked;")
-            .append("  const dimensionalCheckbox = document.getElementById('filterDimensional');")
-            .append("  const dimensionalOnly = dimensionalCheckbox ? dimensionalCheckbox.checked : false;")
-            .append("  const enumerationOnly = document.getElementById('filterEnumeration').checked;")
-            .append("  document.querySelectorAll('details.role').forEach(function(role){ updateNode(role, query, mappedOnly, dimensionalOnly, enumerationOnly); });")
-            .append("  document.querySelectorAll('.search-card').forEach(function(card){ card.hidden = !matchesNode(card, query, mappedOnly, dimensionalOnly, enumerationOnly); });")
-            .append("  document.querySelectorAll('.search-row').forEach(function(row){ row.hidden = !matchesNode(row, query, mappedOnly, dimensionalOnly, enumerationOnly); });")
-            .append("}")
-            .append("function setView(view){")
-            .append("  document.querySelectorAll('.viz-panel').forEach(function(panel){ panel.classList.toggle('active', panel.dataset.view===view); });")
-            .append("  document.querySelectorAll('.tab-btn').forEach(function(btn){ btn.classList.toggle('active', btn.dataset.view===view); });")
-            .append("  if(view==='graph'){ drawDependencyGraph(); }")
-            .append("}")
-            .append("function expandAll(open){ document.querySelectorAll('details').forEach(function(node){ node.open = open; }); }")
-            .append("const graphEdges = [");
-
-        for (int i = 0; i < metadata.sampleEdges().size(); i++) {
-            LinkEdge edge = metadata.sampleEdges().get(i);
-            if (i > 0) {
-                html.append(',');
-            }
-            html.append("{s:\"").append(escapeJs(edge.source())).append("\",t:\"").append(escapeJs(edge.target())).append("\",layer:\"").append(escapeJs(edge.layer())).append("\"}");
-        }
-
-        html.append("];\n")
-            .append("function drawDependencyGraph(){")
-            .append("  const svg = document.getElementById('dependencyGraph');")
-            .append("  if (!svg || !graphEdges.length) return;")
-            .append("  svg.innerHTML = '';")
-            .append("  const selected = new Set(Array.from(document.querySelectorAll('.layer-toggle:checked')).map(function(el){ return el.value; }));")
-            .append("  const filteredEdges = graphEdges.filter(function(e){ return selected.size===0 || selected.has(e.layer); });")
-            .append("  if(!filteredEdges.length) return;")
-            .append("  const nodeSet = new Map();")
-            .append("  filteredEdges.forEach(function(e){ if(!nodeSet.has(e.s)) nodeSet.set(e.s,nodeSet.size); if(!nodeSet.has(e.t)) nodeSet.set(e.t,nodeSet.size); });")
-            .append("  const nodes = Array.from(nodeSet.keys()).slice(0, 180);")
-            .append("  const byName = new Map(nodes.map(function(n,i){ return [n,i]; }));")
-            .append("  const cx = 700, cy = 260, rx = 610, ry = 210;")
-            .append("  const pos = nodes.map(function(_,i){ const a = (2*Math.PI*i)/nodes.length; return {x:cx+Math.cos(a)*rx,y:cy+Math.sin(a)*ry}; });")
-            .append("  const ns='http://www.w3.org/2000/svg';")
-            .append("  function line(x1,y1,x2,y2,c,w){ const el=document.createElementNS(ns,'line'); el.setAttribute('x1',x1); el.setAttribute('y1',y1); el.setAttribute('x2',x2); el.setAttribute('y2',y2); el.setAttribute('stroke',c); el.setAttribute('stroke-width',w); el.setAttribute('stroke-opacity','0.35'); return el; }")
-            .append("  function circle(x,y,r,c){ const el=document.createElementNS(ns,'circle'); el.setAttribute('cx',x); el.setAttribute('cy',y); el.setAttribute('r',r); el.setAttribute('fill',c); return el; }")
-            .append("  const colors={presentation:'#245b8f',calculation:'#be5d00',definition:'#3a7f2a',label:'#6a4c93',reference:'#00798c',dimension:'#7a6a00',other:'#6b7280'};")
-            .append("  filteredEdges.forEach(function(e){ const si=byName.get(e.s); const ti=byName.get(e.t); if(si===undefined||ti===undefined) return; const p1=pos[si], p2=pos[ti]; svg.appendChild(line(p1.x,p1.y,p2.x,p2.y,colors[e.layer]||colors.other,'1.4')); });")
-            .append("  pos.forEach(function(p,i){ svg.appendChild(circle(p.x,p.y,3.2,'#17324d')); if(i%12===0){ const text=document.createElementNS(ns,'text'); text.setAttribute('x',p.x+6); text.setAttribute('y',p.y-4); text.setAttribute('font-size','10'); text.setAttribute('fill','#17324d'); text.textContent=nodes[i]; svg.appendChild(text);} });")
-            .append("}")
-            .append("window.addEventListener('DOMContentLoaded', function(){ applyFilters(); setView('tree'); });")
-            .append("</script>")
-            .append("</main></body></html>");
-
         return html.toString();
     }
 

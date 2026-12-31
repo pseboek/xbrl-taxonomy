@@ -22,7 +22,9 @@ Chromium prüft die deutsche Sprachangabe, den Seitentitel, eine benannte Haupt�
 
 Zusätzlich prüft das lokal installierte axe-core die geladenen Ansichten einschließlich des optionalen Qualitätsdashboards nach den automatisierbaren WCAG-2.1-Regeln der Stufen A und AA. Dazu gehört der Textkontrast (mindestens 4,5:1 für normalen und 3:1 für großen Text). Bestätigte Verstöße stoppen den Test mit Regel, Selektor und Fehlerbeschreibung. `Manual review` nennt einen Beispielselektor für Regeln, die axe nicht abschließend bewerten kann.
 
-Auf der Taxonomieübersicht und dem Master Dashboard prüft ein zweiter Durchlauf die dunkle Schrift zusätzlich vor der jeweils dunkelsten Hintergrundfarbe des Verlaufs. Auch unentscheidbare Kontraste in diesem zweiten Durchlauf führen zum Fehler. Bei Änderungen an den Verlaufsfarben die Testfarben mitprüfen.
+Ein zweiter Kontrastdurchlauf prüft die dunkle Schrift der Java-Seiten vor dem dunkelsten Verlaufston und die helle Schrift des Startportals vor dem hellsten Ton. Für Assurance, Breaking Changes und Datatype Explorer öffnet der Test vorübergehend die Scrollbereiche, damit verdeckte Zellen messbar werden. Die Teststile werden anschließend entfernt. Auch unentscheidbare Kontraste im zweiten Durchlauf führen zum Fehler. Bei Änderungen an den Verlaufsfarben die Testfarben mitprüfen.
+
+Für die Treemap prüft der Browserlauf alle acht Kachelfarben gegen weiße Schrift (mindestens 4,5:1). Beim Überfahren wird der Rand stärker, ohne den Text abzublenden. Für eine manuelle Nachprüfung mit Tab und Enter in der Assurance-Navigation die Ansicht wechseln, die Datentabelle fokussieren und mit Bild-ab scrollen. In „External Schemas“ dem ersten Sprunglink per Enter folgen. Sichtbaren Fokus und erreichbare Ziele in beiden Profilen prüfen.
 
 Mit `--reports-only` gelten die gemeinsamen Prüfungen auch für die Assurance-Startansichten, mit `--exports-only` für OIM- und Paket-Dashboards (jeweils zusätzliche Ausgaben erforderlich). Die Prüfungen sind kein WCAG-Konformitätsnachweis. Insbesondere wechselnde Zustände, Farbverläufe, Canvas-Inhalte, vollständige Fokusreihenfolge und Screenreader-Bedienung manuell kontrollieren.
 

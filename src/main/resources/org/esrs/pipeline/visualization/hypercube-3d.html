@@ -1,0 +1,575 @@
+<style>
+main{max-width:none;padding:16px 16px 28px;}
+.hypercube-3d-stage{position:relative;width:100%;height:min(1440px,calc(100vh - 140px));min-height:740px;background:radial-gradient(circle at 20% 10%,#13263f 0%,#0c1a2c 52%,#050a12 100%);border:1px solid #1b3b5f;border-radius:16px;overflow:hidden;}
+#hypercube3dCanvas{width:100%;height:100%;display:block;}
+.hypercube-3d-tooltip{position:absolute;pointer-events:none;background:rgba(8,18,30,.94);color:#e8f2ff;border:1px solid #2f5f8f;border-radius:10px;padding:8px 10px;max-width:360px;font-size:.9rem;line-height:1.35;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:20;}
+.hypercube-3d-tooltip code{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;background:rgba(40,86,130,.45);color:#d9ecff;padding:2px 6px;border-radius:6px;}
+.hypercube-3d-overlay{display:none;position:absolute;top:16px;right:16px;width:min(460px,42vw);max-height:calc(100% - 32px);overflow:auto;background:rgba(7,15,24,.82);backdrop-filter:blur(6px);border:1px solid #3f5c7c;border-radius:12px;color:#e9f2ff;padding:10px 12px;z-index:22;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+.hypercube-3d-overlay .overlay-title{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:#8fc3ff;margin-bottom:6px;font-weight:700;}
+.hypercube-3d-overlay .overlay-body{font-size:.9rem;line-height:1.45;}
+.hypercube-3d-overlay code{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;background:rgba(23,55,88,.72);color:#d8ecff;}
+.hypercube-3d-stage:fullscreen .hypercube-3d-overlay,.hypercube-3d-stage.is-fullscreen .hypercube-3d-overlay{display:block;}
+@media (max-width: 1400px){
+    .hypercube-3d-stage{height:min(1080px,calc(100vh - 130px));min-height:620px;}
+}
+</style>
+<script src="three.min.js"></script>
+<script>
+const hypercubeData=__HYPERCUBE_DATA__;
+const stage=document.getElementById('hypercube3dStage');
+const canvas=document.getElementById('hypercube3dCanvas');
+const tooltip=document.getElementById('hypercube3dTooltip');
+const info=document.getElementById('hypercube3dInfo');
+const instructions=info.textContent;
+const overlay=document.getElementById('hypercube3dOverlay');
+const tableBody=document.getElementById('hypercube3dTable');
+
+let scene,camera,renderer,controls,raycaster;
+let pointer;
+const pickables=[];
+const cubeGroups=[];
+let hovered=null;
+let selected=null;
+
+function qualityRatio(){
+    const ratio=window.devicePixelRatio||1;
+    return Math.min(3,Math.max(1.25,ratio));
+}
+
+function initScene(){
+    if(typeof THREE==='undefined'){
+        info.textContent='Three.js konnte nicht geladen werden. Bitte lokales Bundle pruefen (output/three.min.js).';
+        return;
+    }
+
+    pointer=new THREE.Vector2();
+
+    scene=new THREE.Scene();
+    scene.background=new THREE.Color(0x070f18);
+
+    const width=stage.clientWidth;
+    const height=stage.clientHeight;
+    camera=new THREE.PerspectiveCamera(52,width/Math.max(1,height),0.1,4200);
+    camera.position.set(210,160,260);
+
+    renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+    renderer.setPixelRatio(qualityRatio());
+    renderer.setSize(width,height,false);
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+    controls=createSimpleOrbitController(camera,renderer.domElement);
+    controls.target.set(0,0,0);
+    controls.minDistance=40;
+    controls.maxDistance=1400;
+
+    raycaster=new THREE.Raycaster();
+
+    addLights();
+    addReferenceGrid();
+    buildCubeScene(hypercubeData);
+
+    renderer.domElement.addEventListener('mousemove',onPointerMove);
+    renderer.domElement.addEventListener('mouseleave',onPointerLeave);
+    renderer.domElement.addEventListener('click',onPointerClick);
+    window.addEventListener('resize',resizeScene);
+    document.addEventListener('fullscreenchange',syncFullscreenUi);
+    syncFullscreenUi();
+
+    animate();
+}
+
+function addLights(){
+    const hemi=new THREE.HemisphereLight(0xd7e8ff,0x243a54,1.05);
+    scene.add(hemi);
+
+    const ambient=new THREE.AmbientLight(0x8fb2d6,0.42);
+    scene.add(ambient);
+
+    const dirA=new THREE.DirectionalLight(0xffffff,0.9);
+    dirA.position.set(180,220,140);
+    scene.add(dirA);
+
+    const dirB=new THREE.DirectionalLight(0x89b7ff,0.72);
+    dirB.position.set(-160,120,-180);
+    scene.add(dirB);
+
+    const dirC=new THREE.DirectionalLight(0xa7d6ff,0.48);
+    dirC.position.set(0,80,260);
+    scene.add(dirC);
+}
+
+function addReferenceGrid(){
+    const grid=new THREE.GridHelper(1200,28,0x3d648d,0x284763);
+    grid.position.y=-38;
+    scene.add(grid);
+}
+
+function createSimpleOrbitController(camera,domElement){
+    const state={
+        target:new THREE.Vector3(0,0,0),
+        distance:370,
+        azimuth:0.78,
+        polar:1.1,
+        minDistance:40,
+        maxDistance:1400,
+        rotating:false,
+        panning:false,
+        moving:false,
+        lastX:0,
+        lastY:0,
+        keyState:Object.create(null)
+    };
+
+    const tmpDir=new THREE.Vector3();
+    const tmpRight=new THREE.Vector3();
+    const tmpUp=new THREE.Vector3();
+
+    function clampPolar(){
+        state.polar=Math.max(0.1,Math.min(Math.PI-0.1,state.polar));
+    }
+
+    function clampDistance(){
+        state.distance=Math.max(state.minDistance,Math.min(state.maxDistance,state.distance));
+    }
+
+    function apply(){
+        clampPolar();
+        clampDistance();
+        const sin=Math.sin(state.polar);
+        const x=state.target.x+state.distance*sin*Math.cos(state.azimuth);
+        const y=state.target.y+state.distance*Math.cos(state.polar);
+        const z=state.target.z+state.distance*sin*Math.sin(state.azimuth);
+        camera.position.set(x,y,z);
+        camera.lookAt(state.target);
+    }
+
+    function onPointerDown(event){
+        state.lastX=event.clientX;
+        state.lastY=event.clientY;
+        state.rotating=event.button===0 && !event.shiftKey;
+        state.panning=event.button===2 || event.button===1 || (event.button===0 && event.shiftKey);
+        state.moving=state.rotating||state.panning;
+        if(state.rotating||state.panning){
+            domElement.setPointerCapture?.(event.pointerId);
+        }
+    }
+
+    function onPointerMove(event){
+        if(!state.rotating && !state.panning){
+            return;
+        }
+        const dx=event.clientX-state.lastX;
+        const dy=event.clientY-state.lastY;
+        state.lastX=event.clientX;
+        state.lastY=event.clientY;
+
+        if(state.rotating){
+            state.azimuth-=dx*0.007;
+            state.polar-=dy*0.006;
+        } else if(state.panning){
+            const panScale=Math.max(0.08,state.distance*0.0017);
+            camera.getWorldDirection(tmpDir);
+            tmpRight.crossVectors(tmpDir,camera.up).normalize();
+            tmpUp.copy(camera.up).normalize();
+            state.target.addScaledVector(tmpRight,-dx*panScale);
+            state.target.addScaledVector(tmpUp,dy*panScale);
+        }
+        apply();
+    }
+
+    function onPointerUp(event){
+        state.rotating=false;
+        state.panning=false;
+        state.moving=false;
+        domElement.releasePointerCapture?.(event.pointerId);
+    }
+
+    function onWheel(event){
+        event.preventDefault();
+        const factor=event.deltaY<0?0.9:1.1;
+        state.distance*=factor;
+        apply();
+    }
+
+    function onKeyDown(event){
+        state.keyState[event.code]=true;
+    }
+
+    function onKeyUp(event){
+        delete state.keyState[event.code];
+    }
+
+    function moveByKeys(){
+        if(!camera){
+            return;
+        }
+        const keys=state.keyState;
+        if(!keys || Object.keys(keys).length===0){
+            return;
+        }
+
+        const speedBase=Math.max(0.8,state.distance*0.008);
+        const fast=(keys.ShiftLeft||keys.ShiftRight)?2.2:1.0;
+        const speed=speedBase*fast;
+
+        camera.getWorldDirection(tmpDir);
+        tmpDir.normalize();
+        tmpRight.crossVectors(tmpDir,camera.up).normalize();
+        tmpUp.copy(camera.up).normalize();
+
+        const delta=new THREE.Vector3();
+        if(keys.KeyW||keys.ArrowUp){
+            delta.addScaledVector(tmpDir,speed);
+        }
+        if(keys.KeyS||keys.ArrowDown){
+            delta.addScaledVector(tmpDir,-speed);
+        }
+        if(keys.KeyA||keys.ArrowLeft){
+            delta.addScaledVector(tmpRight,-speed);
+        }
+        if(keys.KeyD||keys.ArrowRight){
+            delta.addScaledVector(tmpRight,speed);
+        }
+        if(keys.KeyQ){
+            delta.addScaledVector(tmpUp,speed);
+        }
+        if(keys.KeyE){
+            delta.addScaledVector(tmpUp,-speed);
+        }
+
+        if(delta.lengthSq()>0){
+            state.target.add(delta);
+            apply();
+        }
+    }
+
+    domElement.addEventListener('contextmenu',event=>event.preventDefault());
+    domElement.addEventListener('pointerdown',onPointerDown);
+    domElement.addEventListener('pointermove',onPointerMove);
+    domElement.addEventListener('pointerup',onPointerUp);
+    domElement.addEventListener('pointercancel',onPointerUp);
+    domElement.addEventListener('wheel',onWheel,{passive:false});
+    window.addEventListener('keydown',onKeyDown);
+    window.addEventListener('keyup',onKeyUp);
+
+    return {
+        target:state.target,
+        minDistance:state.minDistance,
+        maxDistance:state.maxDistance,
+        update(){
+            state.minDistance=this.minDistance;
+            state.maxDistance=this.maxDistance;
+            moveByKeys();
+            apply();
+        }
+    };
+}
+
+function buildCubeScene(cubes){
+    if(!Array.isArray(cubes) || cubes.length===0){
+        info.textContent='Keine Hypercube-Daten verfuegbar.';
+        return;
+    }
+
+    const columns=Math.max(1,Math.ceil(Math.sqrt(cubes.length)));
+    const spacing=128;
+    const startX=-((columns-1)*spacing)/2;
+    const startZ=-((Math.ceil(cubes.length/columns)-1)*spacing)/2;
+
+    cubes.forEach((cube,cubeIndex)=>{
+        const row=Math.floor(cubeIndex/columns);
+        const col=cubeIndex%columns;
+        const center=new THREE.Vector3(startX+col*spacing,0,startZ+row*spacing);
+
+        const group=new THREE.Group();
+        group.position.copy(center);
+        scene.add(group);
+
+        const dimCount=Math.max(1,(cube.dimensions||[]).length);
+        const size=Math.min(52,20+dimCount*2.8);
+        const cubeGeometry=new THREE.BoxGeometry(size,size,size);
+        const cubeMaterial=new THREE.MeshPhysicalMaterial({
+            color:0x1d5ea8,
+            emissive:0x10233a,
+            roughness:0.38,
+            metalness:0.18,
+            transmission:0.12,
+            transparent:true,
+            opacity:0.88
+        });
+        const cubeMesh=new THREE.Mesh(cubeGeometry,cubeMaterial);
+        cubeMesh.userData={type:'cube',cube};
+        group.add(cubeMesh);
+        pickables.push(cubeMesh);
+
+        const edgeLine=new THREE.LineSegments(
+            new THREE.EdgesGeometry(cubeGeometry),
+            new THREE.LineBasicMaterial({color:0x8dc3ff,transparent:true,opacity:0.75})
+        );
+        group.add(edgeLine);
+
+        const axisRadius=Math.max(30,size*1.2);
+        (cube.dimensions||[]).forEach((dimension,dimIndex)=>{
+            const angle=(Math.PI*2*dimIndex)/Math.max(1,dimCount);
+              const level=((dimIndex%3)-1)*16;
+            const radialBoost=Math.min(34,dimension.members*0.55+dimension.domains*2.2);
+            const orbit=axisRadius+radialBoost;
+
+            const x=Math.cos(angle)*orbit;
+            const y=level;
+            const z=Math.sin(angle)*orbit;
+
+            const lineGeometry=new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0,0,0),
+                new THREE.Vector3(x,y,z)
+            ]);
+            const lineMaterial=new THREE.LineBasicMaterial({color:0x6fa2d4,transparent:true,opacity:0.58});
+            const line=new THREE.Line(lineGeometry,lineMaterial);
+            group.add(line);
+
+            const sphereSize=Math.max(2.8,Math.min(14,3.2+dimension.domains*0.65+dimension.members*0.09));
+            const sphereGeometry=new THREE.SphereGeometry(sphereSize,20,20);
+            const sphereMaterial=new THREE.MeshStandardMaterial({
+                color:dimension.defaults>0?0xf3c06c:0x6fd1b8,
+                emissive:dimension.defaults>0?0x5a2f00:0x0f3e33,
+                roughness:0.45,
+                metalness:0.12
+            });
+            const sphere=new THREE.Mesh(sphereGeometry,sphereMaterial);
+            sphere.position.set(x,y,z);
+            sphere.userData={type:'dimension',cube,dimension};
+            group.add(sphere);
+            pickables.push(sphere);
+        });
+
+        cubeGroups.push({cube,group,cubeMesh});
+    });
+
+    resetCamera();
+}
+
+function fillCubeTable(cubes){
+    const sorted=[...(cubes||[])].sort((a,b)=>b.totalMembers-a.totalMembers).slice(0,120);
+    if(sorted.length===0){
+        tableBody.innerHTML='<tr><td colspan="6" class="muted">Keine Hypercubes gefunden.</td></tr>';
+        return;
+    }
+    tableBody.innerHTML=sorted.map(cube=>{
+        return '<tr>'
+            + '<td><code>'+escapeHtml(cube.id)+'</code></td>'
+            + '<td>'+((cube.dimensions||[]).length)+'</td>'
+            + '<td>'+cube.totalDomains+'</td>'
+            + '<td>'+cube.totalMembers+'</td>'
+            + '<td>'+cube.totalDefaults+'</td>'
+            + '<td>'+cube.primaryBindings+'</td>'
+            + '</tr>';
+    }).join('');
+}
+
+function resizeScene(){
+    if(!renderer||!camera){
+        return;
+    }
+    const width=stage.clientWidth;
+    const height=stage.clientHeight;
+    renderer.setPixelRatio(qualityRatio());
+    renderer.setSize(width,height,false);
+    camera.aspect=width/Math.max(1,height);
+    camera.updateProjectionMatrix();
+}
+
+function animate(){
+    requestAnimationFrame(animate);
+    if(controls){
+        controls.update();
+    }
+    if(renderer&&scene&&camera){
+        renderer.render(scene,camera);
+    }
+}
+
+function onPointerMove(event){
+    if(!renderer||!camera||!raycaster||!pointer){
+        return;
+    }
+    const rect=renderer.domElement.getBoundingClientRect();
+    pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+    pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+
+    raycaster.setFromCamera(pointer,camera);
+    const hits=raycaster.intersectObjects(pickables.filter(object=>object.parent.visible),false);
+    hovered=hits.length?hits[0].object:null;
+    if(!hovered){
+        tooltip.hidden=true;
+        return;
+    }
+
+    tooltip.hidden=false;
+    tooltip.style.left=Math.min(rect.width-16,event.clientX-rect.left+14)+'px';
+    tooltip.style.top=Math.min(rect.height-16,event.clientY-rect.top+14)+'px';
+    tooltip.innerHTML=tooltipText(hovered.userData);
+}
+
+function onPointerLeave(){
+    hovered=null;
+    tooltip.hidden=true;
+}
+
+function onPointerClick(){
+    if(!hovered){
+        return;
+    }
+    selected=hovered;
+    highlightSelection();
+    const data=hovered.userData||{};
+    const detailsHtml=selectionDetailsHtml(data);
+    info.innerHTML=detailsHtml;
+    renderOverlay(detailsHtml);
+}
+
+function selectionDetailsHtml(data){
+    if(data.type==='cube'){
+        return '<strong>Hypercube:</strong> <code>'+escapeHtml(data.cube.id)+'</code>'
+            + '<div class="neighbor-list">'
+            + '<div>Dimensionen: '+(data.cube.dimensions||[]).length+'</div>'
+            + '<div>Domains: '+data.cube.totalDomains+'</div>'
+            + '<div>Members: '+data.cube.totalMembers+'</div>'
+            + '<div>Defaults: '+data.cube.totalDefaults+'</div>'
+            + '<div>Primary-Bindings: '+data.cube.primaryBindings+'</div>'
+            + '</div>';
+    }
+    if(data.type==='dimension'){
+        return '<strong>Dimension:</strong> <code>'+escapeHtml(data.dimension.id)+'</code>'
+            + '<div class="neighbor-list">'
+            + '<div>Hypercube: <code>'+escapeHtml(data.cube.id)+'</code></div>'
+            + '<div>Domains: '+data.dimension.domains+'</div>'
+            + '<div>Members: '+data.dimension.members+'</div>'
+            + '<div>Defaults: '+data.dimension.defaults+'</div>'
+            + '</div>';
+    }
+    return 'Objekt anklicken, um Details zu sehen.';
+}
+
+function renderOverlay(detailsHtml){
+    if(!overlay){
+        return;
+    }
+    const body=overlay.querySelector('.overlay-body');
+    if(body){
+        body.innerHTML=detailsHtml;
+    }
+}
+
+function syncFullscreenUi(){
+    if(!stage||!overlay){
+        return;
+    }
+    const isFullscreen=document.fullscreenElement===stage;
+    stage.classList.toggle('is-fullscreen',isFullscreen);
+}
+
+function tooltipText(data){
+    if(!data){
+        return '';
+    }
+    if(data.type==='cube'){
+        return '<strong>Hypercube</strong><br><span class="muted">Cube-ID:</span><br><code>'+escapeHtml(data.cube.id)+'</code>'
+            + '<br>Dimensionen: '+(data.cube.dimensions||[]).length
+            + '<br>Members: '+data.cube.totalMembers;
+    }
+    if(data.type==='dimension'){
+        return '<strong>Dimension</strong><br><span class="muted">Dimension-ID:</span><br><code>'+escapeHtml(data.dimension.id)+'</code>'
+            + '<br><span class="muted">Cube-ID:</span><br><code>'+escapeHtml(data.cube.id)+'</code>'
+            + '<br>Domains: '+data.dimension.domains
+            + '<br>Members: '+data.dimension.members
+            + '<br>Defaults: '+data.dimension.defaults;
+    }
+    return '';
+}
+
+function highlightSelection(){
+    cubeGroups.forEach(item=>{
+        item.cubeMesh.material.emissive.setHex(0x10233a);
+        item.cubeMesh.material.opacity=0.82;
+    });
+    pickables.forEach(object=>{
+        if(object.material && object.material.emissive){
+            if(object.userData.type==='dimension'){
+                object.material.emissive.setHex(object.userData.dimension.defaults>0?0x5a2f00:0x0f3e33);
+            }
+            object.material.emissiveIntensity=0.9;
+        }
+    });
+
+    if(!selected || !selected.userData){
+        return;
+    }
+
+    const data=selected.userData;
+    if(data.type==='cube'){
+        selected.material.emissive.setHex(0x1f8fff);
+        selected.material.opacity=1;
+    }
+    if(data.type==='dimension'){
+        selected.material.emissive.setHex(0xff8f1f);
+        selected.material.emissiveIntensity=1.2;
+    }
+}
+
+function resetCamera(){
+    if(!camera||!controls){
+        return;
+    }
+    camera.position.set(210,160,260);
+    controls.target.set(0,0,0);
+    controls.update();
+}
+
+function fitToSelection(){
+    if(!selected||!camera||!controls){
+        return;
+    }
+    const worldPos=new THREE.Vector3();
+    selected.getWorldPosition(worldPos);
+    controls.target.copy(worldPos);
+    const offset=selected.userData&&selected.userData.type==='dimension'?46:72;
+    camera.position.set(worldPos.x+offset,worldPos.y+offset*0.75,worldPos.z+offset);
+    controls.update();
+}
+
+function applyCubeFilter(){
+    const query=(document.getElementById('cubeSearch').value||'').toLowerCase().trim();
+    const matches=hypercubeData.filter(cube=>!query||cube.id.toLowerCase().includes(query)
+        ||cube.dimensions.some(d=>d.id.toLowerCase().includes(query)));
+    fillCubeTable(matches);
+    const visible=new Set(matches);
+    cubeGroups.forEach(item=>{item.group.visible=visible.has(item.cube);});
+    onPointerLeave();
+    if(selected&&!selected.parent.visible){
+        selected=null;
+        highlightSelection();
+        info.textContent=instructions;
+        renderOverlay(selectionDetailsHtml({}));
+    }
+}
+
+function toggleFullscreen(){
+    if(!document.fullscreenElement){
+        stage.requestFullscreen?.();
+    } else {
+        document.exitFullscreen?.();
+    }
+}
+
+function escapeHtml(value){
+    return String(value||'')
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&#39;');
+}
+
+fillCubeTable(hypercubeData);
+initScene();
+</script>
