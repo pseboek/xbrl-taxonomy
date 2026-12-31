@@ -58,7 +58,12 @@ JAVA_VIEWS = {
 }
 
 
-def check_wcag(page: Page) -> None:
+JAVA_CONTRAST = ("body{background:#f4f7fb!important}"
+                 ".flow-step[data-group]{background:var(--tint)!important}")
+TABLE_CONTRAST = ".scroll{max-height:none!important;overflow:visible!important}"
+
+
+def check_wcag(page: Page, contrast_css: str) -> None:
     results = Axe().run(page, options={
         "runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]},
         "resultTypes": ["violations"],
@@ -69,24 +74,27 @@ def check_wcag(page: Page) -> None:
             for rule in results["violations"] for node in rule["nodes"][:3]
         ]
         raise AssertionError(f"{page.url}: WCAG 2.1 A/AA\n" + "\n".join(failures))
+    if contrast_css:
+        check_contrast(page, contrast_css)
     for rule in results["incomplete"]:
+        if rule["id"] == "color-contrast" and contrast_css:
+            continue
         print(f"Manual review: {page.url}: {rule['id']} · {rule['nodes'][0]['target']}")
 
 
-def check_navigation_contrast(page: Page) -> None:
-    # axe cannot resolve gradients. Check dark navigation text against the darkest stops as well.
-    style = page.add_style_tag(content="body{background:#f4f7fb!important}"
-                                      ".flow-step[data-group]{background:var(--tint)!important}")
+def check_contrast(page: Page, css: str) -> None:
+    # Recheck gradients at the darkest stops, or expose cells clipped by the scroll region.
+    style = page.add_style_tag(content=css)
     try:
-        result = Axe().run(page, options={"runOnly": ["color-contrast"]}).response
+        result = Axe().run(page, options={"runOnly": ["color-contrast"], "resultTypes": ["violations"]}).response
         for rule in result["violations"] + result["incomplete"]:
             node = rule["nodes"][0]
-            raise AssertionError(f"{page.url}: gradient contrast · {node['target']} · {node['failureSummary']}")
+            raise AssertionError(f"{page.url}: contrast recheck · {node['target']} · {node['failureSummary']}")
     finally:
         style.evaluate("element => element.remove()")
 
 
-def accessibility(page: Page) -> None:
+def accessibility(page: Page, contrast_css: str = "") -> None:
     expect(page.locator("html")).to_have_attribute("lang", re.compile(r"^de(?:-|$)"))
     expect(page).to_have_title(re.compile(r"\S"))
     expect(page.get_by_role("heading", level=1)).to_have_accessible_name(re.compile(r"\S"))
@@ -116,7 +124,7 @@ def accessibility(page: Page) -> None:
     }""")
     if issues:
         raise AssertionError(f"{page.url}: {'; '.join(issues)}")
-    check_wcag(page)
+    check_wcag(page, contrast_css)
     if interactive:
         page.keyboard.press("Tab")
         if not page.evaluate("document.activeElement.matches(':focus-visible:not(body)')"):
@@ -134,7 +142,7 @@ def comparison(page: Page, directory: Path) -> None:
         expect(page).to_have_url((directory / filename).as_uri())
         result = page.locator(f"#app {selector}").first
         result.wait_for(state="visible")
-        accessibility(page)
+        accessibility(page, TABLE_CONTRAST if name in ("breaking-changes", "datatype-explorer") else "")
         if name in ("evolution-dashboard", "datatype-explorer"):
             result.click()
             expect(page.locator("#details table")).to_have_count(2)
@@ -142,12 +150,27 @@ def comparison(page: Page, directory: Path) -> None:
             page.locator("#version").select_option(index=1)
             expect(page.locator("#detail")).to_contain_text("2026-08-30")
         elif name == "migration-sankey":
+            if not page.locator("#rows table").evaluate("""table =>
+                table.tBodies[0].rows.length > 0 && Array.from(table.tBodies[0].rows).every(
+                    row => row.cells.length === table.tHead.rows[0].cells.length)"""):
+                raise AssertionError("Sankey headers do not match data rows")
             band = page.locator("path[data-click]").first
             size = int(band.locator("title").text_content().split(" · ")[-1])
             expect(band).to_have_accessible_name(re.compile(r"\S"))
             band.press("Enter")
             expect(page.locator("#rows tbody tr")).to_have_count(size)
         elif name in ("treemap", "sunburst"):
+            if name == "treemap":
+                # SVG labels overlap their rectangles, so axe cannot infer the background.
+                for color in page.evaluate("paletteESRS"):
+                    channels = [v / 255 for v in bytes.fromhex(color.removeprefix("#"))]
+                    linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels]
+                    luminance = sum(v * weight for v, weight in zip(linear, (0.2126, 0.7152, 0.0722), strict=True))
+                    if 1.05 / (luminance + 0.05) < 4.5:
+                        raise AssertionError(f"Insufficient contrast for white Treemap text on {color}")
+                tile = page.locator("svg g[data-click]:has(text)").first
+                tile.hover()
+                expect(tile).to_have_css("opacity", "1")
             page.locator("#charts button[data-click]").first.click()
             expect(page.locator('[data-depth="1"]')).to_be_visible()
             page.locator('[data-depth="0"]').click()
@@ -209,8 +232,7 @@ def dashboard(page: Page, directory: Path) -> None:
     search = page.locator("#dashSearch")
     cards = page.locator(".dash-card:visible")
     expect(cards.first).to_be_visible()
-    accessibility(page)
-    check_navigation_contrast(page)
+    accessibility(page, JAVA_CONTRAST)
     titles = cards.locator(".title a").all_text_contents()
     if titles != sorted(titles, key=str.casefold):
         raise AssertionError(f"Dashboard cards not sorted: {titles}")
@@ -251,7 +273,7 @@ def check_export(page: Page, name: str) -> None:
 def portal(page: Page, output: Path) -> None:
     page.goto((output / "index.html").as_uri())
     expect(page.locator("h1")).to_have_text("ESRS Startportal")
-    accessibility(page)
+    accessibility(page, "header{background:#104354!important}")
     for href in page.locator("a").evaluate_all("links => links.map(a => a.getAttribute('href'))"):
         if not (output / href.partition("#")[0]).is_file():
             raise AssertionError(f"Missing portal target: {href}")
@@ -277,8 +299,7 @@ def java_views(page: Page, directory: Path) -> None:
     overview = (directory / "taxonomy-visualization.html").as_uri()
     page.goto(overview)
     expect(page.locator("h1")).to_have_text("ESRS Taxonomie-Visualisierungen")
-    accessibility(page)
-    check_navigation_contrast(page)
+    accessibility(page, JAVA_CONTRAST)
     for group in ("struktur", "quality", "coverage"):
         titles = page.locator(f"#{group} .view-card .title a").all_text_contents()
         if not titles or titles != sorted(titles, key=str.casefold):
@@ -301,7 +322,7 @@ def java_views(page: Page, directory: Path) -> None:
         expect(page).to_have_url((directory / filename).as_uri())
         # Large views expose controls before their trailing scripts attach handlers.
         page.wait_for_load_state()
-        accessibility(page)
+        accessibility(page, JAVA_CONTRAST)
         if name in ("coverage", "reference", "traceability-matrix"):
             targets.update(page.locator("[id]").evaluate_all(
                 "els => els.map(e => location.href + '#' + e.id)"))
@@ -385,7 +406,7 @@ def java_views(page: Page, directory: Path) -> None:
 def assurance(page: Page, directory: Path, fact_count: int) -> None:
     result = json.loads((directory / "results.json").read_text(encoding="utf8"))
     page.goto((directory / "index.html").as_uri())
-    accessibility(page)
+    accessibility(page, TABLE_CONTRAST)
     header = expect(page.locator("header"))
     if directory.name == "synthetic":
         header.to_contain_text("SYNTHETISCHER TEST")
