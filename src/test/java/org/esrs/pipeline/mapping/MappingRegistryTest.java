@@ -47,6 +47,18 @@ class MappingRegistryTest {
     }
 
     @Test
+    void rejectsUnsupportedPeriodInImportedMapping(@TempDir Path root) throws IOException {
+        Path mapping = Files.writeString(root.resolve("mapping.json"), """
+            {"imports":["base.json"],"fieldMappings":{}}
+            """);
+        Files.writeString(root.resolve("base.json"), """
+            {"fieldMappings":{"name":{"concept":"ext:Name","type":"text","period":"year"}}}
+            """);
+        var error = assertThrows(IllegalArgumentException.class, () -> MappingRegistry.fromPath(mapping));
+        assertTrue(error.getMessage().contains("period"));
+    }
+
+    @Test
     void shouldLoadMappingsFromJson() throws Exception {
         MappingRegistry registry = MappingRegistry.fromPath(Path.of("mapping/map-esrs-2023-12-22.json"));
         MappingEntry entry = registry.getRequired("company.totalEnergyConsumption");
