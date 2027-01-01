@@ -450,9 +450,9 @@ flowchart TB
     ESRSCOR --> EC6
 
     subgraph LINKBASES[all/linkbases]
-        PRE[124 presentation linkbases\npre_esrs*]
-        DEF[118 definition linkbases\ndef_esrs*]
-        CAL[9 calculation linkbases\ncal_esrs*]
+        PRE[124 presentation linkbases<br/>pre_esrs*]
+        DEF[118 definition linkbases<br/>def_esrs*]
+        CAL[9 calculation linkbases<br/>cal_esrs*]
     end
 
     ALLLINK --> PRE
@@ -538,35 +538,35 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    CORE[common/esrs_cor.xsd\nRole registry and core concepts]
+    CORE[common/esrs_cor.xsd<br/>Role registry and core concepts]
 
     subgraph CROSS[ESRS 2 / cross-cutting disclosures]
-        C1[ESRS 2\nGeneral basis, governance, strategy, IRO]
+        C1[ESRS 2<br/>General basis, governance, strategy, IRO]
     end
 
     subgraph ENV[Environmental topics]
-        E1[E1\nClimate change]
-        E2[E2\nPollution]
-        E3[E3\nWater and marine resources]
-        E4[E4\nBiodiversity and ecosystems]
-        E5[E5\nResource use and circular economy]
+        E1[E1<br/>Climate change]
+        E2[E2<br/>Pollution]
+        E3[E3<br/>Water and marine resources]
+        E4[E4<br/>Biodiversity and ecosystems]
+        E5[E5<br/>Resource use and circular economy]
     end
 
     subgraph SOC[Social topics]
-        S1[S1\nOwn workforce]
-        S2[S2\nValue chain workers]
-        S3[S3\nAffected communities]
-        S4[S4\nConsumers and end-users]
+        S1[S1<br/>Own workforce]
+        S2[S2<br/>Value chain workers]
+        S3[S3<br/>Affected communities]
+        S4[S4<br/>Consumers and end-users]
     end
 
     subgraph GOV[Governance topics]
-        G1[G1\nBusiness conduct]
+        G1[G1<br/>Business conduct]
     end
 
     subgraph AUX[Auxiliary and special structures]
-        D90[902000\nDimension defaults]
-        D99[990000\nBase dimension / enumeration anchor]
-        OTH[601010\nOther material or entity-specific information]
+        D90[902000<br/>Dimension defaults]
+        D99[990000<br/>Base dimension / enumeration anchor]
+        OTH[601010<br/>Other material or entity-specific information]
     end
 
     CORE --> C1
@@ -612,32 +612,32 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph TOP[ESRS topic families]
-        T200[200xxx\nESRS 2 cross-cutting]
-        T301[E1\nClimate change]
-        T302[E2\nPollution]
-        T303[E3\nWater and marine resources]
-        T304[E4\nBiodiversity and ecosystems]
-        T305[E5\nResource use and circular economy]
-        T401[S1\nOwn workforce]
-        T402[S2\nValue chain workers]
-        T403[S3\nAffected communities]
-        T404[S4\nConsumers and end-users]
-        T501[G1\nBusiness conduct]
-        T601[601xxx\nOther material / entity-specific]
+        T200[200xxx<br/>ESRS 2 cross-cutting]
+        T301[E1<br/>Climate change]
+        T302[E2<br/>Pollution]
+        T303[E3<br/>Water and marine resources]
+        T304[E4<br/>Biodiversity and ecosystems]
+        T305[E5<br/>Resource use and circular economy]
+        T401[S1<br/>Own workforce]
+        T402[S2<br/>Value chain workers]
+        T403[S3<br/>Affected communities]
+        T404[S4<br/>Consumers and end-users]
+        T501[G1<br/>Business conduct]
+        T601[601xxx<br/>Other material / entity-specific]
     end
 
     subgraph TOKENS[Representative role families in common/esrs_cor.xsd]
-        R200[role-200510\nrole-200650\nrole-200710]
-        R301[role-301010\nrole-301050\nrole-301060]
+        R200[role-200510<br/>role-200650<br/>role-200710]
+        R301[role-301010<br/>role-301050<br/>role-301060]
         R302[role-302010]
         R303[role-303010]
         R304[role-304010]
         R305[role-305010]
-        R401[role-401010\nrole-401060\nrole-401130]
+        R401[role-401010<br/>role-401060<br/>role-401130]
         R402[role-402010]
         R403[role-403010]
         R404[role-404010]
-        R501[role-501010\nrole-501030\nrole-501090]
+        R501[role-501010<br/>role-501030<br/>role-501090]
         R601[role-601010]
     end
 
@@ -716,17 +716,17 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph E1TOP[E1 Climate change]
-        E1A[E1.GOV-3\nIncentive schemes]
-        E1B[E1.SBM-3\nMaterial impacts, risks and opportunities]
-        E1C[E1.IRO-1\nIRO processes]
-        E1D[E1-1\nTransition plan]
-        E1E[E1-2\nPolicies related to climate change]
-        E1F[E1-3\nActions and resources]
-        E1G[E1-4\nTargets]
-        E1H[E1-5\nEnergy consumption and mix]
-        E1I[E1-6\nGross Scopes 1, 2, 3 and Total GHG emissions]
-        E1J[E1-7\nGHG removals and carbon credits]
-        E1K[E1-8\nInternal carbon pricing]
+        E1A[E1.GOV-3<br/>Incentive schemes]
+        E1B[E1.SBM-3<br/>Material impacts, risks and opportunities]
+        E1C[E1.IRO-1<br/>IRO processes]
+        E1D[E1-1<br/>Transition plan]
+        E1E[E1-2<br/>Policies related to climate change]
+        E1F[E1-3<br/>Actions and resources]
+        E1G[E1-4<br/>Targets]
+        E1H[E1-5<br/>Energy consumption and mix]
+        E1I[E1-6<br/>Gross Scopes 1, 2, 3 and Total GHG emissions]
+        E1J[E1-7<br/>GHG removals and carbon credits]
+        E1K[E1-8<br/>Internal carbon pricing]
     end
 
     subgraph E1DETAIL[Representative E1 role codes]
@@ -757,20 +757,20 @@ flowchart TB
     E1K --> E1K1
 
     subgraph S1TOP[S1 Own workforce]
-        S1A[S1.SBM-3\nMaterial impacts, risks and opportunities]
-        S1B[S1-1\nPolicies related to own workforce]
-        S1C[S1-2\nEngagement with own workforce]
-        S1D[S1-3\nRemediation and concerns]
-        S1E[S1-4\nActions and effectiveness]
-        S1F[S1-5\nTargets]
-        S1G[S1-6\nCharacteristics of employees]
-        S1H[S1-7\nCharacteristics of non-employees]
-        S1I[S1-8\nCollective bargaining and social dialogue]
-        S1J[S1-9\nDiversity metrics]
-        S1K[S1-10\nAdequate wages]
-        S1L[S1-11\nSocial protection]
-        S1M[S1-12\nPersons with disabilities]
-        S1N[S1-13\nTraining and skills development]
+        S1A[S1.SBM-3<br/>Material impacts, risks and opportunities]
+        S1B[S1-1<br/>Policies related to own workforce]
+        S1C[S1-2<br/>Engagement with own workforce]
+        S1D[S1-3<br/>Remediation and concerns]
+        S1E[S1-4<br/>Actions and effectiveness]
+        S1F[S1-5<br/>Targets]
+        S1G[S1-6<br/>Characteristics of employees]
+        S1H[S1-7<br/>Characteristics of non-employees]
+        S1I[S1-8<br/>Collective bargaining and social dialogue]
+        S1J[S1-9<br/>Diversity metrics]
+        S1K[S1-10<br/>Adequate wages]
+        S1L[S1-11<br/>Social protection]
+        S1M[S1-12<br/>Persons with disabilities]
+        S1N[S1-13<br/>Training and skills development]
     end
 
     subgraph S1DETAIL[Representative S1 role codes]
@@ -807,14 +807,14 @@ flowchart TB
     S1N --> S1N1
 
     subgraph G1TOP[G1 Business conduct]
-        G1A[G1.GOV-1\nRole of administrative, management and supervisory bodies]
-        G1B[G1.IRO-1\nBusiness conduct related IRO processes]
-        G1C[G1-1\nBusiness conduct policies and corporate culture]
-        G1D[G1-2\nManagement of relationships with suppliers]
-        G1E[G1-3\nPrevention and detection of corruption and bribery]
-        G1F[G1-4\nIncidents of corruption or bribery]
-        G1G[G1-5\nPolitical influence and lobbying activities]
-        G1H[G1-6\nPayment practices]
+        G1A[G1.GOV-1<br/>Role of administrative, management and supervisory bodies]
+        G1B[G1.IRO-1<br/>Business conduct related IRO processes]
+        G1C[G1-1<br/>Business conduct policies and corporate culture]
+        G1D[G1-2<br/>Management of relationships with suppliers]
+        G1E[G1-3<br/>Prevention and detection of corruption and bribery]
+        G1F[G1-4<br/>Incidents of corruption or bribery]
+        G1G[G1-5<br/>Political influence and lobbying activities]
+        G1H[G1-6<br/>Payment practices]
         G1I[Other material / entity-specific]
     end
 
